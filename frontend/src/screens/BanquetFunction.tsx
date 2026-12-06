@@ -275,7 +275,7 @@ function Money({
 
 /* ── moving the function along ────────────────────────────────────────── */
 
-// who may reopen a closed function - mirrors kamra.banquet.REOPEN_ROLES
+// who may reopen a closed function - mirrors pms_master.banquet.REOPEN_ROLES
 const REOPEN_ROLES = [
   "Revenue Manager",
   "Finance",

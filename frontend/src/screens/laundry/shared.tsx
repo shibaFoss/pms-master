@@ -94,7 +94,7 @@ export const laundryApi = {
     orderType: OrderType = "Guest",
     houseLabel: string | null = null,
   ) =>
-    call("kamra.laundry.request_pickup", {
+    call("pms_master.laundry.request_pickup", {
       property,
       room: room || null,
       notes: notes || null,
@@ -113,7 +113,7 @@ export const laundryApi = {
     houseLabel: string | null = null,
     complimentary = false,
   ) =>
-    call("kamra.laundry.collect_laundry", {
+    call("pms_master.laundry.collect_laundry", {
       property,
       room: room || null,
       items,
@@ -125,16 +125,16 @@ export const laundryApi = {
     }),
 
   setStatus: (order: string, status: string) =>
-    call("kamra.laundry.laundry_status", { order, status }),
+    call("pms_master.laundry.laundry_status", { order, status }),
 
   returnItems: (order: string, rows: Record<string, number>) =>
-    call("kamra.laundry.return_items", { order, rows }),
+    call("pms_master.laundry.return_items", { order, rows }),
 
   deliver: (order: string, shortageNote: string | null) =>
-    call("kamra.laundry.deliver_laundry", { order, shortage_note: shortageNote }),
+    call("pms_master.laundry.deliver_laundry", { order, shortage_note: shortageNote }),
 
   cancel: (order: string, reason: string) =>
-    call("kamra.laundry.cancel_laundry", { order, reason }),
+    call("pms_master.laundry.cancel_laundry", { order, reason }),
 }
 
 /**
@@ -150,10 +150,10 @@ export function useLaundryBoard(property: string) {
   const [busy, setBusy] = useState(false)
 
   const reload = useCallback(() => {
-    call<Board>("kamra.laundry.laundry_board", { property })
+    call<Board>("pms_master.laundry.laundry_board", { property })
       .then(setBoard)
       .catch((e) => setError(serverError(e)))
-    call<Rate[]>("kamra.laundry.laundry_rates", { property })
+    call<Rate[]>("pms_master.laundry.laundry_rates", { property })
       .then(setRates)
       .catch(() => {})
   }, [property])

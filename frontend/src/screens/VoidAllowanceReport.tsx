@@ -1,6 +1,6 @@
 /*  Voids & allowances: every void, allowance and cancelled invoice on the
     property in a date window - who reversed what, when and why. Read
-    straight from the action log by kamra.reports.void_allowance_report, so
+    straight from the action log by pms_master.reports.void_allowance_report, so
     it cannot drift from what actually happened. Finance / Hotel Admin. */
 
 import { useCallback, useEffect, useMemo, useState } from "react"
@@ -48,7 +48,7 @@ export default function VoidAllowanceReport() {
   const load = useCallback(async () => {
     setErr(null)
     try {
-      const out = await call<Row[]>("kamra.reports.void_allowance_report", {
+      const out = await call<Row[]>("pms_master.reports.void_allowance_report", {
         property: getCurrentProperty(),
         from_date: from || undefined,
         to_date: to || undefined,

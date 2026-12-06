@@ -132,7 +132,7 @@ interface CartLine {
   group_ids: string[]
 }
 /** Told to the page when a refused send's lines are stored again. */
-const PUT_BACK = "kamra:waiting-put-back"
+const PUT_BACK = "pms_master:waiting-put-back"
 /** The waiting lines with one bill's entry replaced, or left out. */
 const withBill = (all: Record<string, Waiting<CartLine>>, order: string, entry: Waiting<CartLine> | null) => {
   const rest = { ...all }
@@ -249,7 +249,7 @@ function ago(ts?: string) {
   return `${Math.round(mins / 60)}h` // keep long-running tags compact
 }
 
-const OUTLET_KEY = "kamra_pos_outlet"
+const OUTLET_KEY = "pms_master_pos_outlet"
 
 export default function POS() {
   const { t, tn } = useT()
@@ -373,7 +373,7 @@ export default function POS() {
     for (const [order] of missing) {
       checking.current.add(order)
       try {
-        const message = forgetIfClosed(await call<Detail>("kamra.pos.order_detail", { order }))
+        const message = forgetIfClosed(await call<Detail>("pms_master.pos.order_detail", { order }))
         if (message) said.push(message)
       } catch { /* no answer: keep the items */ } finally {
         checking.current.delete(order)
@@ -437,7 +437,7 @@ export default function POS() {
   // how to print silently.
   const [printTip, setPrintTip] = useState(false)
   useEffect(() => {
-    const KEY = "kamra_print_tip_seen"
+    const KEY = "pms_master_print_tip_seen"
     const onDialog = () => {
       try { if (localStorage.getItem(KEY)) return; localStorage.setItem(KEY, "1") } catch { /* private mode */ }
       setPrintTip(true)
@@ -457,7 +457,7 @@ export default function POS() {
     useFloorFullscreen(rootRef)
 
   useEffect(() => {
-    call<Outlet[]>("kamra.pos.outlets", { property: getCurrentProperty() })
+    call<Outlet[]>("pms_master.pos.outlets", { property: getCurrentProperty() })
       .then((o) => {
         setOutlets(o)
         // a till belongs to one outlet: reopen on the one it used last, and
@@ -473,7 +473,7 @@ export default function POS() {
 
   /** Only rooms with a checked-in guest can take a room charge. */
   function loadRooms() {
-    call<InHouseRoom[]>("kamra.pos.in_house_rooms", { property: getCurrentProperty() })
+    call<InHouseRoom[]>("pms_master.pos.in_house_rooms", { property: getCurrentProperty() })
       .then((d) => setRooms(d || []))
       .catch(() => {})
   }
@@ -482,7 +482,7 @@ export default function POS() {
 
   const loadMenu = useCallback(() => {
     if (!outlet) return
-    call<{ categories: { category: string; items: MenuItem[] }[]; modifier_groups?: ModGroup[] }>("kamra.pos.pos_menu", { outlet })
+    call<{ categories: { category: string; items: MenuItem[] }[]; modifier_groups?: ModGroup[] }>("pms_master.pos.pos_menu", { outlet })
       .then((m) => {
         setCats(m.categories); setCat("All")
         setGroups(Object.fromEntries((m.modifier_groups ?? []).map((g) => [g.name, g])))
@@ -494,13 +494,13 @@ export default function POS() {
   /** What items with their own stock have left, after a bill moved some. */
   function refreshStock() {
     if (!cats.some((c) => c.items.some((i) => i.stock_left !== undefined))) return
-    call<{ categories: { category: string; items: MenuItem[] }[] }>("kamra.pos.pos_menu", { outlet })
+    call<{ categories: { category: string; items: MenuItem[] }[] }>("pms_master.pos.pos_menu", { outlet })
       .then((m) => setCats(m.categories)).catch(() => {})
   }
   const loadWaiters = useCallback(() => {
     if (!outlet) return
-    call<string[]>("kamra.pos.waiters", { outlet }).then(setWaiterNames).catch(() => {})
-    call<OutletWaiterList>("kamra.pos.outlet_waiters", { outlet }).then(setStaffList).catch(() => {})
+    call<string[]>("pms_master.pos.waiters", { outlet }).then(setWaiterNames).catch(() => {})
+    call<OutletWaiterList>("pms_master.pos.outlet_waiters", { outlet }).then(setStaffList).catch(() => {})
   }, [outlet])
   useEffect(loadWaiters, [loadWaiters])
   // a manager can put a typed name on the outlet's waiter list
@@ -508,18 +508,18 @@ export default function POS() {
     !staffList.waiters.some((w) => w.active && w.waiter_name.toLowerCase() === waiter.trim().toLowerCase())
   async function addWaiterToList() {
     await act(async () => {
-      await call("kamra.pos.save_outlet_waiter", { outlet, waiter_name: waiter.trim(), active: 1 })
+      await call("pms_master.pos.save_outlet_waiter", { outlet, waiter_name: waiter.trim(), active: 1 })
       loadWaiters()
     })
   }
 
   const loadOpen = useCallback(() => {
     if (!outlet) return
-    call<OpenOrder[]>("kamra.pos.open_orders", { outlet })
+    call<OpenOrder[]>("pms_master.pos.open_orders", { outlet })
       .then((rows) => { setOpen(rows); closedCheck.current(rows) }).catch(() => {})
-    call<{ tables: TableTile[] }>("kamra.pos.table_map", { outlet })
+    call<{ tables: TableTile[] }>("pms_master.pos.table_map", { outlet })
       .then((d) => setTables(d.tables)).catch(() => {})
-    call<RecentOrder[]>("kamra.pos.recent_orders", { outlet }).then(setRecent).catch(() => {})
+    call<RecentOrder[]>("pms_master.pos.recent_orders", { outlet }).then(setRecent).catch(() => {})
     setPanelKey((k) => k + 1)
   }, [outlet])
   useEffect(() => {
@@ -596,14 +596,14 @@ export default function POS() {
   async function saveWaiter() {
     if (!selected || !detail || waiter.trim() === (detail.waiter || "")) return
     await act(async () => {
-      await call("kamra.pos.set_waiter", { order: selected, waiter: waiter.trim() })
+      await call("pms_master.pos.set_waiter", { order: selected, waiter: waiter.trim() })
       await reloadDetail()
     })
   }
   async function pickedUp(row?: string) {
     if (!selected) return
     await act(async () => {
-      await call("kamra.pos.mark_picked_up", { order: selected, item_row: row })
+      await call("pms_master.pos.mark_picked_up", { order: selected, item_row: row })
       await reloadDetail()
     })
   }
@@ -615,7 +615,7 @@ export default function POS() {
   }
   async function readBill(order: string) {
     const changed = unread.current // a change made after this read began is not in it
-    const d = await call<Detail>("kamra.pos.order_detail", { order })
+    const d = await call<Detail>("pms_master.pos.order_detail", { order })
     if (changed?.order === order && unread.current === changed) unread.current = null
     if (sending.current[order]) readMidSend.current = order
     return d
@@ -860,14 +860,14 @@ export default function POS() {
     if (fire) {
       // one round trip: create, discount, confirm and fire on the server
       const kot = await confirmFree((allowZero) => call<{ order: string; kot_no: number | null; fired_items: KotLine[]; ticket?: KotTicket }>(
-        "kamra.pos.send_order", { ...newBillArgs(), discount: disc > 0 ? disc : 0, allow_zero: allowZero ? 1 : 0 }))
+        "pms_master.pos.send_order", { ...newBillArgs(), discount: disc > 0 ? disc : 0, allow_zero: allowZero ? 1 : 0 }))
       maybePrintKot(kot, newBillLabel(), orderType,
         custName || null, orderType === "Delivery" ? custAddr || null : null)
       return kot.order
     }
-    const r = await call<{ order: string }>("kamra.pos.create_order", newBillArgs())
-    if (disc > 0) await call("kamra.pos.apply_discount", { order: r.order, amount: disc, reason: "" })
-    await call("kamra.pos.confirm_order", { order: r.order })
+    const r = await call<{ order: string }>("pms_master.pos.create_order", newBillArgs())
+    if (disc > 0) await call("pms_master.pos.apply_discount", { order: r.order, amount: disc, reason: "" })
+    await call("pms_master.pos.confirm_order", { order: r.order })
     return r.order
   }
 
@@ -879,7 +879,7 @@ export default function POS() {
       await act(async () => {
         // one round trip: add the round and fire it on the server
         const kot = await handOver(selected, cart, () => confirmFree((allowZero) => call<{ kot_no: number | null; nc?: boolean; ticket?: KotTicket; fired_items: KotLine[] }>(
-          "kamra.pos.send_round", {
+          "pms_master.pos.send_round", {
             order: selected,
             items: cartItems(),
             allow_zero: allowZero ? 1 : 0,
@@ -936,10 +936,10 @@ export default function POS() {
     await act(async () => {
       type Fired = Parameters<typeof maybePrintKot>[0]
       const kot = cart.length > 0
-        ? await handOver(order, cart, () => confirmFree((allowZero) => call<Fired>("kamra.pos.send_round", {
+        ? await handOver(order, cart, () => confirmFree((allowZero) => call<Fired>("pms_master.pos.send_round", {
           order, items: cartItems(), allow_zero: allowZero ? 1 : 0,
         })))
-        : await call<Fired>("kamra.pos.fire_kot", { order })
+        : await call<Fired>("pms_master.pos.fire_kot", { order })
       if (detail) maybePrintKot(kot, orderLabel(detail), detail.order_type,
         detail.customer_name, detail.delivery_address, detail.nc_authorized_by)
       await reloadDetail()
@@ -956,7 +956,7 @@ export default function POS() {
     setAsking(false)
     await act(async () => {
       if (cart.length > 0) {
-        await handOver(order, cart, () => call("kamra.pos.add_items", { order, items: cartItems() }))
+        await handOver(order, cart, () => call("pms_master.pos.add_items", { order, items: cartItems() }))
       }
       await reloadDetail()
       payFor(order)
@@ -967,7 +967,7 @@ export default function POS() {
     const order = selected
     await act(async () => {
       await ensureUnlocked()
-      await call("kamra.pos.pay_order", { order, mode, ...cardArgs(mode, card?.network, card?.last4) })
+      await call("pms_master.pos.pay_order", { order, mode, ...cardArgs(mode, card?.network, card?.last4) })
       await sendBill(order)
       newOrder()
     })
@@ -976,7 +976,7 @@ export default function POS() {
   async function settleDeliver() {
     if (!selected) return
     await act(async () => {
-      await call("kamra.pos.deliver_order", { order: selected })
+      await call("pms_master.pos.deliver_order", { order: selected })
       newOrder()
     })
   }
@@ -986,8 +986,8 @@ export default function POS() {
     if (!selected || !postRoom) return
     const order = selected
     await act(async () => {
-      await call("kamra.pos.charge_to_room", { order, room: postRoom })
-      await call("kamra.pos.deliver_order", { order })
+      await call("pms_master.pos.charge_to_room", { order, room: postRoom })
+      await call("pms_master.pos.deliver_order", { order })
       setPostRoom("")
       newOrder()
     })
@@ -996,19 +996,19 @@ export default function POS() {
   async function settleNc() {
     if (!selected) return
     await act(async () => {
-      await call("kamra.pos.mark_nc", {
+      await call("pms_master.pos.mark_nc", {
         order: selected, authorized_by: ncBy, note: ncNote, undo: 0,
       })
-      await call("kamra.pos.deliver_order", { order: selected })
+      await call("pms_master.pos.deliver_order", { order: selected })
       newOrder()
     })
   }
   /** Bills and KOTs print on different stations. A bill printer set up for
    *  this till or outlet takes the bill; with none, this device prints it. */
   async function sendBill(order: string) {
-    const routed = await call<{ unrouted: boolean }>("kamra.printing.print_bill", { order })
+    const routed = await call<{ unrouted: boolean }>("pms_master.printing.print_bill", { order })
     if (!routed.unrouted) return
-    const bill = await call<BillData>("kamra.pos.bill_data", { order })
+    const bill = await call<BillData>("pms_master.pos.bill_data", { order })
     printThermal(`Bill ${order}`, billHtml(bill))
   }
   async function printBill() {
@@ -1037,7 +1037,7 @@ export default function POS() {
   async function saveNc(undo = false) {
     if (!selected) return
     await act(async () => {
-      await call("kamra.pos.mark_nc", {
+      await call("pms_master.pos.mark_nc", {
         order: selected, authorized_by: ncBy, note: ncNote, undo: undo ? 1 : 0,
       })
       setNcOpen(false)
@@ -1047,7 +1047,7 @@ export default function POS() {
   async function applyDiscount() {
     if (!selected) { setDiscOpen(false); return } // new bill: applied at create
     await act(async () => {
-      await call("kamra.pos.apply_discount", { order: selected, amount: Number(discount) || 0, reason: "" })
+      await call("pms_master.pos.apply_discount", { order: selected, amount: Number(discount) || 0, reason: "" })
       setDiscOpen(false)
       await reloadDetail()
     })
@@ -1062,7 +1062,7 @@ export default function POS() {
     const sent = voiding.kot_status !== "New" ? 1 : 0
     await act(async () => {
       await selfApproval(sent)
-      await call("kamra.pos.void_item", { order: selected, item_row: voiding.row, ...a })
+      await call("pms_master.pos.void_item", { order: selected, item_row: voiding.row, ...a })
       setVoiding(null)
       await reloadDetail()
     })
@@ -1071,7 +1071,7 @@ export default function POS() {
   async function removeLine(row: string) {
     if (!selected) return
     await act(async () => {
-      await call("kamra.pos.remove_item", { order: selected, item_row: row })
+      await call("pms_master.pos.remove_item", { order: selected, item_row: row })
       await reloadDetail()
     })
   }
@@ -1079,7 +1079,7 @@ export default function POS() {
     if (!selected) return
     await act(async () => {
       await selfApproval(detail?.kitchen_lines ?? 0)
-      await call("kamra.pos.cancel_order", { order: selected, ...a })
+      await call("pms_master.pos.cancel_order", { order: selected, ...a })
       forgetBill(selected)
       newOrder()
     })
@@ -1095,7 +1095,7 @@ export default function POS() {
     if (!selected || splitSel.size === 0) return
     const order = selected
     await act(async () => {
-      const r = await call<{ new_order: string }>("kamra.pos.split_order", {
+      const r = await call<{ new_order: string }>("pms_master.pos.split_order", {
         order, item_rows: [...splitSel],
       })
       await openTab(r.new_order) // land on the party's new bill
@@ -1105,7 +1105,7 @@ export default function POS() {
     const f = resForm
     if (!f.table || !f.guest.trim() || !f.at) return
     await act(async () => {
-      await call("kamra.pos.reserve_table", {
+      await call("pms_master.pos.reserve_table", {
         outlet, table_no: f.table, guest_name: f.guest, phone: f.phone || null,
         party_size: f.party || null, reserved_at: f.at.replace("T", " "),
       })
@@ -1116,7 +1116,7 @@ export default function POS() {
   async function seatReservation(t: TableTile) {
     if (!t.reservation) return
     await act(async () => {
-      await call("kamra.pos.set_reservation", { reservation: t.reservation, status: "Seated" })
+      await call("pms_master.pos.set_reservation", { reservation: t.reservation, status: "Seated" })
       newOrder(t.table)
       if (t.res_party) setGuests(String(t.res_party))
     })
@@ -1124,13 +1124,13 @@ export default function POS() {
   async function closeReservation(t: TableTile, status: "Cancelled" | "No Show") {
     if (!t.reservation) return
     await act(async () => {
-      await call("kamra.pos.set_reservation", { reservation: t.reservation, status })
+      await call("pms_master.pos.set_reservation", { reservation: t.reservation, status })
       setResTile(null)
     })
   }
   async function cleanTable(t: TableTile) {
     await act(async () => {
-      await call("kamra.pos.mark_table_clean", { outlet, table_no: t.table })
+      await call("pms_master.pos.mark_table_clean", { outlet, table_no: t.table })
       newOrder(t.table)
     })
   }

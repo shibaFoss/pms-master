@@ -16,7 +16,7 @@ function useAction(done: () => void) {
   const run = async (method: string, params: Record<string, unknown>) => {
     setBusy(true); setError(null)
     try {
-      await call(`kamra.inventory.${method}`, params)
+      await call(`pms_master.inventory.${method}`, params)
       done()
     } catch (e) {
       setError(e instanceof Error ? translate(e.message) : String(e))

@@ -46,7 +46,7 @@ function SignInsTable({ property }: { property: string }) {
   const PAGE = 50
   useEffect(() => {
     setRows(null)
-    call<SignInRow[]>("kamra.agents_api.staff_sign_ins", { property, limit: PAGE, start: page * PAGE })
+    call<SignInRow[]>("pms_master.agents_api.staff_sign_ins", { property, limit: PAGE, start: page * PAGE })
       .then((r) => {
         setRows(r)
         setError(null)
@@ -132,7 +132,7 @@ export default function Agents() {
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <Sparkles className="size-5 text-brand-600" aria-hidden />
-            <h1 className="text-xl font-semibold tracking-tight">{translate("Kamra Agent")}</h1>
+            <h1 className="text-xl font-semibold tracking-tight">{translate("PMS Master Agent")}</h1>
           </div>
           <p className="mt-0.5 text-sm text-zinc-500">{translate("Chat here, or connect your AI provider. Either way it acts as you, within your role.")}</p>
         </div>
@@ -229,7 +229,7 @@ export function ActivityTab({ property }: { property: string }) {
     }
     setExpanded(rowName)
     setDetail(null)
-    call<ActivityDetail>("kamra.agents_api.activity_detail", { name: rowName })
+    call<ActivityDetail>("pms_master.agents_api.activity_detail", { name: rowName })
       .then(setDetail)
       .catch(() => setDetail(null))
   }
@@ -237,7 +237,7 @@ export function ActivityTab({ property }: { property: string }) {
   const load = useCallback((silent = false) => {
     if (kind === "signins") return
     if (!silent) setLoading(true)
-    call<ActivityRow[]>("kamra.agents_api.activity_feed", {
+    call<ActivityRow[]>("pms_master.agents_api.activity_feed", {
       property,
       actor_kind: kind || null,
       limit: PAGE,
@@ -475,7 +475,7 @@ export function ConnectTab({ property }: { property: string }) {
     setError(null)
     try {
       setInfo(
-        await call<ConnectInfo>("kamra.mcp_oauth.connect_info", { property }),
+        await call<ConnectInfo>("pms_master.mcp_oauth.connect_info", { property }),
       )
     } catch (e) {
       setError(serverError(e))
@@ -542,7 +542,7 @@ export function ConnectTab({ property }: { property: string }) {
                     return
                   setBusy(true)
                   try {
-                    await call("kamra.mcp_oauth.revoke_my_grants", {
+                    await call("pms_master.mcp_oauth.revoke_my_grants", {
                       property,
                     })
                     await load()

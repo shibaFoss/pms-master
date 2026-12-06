@@ -1,23 +1,23 @@
 name: Bug report
-description: Something in Kamra doesn't work as documented
+description: Something in PMS Master doesn't work as documented
 labels: ["bug"]
 body:
   - type: input
     id: version
     attributes:
-      label: Kamra version
+      label: PMS Master version
       description: From Desk → Help → About, or `bench version` (e.g. 2.0.0, or "nightly @ <sha>")
     validations:
       required: true
   - type: dropdown
     id: install
     attributes:
-      label: How is Kamra installed?
+      label: How is PMS Master installed?
       options:
         - Frappe Cloud
         - Self-hosted (bench)
         - Self-hosted (Docker)
-        - demo/nightly.kamrapms.com
+        - demo/nightly.pms-master.example.com
     validations:
       required: true
   - type: textarea

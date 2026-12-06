@@ -1,9 +1,9 @@
 /*  Housekeeping Board panels (#560), each behind its Housekeeping setting:
     - room status cases: rooms the front office and housekeeping disagree on,
       opened as a case with an owner and closed with a reason
-      (kamra.housekeeping.room_discrepancies / open_ / close_room_discrepancy)
+      (pms_master.housekeeping.room_discrepancies / open_ / close_room_discrepancy)
     - inspection pass rate and checkout-clean turn time by attendant and
-      room type (kamra.housekeeping.hk_quality) */
+      room type (pms_master.housekeeping.hk_quality) */
 
 import { useCallback, useEffect, useState } from "react"
 import { call, getCurrentProperty } from "../lib/api"
@@ -27,7 +27,7 @@ export function RoomStatusCases({ staff }: { staff: { user: string; full_name: s
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(() => {
-    call<{ enabled: boolean; detected: Detected[]; cases: Case[] }>("kamra.housekeeping.room_discrepancies", {
+    call<{ enabled: boolean; detected: Detected[]; cases: Case[] }>("pms_master.housekeeping.room_discrepancies", {
       property: getCurrentProperty(),
     }).then(setData).catch((e) => setErr(serverError(e)))
   }, [])
@@ -75,7 +75,7 @@ export function RoomStatusCases({ staff }: { staff: { user: string; full_name: s
                 <span className="text-zinc-400"> · {t("Front office: {a} · Board: {b}, {c}", { a: translate(d.front_office), b: translate(d.room_board), c: translate(d.housekeeping_status) })}</span>
               </span>
               <Button variant="outline" disabled={busy}
-                onClick={() => void act("kamra.housekeeping.open_room_discrepancy", {
+                onClick={() => void act("pms_master.housekeeping.open_room_discrepancy", {
                   property: getCurrentProperty(), room: d.room_id, owner: owner || undefined,
                 })}>
                 {t("Open case")}
@@ -101,7 +101,7 @@ export function RoomStatusCases({ staff }: { staff: { user: string; full_name: s
                   <input autoFocus className={`${inputCls} min-w-56 flex-1`} value={reason} maxLength={500}
                     onChange={(e) => setReason(e.target.value)} placeholder={t("What was found (required)")} />
                   <Button disabled={busy || !reason.trim()}
-                    onClick={() => void act("kamra.housekeeping.close_room_discrepancy", { case: c.name, reason: reason.trim() })}>
+                    onClick={() => void act("pms_master.housekeeping.close_room_discrepancy", { case: c.name, reason: reason.trim() })}>
                     {t("Close case")}
                   </Button>
                   <Button variant="ghost" onClick={() => setClosing(null)}>{t("Cancel")}</Button>
@@ -123,7 +123,7 @@ export function InspectionQuality() {
   const [by, setBy] = useState<"attendant" | "room_type">("attendant")
 
   useEffect(() => {
-    call<{ enabled: boolean; attendant?: QRow[]; room_type?: QRow[] }>("kamra.housekeeping.hk_quality", {
+    call<{ enabled: boolean; attendant?: QRow[]; room_type?: QRow[] }>("pms_master.housekeeping.hk_quality", {
       property: getCurrentProperty(),
     }).then(setData).catch(() => setData(null))
   }, [])

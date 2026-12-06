@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 
-const EVENT = "kamra:kiosk"
+const EVENT = "pms_master:kiosk"
 /** Focus mode (chrome hidden) is an explicit choice, remembered per device. */
 const PREF_KEY = "pos_kiosk"
 

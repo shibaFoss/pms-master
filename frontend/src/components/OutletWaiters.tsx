@@ -20,14 +20,14 @@ export default function OutletWaiters({ row }: { row: Row; reload: () => void })
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    call<OutletWaiterList>("kamra.pos.outlet_waiters", { outlet }).then(setList)
+    call<OutletWaiterList>("pms_master.pos.outlet_waiters", { outlet }).then(setList)
       .catch((e) => setError(serverError(e)))
   }, [outlet])
 
   async function save(waiter_name: string, active: number) {
     setError(null)
     try {
-      setList(await call<OutletWaiterList>("kamra.pos.save_outlet_waiter", { outlet, waiter_name, active }))
+      setList(await call<OutletWaiterList>("pms_master.pos.save_outlet_waiter", { outlet, waiter_name, active }))
       setName("")
     } catch (e) {
       setError(serverError(e))

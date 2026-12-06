@@ -26,7 +26,7 @@ export default function CashierPinDialog({ onClose, onSaved }: { onClose: () => 
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    call<{ has_pin: boolean; must_reset: boolean }>("kamra.api.cashier_pin_status", { property: getCurrentProperty() })
+    call<{ has_pin: boolean; must_reset: boolean }>("pms_master.api.cashier_pin_status", { property: getCurrentProperty() })
       .then((s) => setHasPin(s.has_pin && !s.must_reset))
       .catch((e) => setError(serverError(e)))
   }, [])
@@ -38,7 +38,7 @@ export default function CashierPinDialog({ onClose, onSaved }: { onClose: () => 
     if (!ready || busy) return
     setBusy(true); setError(null)
     try {
-      await call("kamra.api.set_cashier_pin", { pin, current_pin: hasPin ? current : null })
+      await call("pms_master.api.set_cashier_pin", { pin, current_pin: hasPin ? current : null })
       onSaved()
     } catch (e) {
       setError(serverError(e)); setBusy(false)

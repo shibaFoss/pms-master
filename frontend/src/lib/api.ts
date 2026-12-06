@@ -3,7 +3,7 @@
 // and the shell shows the login screen.
 
 // The served boot page injects the session's CSRF token as window.csrf_token
-// (see kamra/www/kamra.py). Frappe enforces it on POSTs from a logged-in
+// (see pms_master/www/pms_master.py). Frappe enforces it on POSTs from a logged-in
 // session; guests and the dev server (ignore_csrf) don't need it.
 import { htmlToText } from "./utils"
 import { t as translate } from "./i18n"
@@ -21,7 +21,7 @@ function csrfToken(): string | undefined {
  *  false when there is no session any more. */
 async function refreshCsrfToken(): Promise<boolean> {
   try {
-    const res = await fetch("/api/method/kamra.api.csrf_token", { credentials: "include" })
+    const res = await fetch("/api/method/pms_master.api.csrf_token", { credentials: "include" })
     const token = res.ok ? ((await res.json()) as { message?: string | null }).message : null
     ;(window as unknown as { csrf_token?: string }).csrf_token = token ?? undefined
     return Boolean(token)
@@ -35,7 +35,7 @@ const isCsrfError = (status: number, body: string) =>
 
 // a sign-in or sign-out in one tab tells the others to take the new token
 const sessionChannel = typeof BroadcastChannel !== "undefined"
-  ? new BroadcastChannel("kamra-session") : null
+  ? new BroadcastChannel("pms_master-session") : null
 sessionChannel?.addEventListener("message", () => { void refreshCsrfToken() })
 function announceSessionChange() {
   void refreshCsrfToken()
@@ -70,22 +70,22 @@ async function doFetch(path: string, init?: RequestInit, retried = false): Promi
     try {
       res = await request()
     } catch (err) {
-      console.warn(`[kamra] network failure calling ${path}`, err)
-      window.dispatchEvent(new Event("kamra:offline"))
+      console.warn(`[pms_master] network failure calling ${path}`, err)
+      window.dispatchEvent(new Event("pms_master:offline"))
       throw Object.assign(
         new Error("Can't reach PMS Master right now. Check your connection - we'll reconnect automatically."),
         { network: true },
       )
     }
   }
-  window.dispatchEvent(new Event("kamra:online"))
+  window.dispatchEvent(new Event("pms_master:online"))
   if (!res.ok) {
     const body = await res.text()
     // a stale CSRF token (a sign-in in another tab): take the current one
     // and send it again once; no session left means sign in again
     if (isCsrfError(res.status, body) && !retried) {
       if (await refreshCsrfToken()) return doFetch(path, init, true)
-      window.dispatchEvent(new Event("kamra:auth-error"))
+      window.dispatchEvent(new Event("pms_master:auth-error"))
     }
     // A 401/403 on anything other than the auth endpoints means the session may
     // be gone. Signal the auth layer to re-check (and redirect to /login if so)
@@ -97,7 +97,7 @@ async function doFetch(path: string, init?: RequestInit, retried = false): Promi
       !path.includes("user.reset_password") &&
       !path.includes("user.update_password")
     ) {
-      window.dispatchEvent(new Event("kamra:auth-error"))
+      window.dispatchEvent(new Event("pms_master:auth-error"))
     }
     throw httpError(res.status, body)
   }
@@ -109,7 +109,7 @@ async function doFetch(path: string, init?: RequestInit, retried = false): Promi
 function httpError(status: number, body: string): Error {
   const err = Object.assign(new Error(), { status, body })
   err.message = serverError(err)
-  if (status >= 500) console.warn(`[kamra] server error ${status}`, body.slice(0, 2000))
+  if (status >= 500) console.warn(`[pms_master] server error ${status}`, body.slice(0, 2000))
   return err
 }
 
@@ -147,7 +147,7 @@ export function serverError(e: unknown): string {
   if (status && status >= 500)
     return translate("Something went wrong on the server. Try again in a moment.")
   if (status) return translate("That didn't go through. Please try again.")
-  console.warn("[kamra] unexpected error", e)
+  console.warn("[pms_master] unexpected error", e)
   return translate("Something unexpected went wrong. Try again - if it keeps happening, let your admin know.")
 }
 
@@ -307,11 +307,11 @@ export async function call<T = unknown>(
     if (!store || !isNetworkError(e)) throw e
     const kept = offline.loadRead<T>(store, cookieUser(), method, params)
     if (kept) {
-      window.dispatchEvent(new CustomEvent("kamra:stale", { detail: kept.at }))
+      window.dispatchEvent(new CustomEvent("pms_master:stale", { detail: kept.at }))
       return kept.data
     }
     if (offline.enqueue(store, cookieUser(), method, params, Date.now())) {
-      window.dispatchEvent(new Event("kamra:queue"))
+      window.dispatchEvent(new Event("pms_master:queue"))
       return { ok: true, queued: true, ...params } as T
     }
     throw e
@@ -333,7 +333,7 @@ export function replayOffline() {
     serverError,
   ).finally(() => {
     replaying = null
-    window.dispatchEvent(new Event("kamra:queue"))
+    window.dispatchEvent(new Event("pms_master:queue"))
   })
   return replaying
 }
@@ -358,14 +358,14 @@ export async function callGuest<T = unknown>(
       credentials: "omit",
     })
   } catch (err) {
-    console.warn(`[kamra] network failure calling ${path}`, err)
-    window.dispatchEvent(new Event("kamra:offline"))
+    console.warn(`[pms_master] network failure calling ${path}`, err)
+    window.dispatchEvent(new Event("pms_master:offline"))
     throw Object.assign(
       new Error("You seem to be offline. Check your connection and try again."),
       { network: true },
     )
   }
-  window.dispatchEvent(new Event("kamra:online"))
+  window.dispatchEvent(new Event("pms_master:online"))
   if (!res.ok) throw httpError(res.status, await res.text())
   return ((await res.json()) as { message: T }).message
 }
@@ -379,12 +379,12 @@ export interface WhoAmI {
   can?: Record<string, string[]>
 }
 
-export const whoami = () => call<WhoAmI>("kamra.api.whoami")
+export const whoami = () => call<WhoAmI>("pms_master.api.whoami")
 
 /** Which parts of PMS Master this property runs. Empty on the server means
  *  "all of them", so an existing property is untouched. */
 export const enabledModules = () =>
-  call<string[]>("kamra.api.enabled_modules", {
+  call<string[]>("pms_master.api.enabled_modules", {
     property: getCurrentProperty(),
   })
 
@@ -566,11 +566,11 @@ export const DEMO_PROPERTY = "PMS Master Demo Palace"
 // (/book) has no logged-in session to read a chosen property from, so it
 // asks the site which one to show instead of assuming the demo property.
 export const getDefaultProperty = () =>
-  callGuest<string>("kamra.public_api.default_property")
+  callGuest<string>("pms_master.public_api.default_property")
 
 // Active property - set by the header switcher, read at call time.
 let currentProperty =
-  localStorage.getItem("kamra_property") || DEMO_PROPERTY
+  localStorage.getItem("pms_master_property") || DEMO_PROPERTY
 
 export function getCurrentProperty() {
   return currentProperty
@@ -578,7 +578,7 @@ export function getCurrentProperty() {
 
 export function setCurrentProperty(p: string) {
   currentProperty = p
-  localStorage.setItem("kamra_property", p)
+  localStorage.setItem("pms_master_property", p)
 }
 
 export interface PropertyRow {
@@ -588,23 +588,23 @@ export interface PropertyRow {
 }
 
 export const myProperties = () =>
-  call<PropertyRow[]>("kamra.api.my_properties")
+  call<PropertyRow[]>("pms_master.api.my_properties")
 
 export const getSnapshot = (date?: string) =>
-  call<Snapshot>("kamra.api.front_desk_snapshot", {
+  call<Snapshot>("pms_master.api.front_desk_snapshot", {
     property: getCurrentProperty(),
     ...(date ? { date } : {}),
   })
 
 export const getCalendar = (days = 14, startDate?: string) =>
-  call<CalendarData>("kamra.api.availability_calendar", {
+  call<CalendarData>("pms_master.api.availability_calendar", {
     property: getCurrentProperty(),
     days,
     start_date: startDate ?? null,
   })
 
 export const getBookingOptions = () =>
-  call<BookingOptions>("kamra.api.booking_options", {
+  call<BookingOptions>("pms_master.api.booking_options", {
     property: getCurrentProperty(),
   })
 
@@ -629,7 +629,7 @@ export interface QuoteParams {
 }
 
 export const getQuote = (params: QuoteParams) =>
-  call<Quote>("kamra.api.get_quote", { property: getCurrentProperty(), ...params })
+  call<Quote>("pms_master.api.get_quote", { property: getCurrentProperty(), ...params })
 
 export interface GuestHit {
   name: string
@@ -644,7 +644,7 @@ export interface GuestHit {
 }
 
 export const guestSearch = (q: string) =>
-  call<GuestHit[]>("kamra.api.guest_search", { q })
+  call<GuestHit[]>("pms_master.api.guest_search", { q })
 
 /** Server-side blacklist check for the guest a booking would attach to:
  *  the picked profile, else the profile matching this phone. */
@@ -657,11 +657,11 @@ export interface GuestAlert {
 }
 
 export const guestAlert = (params: { guest?: string; phone?: string }) =>
-  call<GuestAlert>("kamra.api.guest_alert", params)
+  call<GuestAlert>("pms_master.api.guest_alert", params)
 
 export const setGuestBlacklist = (guest: string, blacklisted: boolean, reason: string) =>
   call<{ guest: string; blacklisted: 0 | 1; blacklist_reason: string | null }>(
-    "kamra.api.set_guest_blacklist",
+    "pms_master.api.set_guest_blacklist",
     { guest, blacklisted: blacklisted ? 1 : 0, reason },
   )
 
@@ -706,26 +706,26 @@ export const createBooking = (
     amount_after_tax: number
     status?: string
     credit_warning?: { company: string; reasons: string[]; overridden: boolean }
-  }>("kamra.api.create_booking", { property: getCurrentProperty(), ...params })
+  }>("pms_master.api.create_booking", { property: getCurrentProperty(), ...params })
 
 /** Request to Book: confirm the stay and take a room (refused, with the
  * reason, when the dates sold out meanwhile). */
 export const acceptBookingRequest = (reservation: string, room?: string) =>
   call<{ reservation: string; status: string; room: string | null; notified: string[] }>(
-    "kamra.booking_requests.accept_booking_request",
+    "pms_master.booking_requests.accept_booking_request",
     { reservation, ...(room ? { room } : {}) },
   )
 
 /** Request to Book: decline with a reason (sent to the guest), no fee. */
 export const declineBookingRequest = (reservation: string, reason: string) =>
   call<{ reservation: string; status: string; notified: string[]; note?: string }>(
-    "kamra.booking_requests.decline_booking_request",
+    "pms_master.booking_requests.decline_booking_request",
     { reservation, reason },
   )
 
 export const promoteWaitlist = (reservation: string) =>
   call<{ ok: boolean; reservation: string; room: string }>(
-    "kamra.api.promote_waitlist",
+    "pms_master.api.promote_waitlist",
     { reservation },
   )
 
@@ -1525,7 +1525,7 @@ export interface LinkableGroup {
 }
 
 const banquetCall = <T,>(method: string, params: Record<string, unknown> = {}) =>
-  call<T>(`kamra.banquet.${method}`, {
+  call<T>(`pms_master.banquet.${method}`, {
     property: getCurrentProperty(),
     ...params,
   })
@@ -1535,11 +1535,11 @@ export const banquet = {
   saveMenu: (params: Record<string, unknown>) =>
     banquetCall<{ ok: boolean; name: string }>("save_banquet_menu", params),
   deleteMenu: (name: string) =>
-    call<{ ok: boolean }>("kamra.banquet.delete_banquet_menu", { name }),
+    call<{ ok: boolean }>("pms_master.banquet.delete_banquet_menu", { name }),
   saveService: (params: Record<string, unknown>) =>
     banquetCall<{ ok: boolean; name: string }>("save_service_item", params),
   deleteService: (name: string) =>
-    call<{ ok: boolean }>("kamra.banquet.delete_service_item", { name }),
+    call<{ ok: boolean }>("pms_master.banquet.delete_service_item", { name }),
 
   createEnquiry: (params: Record<string, unknown>) =>
     banquetCall<{ ok: boolean; function: string; grand_total: number }>(
@@ -1547,44 +1547,44 @@ export const banquet = {
       params,
     ),
   sheet: (fn: string) =>
-    call<FunctionSheet>("kamra.banquet.function_sheet", { function: fn }),
+    call<FunctionSheet>("pms_master.banquet.function_sheet", { function: fn }),
   update: (fn: string, fields: Record<string, unknown>) =>
     call<{ ok: boolean; grand_total: number; balance_due: number }>(
-      "kamra.banquet.update_function",
+      "pms_master.banquet.update_function",
       { function: fn, fields },
     ),
   setStatus: (fn: string, status: FunctionStatus, reason?: string) =>
     call<{ ok: boolean; status: FunctionStatus; from: string }>(
-      "kamra.banquet.set_status",
+      "pms_master.banquet.set_status",
       { function: fn, status, reason: reason ?? null },
     ),
   /** Completed -> Confirmed, with a reason (Revenue Manager / Finance /
    *  Hotel Admin only; logged). */
   reopen: (fn: string, reason: string) =>
     call<{ ok: boolean; status: FunctionStatus }>(
-      "kamra.banquet.reopen_function",
+      "pms_master.banquet.reopen_function",
       { function: fn, reason },
     ),
   linkableGroups: (fn: string) =>
-    call<LinkableGroup[]>("kamra.banquet.linkable_groups", { function: fn }),
+    call<LinkableGroup[]>("pms_master.banquet.linkable_groups", { function: fn }),
   linkGroup: (fn: string, group: string | null) =>
     call<{ ok: boolean; group_booking: string | null }>(
-      "kamra.banquet.link_group",
+      "pms_master.banquet.link_group",
       { function: fn, group_booking: group },
     ),
 
   addMenu: (fn: string, menu: string, opts: Record<string, unknown> = {}) =>
-    call("kamra.banquet.add_menu", { function: fn, menu, ...opts }),
+    call("pms_master.banquet.add_menu", { function: fn, menu, ...opts }),
   addService: (fn: string, service: string, opts: Record<string, unknown> = {}) =>
-    call("kamra.banquet.add_service", {
+    call("pms_master.banquet.add_service", {
       function: fn,
       service_item: service,
       ...opts,
     }),
   saveItems: (fn: string, items: Partial<FunctionItem>[]) =>
-    call("kamra.banquet.save_items", { function: fn, items }),
+    call("pms_master.banquet.save_items", { function: fn, items }),
   removeItem: (fn: string, row: string) =>
-    call("kamra.banquet.remove_item", { function: fn, row }),
+    call("pms_master.banquet.remove_item", { function: fn, row }),
 
   negotiate: (fn: string, params: Record<string, unknown>) =>
     call<{
@@ -1593,24 +1593,24 @@ export const banquet = {
       now: number
       moved_by: number
       changes: string[]
-    }>("kamra.banquet.negotiate", { function: fn, ...params }),
+    }>("pms_master.banquet.negotiate", { function: fn, ...params }),
   saveOpenItems: (fn: string, rows: Partial<OpenItem>[]) =>
-    call("kamra.banquet.save_open_items", { function: fn, rows }),
+    call("pms_master.banquet.save_open_items", { function: fn, rows }),
   setPaymentTerms: (fn: string, terms: Partial<PaymentTerm>[], note?: string) =>
-    call("kamra.banquet.set_payment_terms", {
+    call("pms_master.banquet.set_payment_terms", {
       function: fn,
       terms,
       note: note ?? null,
     }),
   defaultPaymentTerms: (fn: string) =>
-    call("kamra.banquet.default_payment_terms", { function: fn }),
+    call("pms_master.banquet.default_payment_terms", { function: fn }),
   recordReceipt: (fn: string, params: Record<string, unknown>) =>
     call<{ ok: boolean; received: number; balance_due: number }>(
-      "kamra.banquet.record_receipt",
+      "pms_master.banquet.record_receipt",
       { function: fn, ...params },
     ),
   assignGreenRoom: (fn: string, params: Record<string, unknown>) =>
-    call("kamra.banquet.assign_green_room", { function: fn, ...params }),
+    call("pms_master.banquet.assign_green_room", { function: fn, ...params }),
 
   availability: (params: Record<string, unknown>) =>
     banquetCall<{ venues: AvailabilityVenue[] }>("venue_availability", params),
@@ -1638,15 +1638,15 @@ export const banquet = {
       params,
     ),
   deleteDish: (name: string) =>
-    call<{ ok: boolean }>("kamra.banquet.delete_dish", { name }),
+    call<{ ok: boolean }>("pms_master.banquet.delete_dish", { name }),
   recostDishes: () =>
     banquetCall<{ ok: boolean; recosted: number }>("recost_dishes"),
   menuCost: (menu: string, pax?: number) =>
-    call<MenuCost>("kamra.banquet.menu_cost", { menu, pax: pax ?? 0 }),
+    call<MenuCost>("pms_master.banquet.menu_cost", { menu, pax: pax ?? 0 }),
 
   // what the customer chose
   menuChoices: (fn: string, menu: string) =>
-    call<MenuChoices>("kamra.banquet.menu_choices", { function: fn, menu }),
+    call<MenuChoices>("pms_master.banquet.menu_choices", { function: fn, menu }),
   composeMenu: (fn: string, menu: string, picks: Record<string, unknown>[]) =>
     call<{
       ok: boolean
@@ -1655,14 +1655,14 @@ export const banquet = {
       supplement_per_pax: number
       grand_total: number
       margin_percent: number
-    }>("kamra.banquet.compose_menu", { function: fn, menu, picks }),
+    }>("pms_master.banquet.compose_menu", { function: fn, menu, picks }),
 
   // the kitchen, and the night itself
   /** `outlet` counts on hand and short on that outlet's shelf only. */
   indent: (fn: string, outlet?: string) =>
-    call<KitchenIndent>("kamra.banquet.kitchen_indent", { function: fn, ...(outlet ? { outlet } : {}) }),
+    call<KitchenIndent>("pms_master.banquet.kitchen_indent", { function: fn, ...(outlet ? { outlet } : {}) }),
   issueIndent: (fn: string, outlet: string) =>
-    call<{ ok: boolean; issued: number }>("kamra.banquet.issue_indent", {
+    call<{ ok: boolean; issued: number }>("pms_master.banquet.issue_indent", {
       function: fn,
       outlet,
     }),
@@ -1672,23 +1672,23 @@ export const banquet = {
     paxActual?: number,
   ) =>
     call<{ ok: boolean; grand_total: number; changes: string[] }>(
-      "kamra.banquet.record_consumption",
+      "pms_master.banquet.record_consumption",
       { function: fn, rows, pax_actual: paxActual ?? null },
     ),
   addSupplementary: (fn: string, params: Record<string, unknown>) =>
     call<{ ok: boolean; grand_total: number; supplementary_total: number }>(
-      "kamra.banquet.add_supplementary",
+      "pms_master.banquet.add_supplementary",
       { function: fn, ...params },
     ),
   economics: (fn: string) =>
-    call<FunctionEconomics>("kamra.banquet.function_economics", {
+    call<FunctionEconomics>("pms_master.banquet.function_economics", {
       function: fn,
     }),
 
   // the customer as a person, not a string
   linkCustomer: (fn: string, guest?: string) =>
     call<{ ok: boolean; customer: string; customer_name: string }>(
-      "kamra.banquet.link_customer",
+      "pms_master.banquet.link_customer",
       { function: fn, guest: guest ?? null },
     ),
   customerProfile: (params: { guest?: string; phone?: string }) =>
@@ -1705,14 +1705,14 @@ export const banquet = {
       refunded: number
       deposit_held: number
       balance_due: number
-    }>("kamra.banquet.close_out", { function: fn, ...params }),
+    }>("pms_master.banquet.close_out", { function: fn, ...params }),
   receiptDocument: (fn: string, receipt: string) =>
-    call<ReceiptDocument>("kamra.banquet.receipt_document", {
+    call<ReceiptDocument>("pms_master.banquet.receipt_document", {
       function: fn,
       receipt,
     }),
   menuCard: (fn: string) =>
-    call<MenuCard>("kamra.banquet.menu_card", { function: fn }),
+    call<MenuCard>("pms_master.banquet.menu_card", { function: fn }),
   monthAvailability: (month?: string) =>
     banquetCall<MonthAvailability>("month_availability", {
       month: month ?? null,
@@ -1725,12 +1725,12 @@ export const banquet = {
     }),
 
   document: (fn: string, kind: DocumentKind) =>
-    call<BanquetDocument>("kamra.banquet.banquet_document", {
+    call<BanquetDocument>("pms_master.banquet.banquet_document", {
       function: fn,
       kind,
     }),
   generateQuote: (fn: string, validDays = 15, note?: string) =>
-    call<BanquetDocument>("kamra.banquet.generate_quote", {
+    call<BanquetDocument>("pms_master.banquet.generate_quote", {
       function: fn,
       valid_days: validDays,
       note: note ?? null,
@@ -1741,7 +1741,7 @@ export const banquet = {
       sent: string[]
       quote_emailed_on: string
       quote_version: number
-    }>("kamra.banquet_ops.send_quotation", {
+    }>("pms_master.banquet_ops.send_quotation", {
       function: fn,
       channels,
     }),
@@ -1756,7 +1756,7 @@ export const banquet = {
       customer_confirm_outcome: string
       customer_confirm_channel: string
       status: { ok: boolean; status: string } | null
-    }>("kamra.banquet_ops.record_guest_response", {
+    }>("pms_master.banquet_ops.record_guest_response", {
       function: fn,
       outcome,
       channel: opts?.channel ?? "Phone",
@@ -1781,33 +1781,33 @@ export const banquet = {
           completed_by: string | null
         }[]
       }[]
-    }>("kamra.banquet_ops.function_tasks", { function: fn }),
+    }>("pms_master.banquet_ops.function_tasks", { function: fn }),
   scheduleTasting: (fn: string, tastingOn: string, opts?: { pax?: number; chef?: string; notes?: string }) =>
     call<{ ok: boolean; tasting_status: string; tasting_on: string; emailed: boolean }>(
-      "kamra.banquet_ops.schedule_tasting",
+      "pms_master.banquet_ops.schedule_tasting",
       { function: fn, tasting_on: tastingOn, pax: opts?.pax ?? null, chef: opts?.chef ?? null, notes: opts?.notes ?? null },
     ),
   recordTasting: (fn: string, outcome: "Done" | "Waived", notes?: string) =>
-    call<{ ok: boolean; tasting_status: string }>("kamra.banquet_ops.record_tasting", {
+    call<{ ok: boolean; tasting_status: string }>("pms_master.banquet_ops.record_tasting", {
       function: fn, outcome, notes: notes ?? null,
     }),
   sendPaymentLink: (fn: string, term: string, channels: string[] = ["email"]) =>
     call<{ url: string; amount: number; currency: string; sent: string[]; test_mode: boolean }>(
-      "kamra.banquet_ops.send_payment_link", { function: fn, term, channels },
+      "pms_master.banquet_ops.send_payment_link", { function: fn, term, channels },
     ),
   equipmentCalendar: (startDate?: string, days = 30) =>
-    call<EquipmentCalendar>("kamra.banquet_ops.equipment_calendar", {
+    call<EquipmentCalendar>("pms_master.banquet_ops.equipment_calendar", {
       property: getCurrentProperty(), start_date: startDate ?? null, days,
     }),
   completeFunctionTask: (task: string, done = true) =>
     call<{ ok: boolean; name: string; status: string }>(
-      "kamra.banquet_ops.complete_function_task",
+      "pms_master.banquet_ops.complete_function_task",
       { task, done: done ? 1 : 0 },
     ),
   generateBeo: (fn: string) =>
-    call<BanquetDocument>("kamra.banquet.generate_beo", { function: fn }),
+    call<BanquetDocument>("pms_master.banquet.generate_beo", { function: fn }),
   generateInvoice: (fn: string) =>
-    call<BanquetDocument>("kamra.banquet.generate_invoice", { function: fn }),
+    call<BanquetDocument>("pms_master.banquet.generate_invoice", { function: fn }),
   postToFolio: (fn: string, folio?: string) =>
     call<{
       ok: boolean
@@ -1815,7 +1815,7 @@ export const banquet = {
       posted: { item_name: string; amount: number }[]
       settle_separately: { item_name: string; amount: number }[]
       note: string | null
-    }>("kamra.banquet.post_to_folio", { function: fn, folio: folio ?? null }),
+    }>("pms_master.banquet.post_to_folio", { function: fn, folio: folio ?? null }),
 }
 
 // --- Assistant conversations (full-page module) ---
@@ -1823,7 +1823,7 @@ export interface ChatMsg {
   role: "user" | "assistant"
   content: string
   actions?: { tool: string; ok: boolean }[]
-  /** Stays and quotes the turn touched (kamra.assistant._turn_cards). */
+  /** Stays and quotes the turn touched (pms_master.assistant._turn_cards). */
   cards?: import("../components/AgentCards").AgentCard[]
   /** Tap answers under a guided question (components/AgentGuide). */
   choices?: import("../components/AgentGuide").Choice[]
@@ -1834,16 +1834,16 @@ export interface ConversationSummary {
   modified: string
 }
 export const listConversations = () =>
-  call<ConversationSummary[]>("kamra.assistant.list_conversations", {
+  call<ConversationSummary[]>("pms_master.assistant.list_conversations", {
     property: getCurrentProperty(),
   })
 export const getConversation = (name: string) =>
   call<{ name: string; title: string; messages: ChatMsg[] }>(
-    "kamra.assistant.get_conversation",
+    "pms_master.assistant.get_conversation",
     { name },
   )
 export const createConversation = (title?: string) =>
-  call<{ name: string; title: string }>("kamra.assistant.create_conversation", {
+  call<{ name: string; title: string }>("pms_master.assistant.create_conversation", {
     property: getCurrentProperty(),
     title: title ?? "New chat",
   })
@@ -1852,22 +1852,22 @@ export const saveConversation = (
   messages: ChatMsg[],
   title?: string,
 ) =>
-  call<{ ok: boolean }>("kamra.assistant.save_conversation", {
+  call<{ ok: boolean }>("pms_master.assistant.save_conversation", {
     name,
     messages,
     title: title ?? null,
   })
 export const deleteConversation = (name: string) =>
-  call<{ ok: boolean }>("kamra.assistant.delete_conversation", { name })
+  call<{ ok: boolean }>("pms_master.assistant.delete_conversation", { name })
 
 export const checkIn = (reservation: string) =>
-  call("kamra.api.check_in", { reservation })
+  call("pms_master.api.check_in", { reservation })
 
 export const checkOut = (reservation: string) =>
-  call("kamra.api.check_out", { reservation })
+  call("pms_master.api.check_out", { reservation })
 
 export const setHousekeepingStatus = (room: string, status: string) =>
-  call("kamra.api.set_housekeeping_status", { room, status })
+  call("pms_master.api.set_housekeeping_status", { room, status })
 
 export interface ReservationDetail {
   name: string
@@ -1975,33 +1975,33 @@ export interface ReservationDetail {
 }
 
 export const reservationDetail = (name: string) =>
-  call<ReservationDetail>("kamra.api.reservation_detail", { reservation: name })
+  call<ReservationDetail>("pms_master.api.reservation_detail", { reservation: name })
 
 /** The ID scan as a data URL. Served through a role-gated endpoint rather than
  *  its /private/files/ URL: Frappe would authorise that via the Reservation's
  *  doctype perms, which this site's Custom DocPerm rows deny to Front Desk. */
 export const idDocumentImage = (reservation: string) =>
-  call<{ data: string; captured_on: string }>("kamra.api.id_document_image", { reservation })
+  call<{ data: string; captured_on: string }>("pms_master.api.id_document_image", { reservation })
 
 /** Images kept on the guest profile: an optional photo, the ID, the address proof. */
 export type GuestFileKind = "photo" | "id" | "address"
 export const guestFile = (guest: string, kind: GuestFileKind) =>
-  call<{ data: string; is_image: boolean }>("kamra.guest_documents.guest_file", { guest, kind })
+  call<{ data: string; is_image: boolean }>("pms_master.guest_documents.guest_file", { guest, kind })
 export const saveGuestFile = (guest: string, kind: GuestFileKind, data: string) =>
-  call<{ ok: boolean }>("kamra.guest_documents.save_guest_file", { guest, kind, data })
+  call<{ ok: boolean }>("pms_master.guest_documents.save_guest_file", { guest, kind, data })
 export const removeGuestFile = (guest: string, kind: GuestFileKind) =>
-  call<{ ok: boolean }>("kamra.guest_documents.remove_guest_file", { guest, kind })
+  call<{ ok: boolean }>("pms_master.guest_documents.remove_guest_file", { guest, kind })
 
 export const verifyPrecheckin = (reservation: string) =>
-  call<{ ok: boolean; status: string }>("kamra.api.verify_precheckin", { reservation })
+  call<{ ok: boolean; status: string }>("pms_master.api.verify_precheckin", { reservation })
 
 export const developerInfo = () =>
   call<{ user: string; has_key: boolean; base_url: string }>(
-    "kamra.api.developer_info",
+    "pms_master.api.developer_info",
   )
 
 export const generateApiKey = () =>
-  call<{ api_key: string; api_secret: string }>("kamra.api.generate_api_key")
+  call<{ api_key: string; api_secret: string }>("pms_master.api.generate_api_key")
 
 /** What an amendment would do to the bill (amend_stay_preview /
  * room_move_preview). A booking bills the nightly rates confirmed at
@@ -2029,7 +2029,7 @@ export const amendStayPreview = (
   check_out_date: string,
   early_arrival = 0,
 ) =>
-  call<RepricePreview>("kamra.api.amend_stay_preview", {
+  call<RepricePreview>("pms_master.api.amend_stay_preview", {
     reservation,
     check_in_date,
     check_out_date,
@@ -2042,7 +2042,7 @@ export const amendStay = (
   check_out_date: string,
   confirm_price = 0,
 ) =>
-  call<{ nights: number; amount_after_tax: number }>("kamra.api.amend_stay", {
+  call<{ nights: number; amount_after_tax: number }>("pms_master.api.amend_stay", {
     reservation,
     check_in_date,
     check_out_date,
@@ -2063,7 +2063,7 @@ export async function amendStayConfirmed(
 }
 
 export const setLateArrival = (reservation: string, late_arrival: boolean, eta?: string) =>
-  call<{ ok: boolean }>("kamra.api.set_late_arrival", {
+  call<{ ok: boolean }>("pms_master.api.set_late_arrival", {
     reservation,
     late_arrival: late_arrival ? 1 : 0,
     ...(eta !== undefined ? { eta } : {}),

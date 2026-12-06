@@ -165,7 +165,7 @@ export default function CRS() {
   const newTripMixed = mixedCurrency(tripQuote?.legs ?? [])
 
   const loadTrips = () =>
-    call<TripRow[]>("kamra.crs.list_itineraries", { search: tripSearch || null })
+    call<TripRow[]>("pms_master.crs.list_itineraries", { search: tripSearch || null })
       .then(setTrips)
       .catch(() => setTrips([]))
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -174,7 +174,7 @@ export default function CRS() {
   // the server prices the whole trip each time a stop changes
   useEffect(() => {
     if (!trip.length) { setTripQuote(null); return }
-    call<{ legs: QuotedLeg[]; total: number | null; advance_due: number | null }>("kamra.crs.quote_itinerary", {
+    call<{ legs: QuotedLeg[]; total: number | null; advance_due: number | null }>("pms_master.crs.quote_itinerary", {
       legs: trip, adults, children,
     }).then(setTripQuote).catch((e) => { setTripQuote(null); setError(serverError(e)) })
   }, [trip, adults, children])
@@ -195,7 +195,7 @@ export default function CRS() {
     setBusy(true)
     setError(null)
     try {
-      const r = await call<Itinerary>("kamra.crs.create_itinerary", {
+      const r = await call<Itinerary>("pms_master.crs.create_itinerary", {
         legs: trip, guest_name: traveller.name, phone: traveller.phone || null,
         adults, children,
       })
@@ -215,7 +215,7 @@ export default function CRS() {
     setBusy(true)
     setError(null)
     try {
-      const r = await call<Results>("kamra.crs.crs_search", {
+      const r = await call<Results>("pms_master.crs.crs_search", {
         check_in_date: checkIn,
         check_out_date: checkOut,
         adults,
@@ -234,7 +234,7 @@ export default function CRS() {
     setBusy(true)
     setError(null)
     try {
-      const r = await call<{ reservation: string }>("kamra.api.create_booking", {
+      const r = await call<{ reservation: string }>("pms_master.api.create_booking", {
         property: booking.property,
         room_type: booking.rt.room_type,
         check_in_date: checkIn,
@@ -510,7 +510,7 @@ function TripSheet({ name, onClose, onChanged }: { name: string; onClose: () => 
   const { ensureUnlocked } = useCashierAuth()
   const [adv, setAdv] = useState<{ amount: string; mode: string; plan: AdvancePlan | null; key: string } | null>(null)
 
-  const load = () => call<Itinerary>("kamra.crs.get_itinerary", { itinerary: name })
+  const load = () => call<Itinerary>("pms_master.crs.get_itinerary", { itinerary: name })
     .then(setD).catch((e) => setError(serverError(e)))
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load() }, [name])
@@ -518,14 +518,14 @@ function TripSheet({ name, onClose, onChanged }: { name: string; onClose: () => 
   async function askCancel() {
     setError(null)
     try {
-      setPreview(await call<CancelPreview>("kamra.crs.cancel_itinerary_preview", { itinerary: name }))
+      setPreview(await call<CancelPreview>("pms_master.crs.cancel_itinerary_preview", { itinerary: name }))
     } catch (e) { setError(serverError(e)) }
   }
   async function cancelTrip() {
     setBusy(true)
     setError(null)
     try {
-      setD(await call<Itinerary>("kamra.crs.cancel_itinerary", { itinerary: name, reason }))
+      setD(await call<Itinerary>("pms_master.crs.cancel_itinerary", { itinerary: name, reason }))
       setPreview(null)
       onChanged()
     } catch (e) { setError(serverError(e)) } finally { setBusy(false) }
@@ -534,7 +534,7 @@ function TripSheet({ name, onClose, onChanged }: { name: string; onClose: () => 
   async function planAdvance(amount?: string) {
     setError(null)
     try {
-      const plan = await call<AdvancePlan>("kamra.crs.trip_advance_preview", {
+      const plan = await call<AdvancePlan>("pms_master.crs.trip_advance_preview", {
         itinerary: name, ...(amount ? { amount: Number(amount) } : {}) })
       setAdv({ amount: amount ?? String(plan.amount), mode: adv?.mode ?? loc.payment_modes[0] ?? "Cash", plan,
         // one key per "Take advance": a retry after a lost response replays
@@ -551,7 +551,7 @@ function TripSheet({ name, onClose, onChanged }: { name: string; onClose: () => 
     try {
       // money action: the till's cashier PIN, as on a single booking's deposit
       await ensureUnlocked()
-      setD(await call<Itinerary>("kamra.crs.record_trip_advance", {
+      setD(await call<Itinerary>("pms_master.crs.record_trip_advance", {
         itinerary: name, amount: adv.plan.amount, mode: adv.mode, idempotency_key: adv.key }))
       setAdv(null)
       onChanged()

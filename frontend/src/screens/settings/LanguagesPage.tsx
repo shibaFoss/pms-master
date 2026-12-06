@@ -17,7 +17,7 @@ export function LanguagesPage() {
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(() => {
-    call<{ enabled: string[] }>("kamra.languages.enabled_ui_languages")
+    call<{ enabled: string[] }>("pms_master.languages.enabled_ui_languages")
       .then((res) => {
         setEnabled(res.enabled)
         applyEnabledLanguages(res.enabled)
@@ -38,7 +38,7 @@ export function LanguagesPage() {
     setBusy(true)
     setError(null)
     try {
-      const res = await call<{ enabled: string[] }>("kamra.languages.set_disabled_ui_languages", {
+      const res = await call<{ enabled: string[] }>("pms_master.languages.set_disabled_ui_languages", {
         disabled: JSON.stringify(disabled),
       })
       setEnabled(res.enabled)

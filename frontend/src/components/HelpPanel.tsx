@@ -7,7 +7,7 @@ import { Markdown } from "../lib/markdown"
 import { t as translate, useUILanguage } from "../lib/i18n"
 
 /** How-to help assistant - explains how to use PMS Master (it never acts on data;
- *  that's Kamra Agent). Streams answers, grounded in the app. */
+ *  that's PMS Master Agent). Streams answers, grounded in the app. */
 
 interface Msg {
   role: "user" | "assistant"
@@ -33,7 +33,7 @@ export default function HelpPanel() {
   const endRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    call<{ enabled: boolean }>("kamra.assistant.assistant_status", {
+    call<{ enabled: boolean }>("pms_master.assistant.assistant_status", {
       property: getCurrentProperty(),
     })
       .then((s) => setEnabled(s.enabled))
@@ -62,7 +62,7 @@ export default function HelpPanel() {
       messages: history.map(({ role, content }) => ({ role, content })),
     }
     try {
-      const res = await postRaw("/api/method/kamra.assistant.help_ask", payload)
+      const res = await postRaw("/api/method/pms_master.assistant.help_ask", payload)
       if (!res.ok || !res.body) throw new Error(`stream ${res.status}`)
       const reader = res.body.getReader()
       const dec = new TextDecoder()

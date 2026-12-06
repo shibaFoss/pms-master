@@ -11,7 +11,7 @@
 const DAY_FIRST = new Set(["es", "pt"])
 const STAMP = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/
 
-const kamraLocale = (lang: string, locale?: string) => (lang === "ar" ? "ar" : locale)
+const pms_masterLocale = (lang: string, locale?: string) => (lang === "ar" ? "ar" : locale)
 
 /** A server moment as {date, time} for "{date} at {time}" sentences; null when it is not a date. */
 export function momentParts(
@@ -27,7 +27,7 @@ export function momentParts(
     return { date: thisYear ? `${day}-${month}` : `${day}-${month}-${year}`, time: `${hour}:${minute}` }
   }
   const at = new Date(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute))
-  const locale = kamraLocale(lang, options.locale)
+  const locale = pms_masterLocale(lang, options.locale)
   return {
     date: at.toLocaleDateString(locale, { day: "numeric", month: "short", ...(thisYear ? {} : { year: "numeric" }) }),
     time: at.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }),

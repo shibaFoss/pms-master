@@ -7,7 +7,7 @@ import { useT, t as translate } from "../lib/i18n"
 import { Button } from "./ui/button"
 
 
-/** The caller's till at a property (kamra.cashier.till_state). */
+/** The caller's till at a property (pms_master.cashier.till_state). */
 export interface TillState {
   property: string
   /** does this property take money through tills at all */
@@ -25,7 +25,7 @@ export function useTill(property?: string, enabled = true) {
   const [till, setTill] = useState<TillState | null>(null)
   const refresh = useCallback(async () => {
     try {
-      setTill(await call<TillState>("kamra.cashier.my_till", {
+      setTill(await call<TillState>("pms_master.cashier.my_till", {
         property: property || getCurrentProperty(),
       }))
     } catch {
@@ -39,7 +39,7 @@ export function useTill(property?: string, enabled = true) {
 }
 
 /* Shown where a sheet is about to take or give back money and the
-   operator's till is closed: open it right here (kamra.cashier.open_session,
+   operator's till is closed: open it right here (pms_master.cashier.open_session,
    the same call as Finance > Cashier) instead of leaving the guest at the
    desk. A role that may not open a till is told who can. */
 export default function TillCard(props: {
@@ -63,7 +63,7 @@ export default function TillCard(props: {
     setError(null)
     try {
       if (pinStatus?.required) await ensureUnlocked()
-      await call("kamra.cashier.open_session", {
+      await call("pms_master.cashier.open_session", {
         property: till.property,
         opening_float: Number(float || 0),
       })

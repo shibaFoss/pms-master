@@ -90,10 +90,10 @@ export interface ShellContext {
   modules?: string[]
 }
 
-// fallback for Reservation: Handle Stays (kamra.api.create_booking / walk_in)
+// fallback for Reservation: Handle Stays (pms_master.api.create_booking / walk_in)
 const BOOKING_ROLES = [
   "Front Desk",
-  "Kamra Agent",
+  "PMS Master Agent",
   "Hotel Admin",
   "System Manager",
   "Administrator",
@@ -105,7 +105,7 @@ function SearchShortcut() {
   const combo = isMac ? "⌘K" : "Ctrl+K"
   return (
     <button
-      onClick={() => window.dispatchEvent(new Event("kamra:open-palette"))}
+      onClick={() => window.dispatchEvent(new Event("pms_master:open-palette"))}
       title={t("Search: find a guest or booking, or jump anywhere - press {combo}", { combo: isMac ? "⌘ Command" : "Ctrl" + " + K" })}
       aria-label={t("Open search")}
       className="flex w-full items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-2 text-sm text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600"
@@ -460,7 +460,7 @@ export default function AppShell() {
         setProperty(props[0].name)
       }
     })
-    call<{ demo_mode: boolean }>("kamra.public_api.site_info")
+    call<{ demo_mode: boolean }>("pms_master.public_api.site_info")
       .then((info) => setDemoMode(info.demo_mode))
       .catch(() => setDemoMode(false))
   }, [location.pathname, navigate])
@@ -479,8 +479,8 @@ export default function AppShell() {
   // a screen can switch the property too (the owner view on a phone)
   useEffect(() => {
     const on = (e: Event) => setProperty((e as CustomEvent<string>).detail)
-    window.addEventListener("kamra:property", on)
-    return () => window.removeEventListener("kamra:property", on)
+    window.addEventListener("pms_master:property", on)
+    return () => window.removeEventListener("pms_master:property", on)
   }, [])
 
   // which parts of the product this property runs - undefined until it
@@ -493,8 +493,8 @@ export default function AppShell() {
         .catch(() => setModules(undefined))
     load()
     // Settings → Modules switches one on or off without a reload
-    window.addEventListener("kamra:modules-changed", load)
-    return () => window.removeEventListener("kamra:modules-changed", load)
+    window.addEventListener("pms_master:modules-changed", load)
+    return () => window.removeEventListener("pms_master:modules-changed", load)
   }, [property])
 
   const apps = visibleApps(roles, modules, can)
@@ -502,7 +502,7 @@ export default function AppShell() {
   const lastApp = useRef<string | undefined>(
     (() => {
       try {
-        return sessionStorage.getItem("kamra:app") ?? undefined
+        return sessionStorage.getItem("pms_master:app") ?? undefined
       } catch {
         return undefined
       }
@@ -518,7 +518,7 @@ export default function AppShell() {
     if (!currentApp) return
     lastApp.current = currentApp.id
     try {
-      sessionStorage.setItem("kamra:app", currentApp.id)
+      sessionStorage.setItem("pms_master:app", currentApp.id)
     } catch {
       /* private window: the app still follows the page */
     }
@@ -677,7 +677,7 @@ export default function AppShell() {
           {t("Shared playground, not your hotel. Data is wiped every night.")}
           {" "}
           <a
-            href="https://kamrapms.com"
+            href="https://pms-master.example.com"
             className="underline underline-offset-2 hover:text-black"
           >
             {t("Get your own PMS Master →")}
@@ -762,7 +762,7 @@ export default function AppShell() {
             </div>
             <button
               type="button"
-              onClick={() => window.dispatchEvent(new Event("kamra:open-palette"))}
+              onClick={() => window.dispatchEvent(new Event("pms_master:open-palette"))}
               aria-label={t("Open search")}
               title={t("Open search")}
               className="ms-auto grid size-9 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 lg:hidden"

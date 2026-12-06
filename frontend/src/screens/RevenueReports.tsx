@@ -71,7 +71,7 @@ function BudgetVsActual() {
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(() => {
-    call<Bva>("kamra.reports.budget_vs_actual", { property, period })
+    call<Bva>("pms_master.reports.budget_vs_actual", { property, period })
       .then((d) => {
         setData(d)
         const dr: Record<string, string> = {}
@@ -84,7 +84,7 @@ function BudgetVsActual() {
 
   const save = () =>
     act(() =>
-      call("kamra.reports.save_budget", {
+      call("pms_master.reports.save_budget", {
         property,
         period,
         room_revenue_target: Number(draft.room_revenue) || 0,
@@ -248,7 +248,7 @@ function Contribution() {
   const [data, setData] = useState<Contrib | null>(null)
 
   const load = useCallback(() => {
-    call<Contrib>("kamra.reports.contribution", {
+    call<Contrib>("pms_master.reports.contribution", {
       property,
       from_date: from,
       to_date: to,

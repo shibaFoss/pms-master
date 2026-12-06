@@ -827,7 +827,7 @@ export default function BookingEngine() {
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Page Slug Prefix")}</span>
                       <input
                         className={inputCls}
-                        placeholder={translate("e.g. grand-kamra-palace")}
+                        placeholder={translate("e.g. grand-pms_master-palace")}
                         value={doc.page_slug ?? ""}
                         onChange={(e) => updateField("page_slug", e.target.value)}
                       />

@@ -14,8 +14,8 @@ import { t as translate, useUILanguage } from "../lib/i18n"
  * token- or role-gated PMS Master endpoint that forces is_private=1 instead.
  *
  * One component, two callers: the guest's check-in page passes
- * kamra.public_api.precheckin_upload_id + a token, the desk passes
- * kamra.api.upload_id_document + a reservation. Mirrors the backend, where
+ * pms_master.public_api.precheckin_upload_id + a token, the desk passes
+ * pms_master.api.upload_id_document + a reservation. Mirrors the backend, where
  * both gates land in the same storage helper.
  */
 

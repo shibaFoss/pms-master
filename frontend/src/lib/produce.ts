@@ -1,5 +1,5 @@
 /* What a batch of something made here takes off the shelf: the same rule as
-   kamra/inventory.py (produce). */
+   pms_master/inventory.py (produce). */
 
 export interface BatchLine { ingredient: string; qty: number | string }
 

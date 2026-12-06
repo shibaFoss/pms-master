@@ -1,6 +1,6 @@
 import { call, getCurrentProperty } from "../../lib/api"
 
-/** Shapes returned by kamra.settings / kamra.staff - the settings hub's
+/** Shapes returned by pms_master.settings / pms_master.staff - the settings hub's
  *  only backend. Every write goes through a role-checked endpoint. */
 
 export type SettingType =
@@ -49,18 +49,18 @@ export interface SettingsSchema {
 }
 
 export const settingsSchema = () =>
-  call<SettingsSchema>("kamra.settings.settings_schema", {
+  call<SettingsSchema>("pms_master.settings.settings_schema", {
     property: getCurrentProperty(),
   })
 
 export const saveSettings = (module: string, changes: Record<string, unknown>) =>
   call<{ ok: boolean; values: Record<string, unknown>; changed?: string[]; renamed_to?: string }>(
-    "kamra.settings.save_settings",
+    "pms_master.settings.save_settings",
     { property: getCurrentProperty(), module, changes },
   )
 
 export const setModuleEnabled = (module: string, enabled: boolean) =>
-  call<{ ok: boolean; modules: string[] }>("kamra.settings.set_module_enabled", {
+  call<{ ok: boolean; modules: string[] }>("pms_master.settings.set_module_enabled", {
     property: getCurrentProperty(),
     module,
     enabled: enabled ? 1 : 0,
@@ -104,13 +104,13 @@ export interface StaffInput {
   send_welcome: boolean
 }
 
-export const staffRoles = () => call<RoleInfo[]>("kamra.staff.staff_roles")
+export const staffRoles = () => call<RoleInfo[]>("pms_master.staff.staff_roles")
 
 export const listStaff = () =>
-  call<StaffRow[]>("kamra.staff.list_staff", { property: getCurrentProperty() })
+  call<StaffRow[]>("pms_master.staff.list_staff", { property: getCurrentProperty() })
 
 export const saveStaff = (s: StaffInput) =>
-  call("kamra.staff.save_staff", {
+  call("pms_master.staff.save_staff", {
     property: getCurrentProperty(),
     email: s.email,
     full_name: s.full_name,
@@ -122,4 +122,4 @@ export const saveStaff = (s: StaffInput) =>
   })
 
 export const resetCashierPin = (user: string) =>
-  call("kamra.api.reset_cashier_pin", { user })
+  call("pms_master.api.reset_cashier_pin", { user })

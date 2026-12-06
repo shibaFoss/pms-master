@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Bench-path update with the same hard rule as install.sh update:
 #   no backup → no update.
-# Usage: ./deploy/update-bench.sh <site> [kamra-git-ref]
-#   site   e.g. jaref.kamrapms.com
-#   ref    optional branch/tag for apps/kamra (default: current branch pull)
+# Usage: ./deploy/update-bench.sh <site> [pms_master-git-ref]
+#   site   e.g. jaref.pms-master.example.com
+#   ref    optional branch/tag for apps/pms_master (default: current branch pull)
 set -euo pipefail
 
 SITE="${1:-}"
@@ -13,9 +13,9 @@ REF="${2:-}"
 die() { echo "error: $*" >&2; exit 1; }
 
 command -v bench >/dev/null || die "bench not on PATH (run from the frappe-bench root)"
-[ -d apps/kamra ] || die "run from the frappe-bench root (apps/kamra missing)"
+[ -d apps/pms_master ] || die "run from the frappe-bench root (apps/pms_master missing)"
 
-# Frappe before 16.50.0 is open to CVE-2026-137550; Kamra requires 16.50.0+.
+# Frappe before 16.50.0 is open to CVE-2026-137550; PMS Master requires 16.50.0+.
 MIN_FRAPPE="16.50.0"
 FRAPPE_PY="env/bin/python"
 [ -x "$FRAPPE_PY" ] || FRAPPE_PY="python3"
@@ -37,20 +37,20 @@ bench --site "$SITE" backup --with-files \
   || die "backup failed — update aborted, site untouched"
 echo "  backups: sites/${SITE}/private/backups"
 
-echo "Updating kamra…"
+echo "Updating pms_master…"
 if [ -n "$REF" ]; then
-  git -C apps/kamra fetch --tags origin
-  git -C apps/kamra checkout "$REF"
-  git -C apps/kamra pull --ff-only origin "$REF" 2>/dev/null \
-    || git -C apps/kamra pull --ff-only
+  git -C apps/pms_master fetch --tags origin
+  git -C apps/pms_master checkout "$REF"
+  git -C apps/pms_master pull --ff-only origin "$REF" 2>/dev/null \
+    || git -C apps/pms_master pull --ff-only
 else
-  git -C apps/kamra pull --ff-only
+  git -C apps/pms_master pull --ff-only
 fi
 
 echo "Migrating ${SITE}…"
 bench --site "$SITE" migrate
-bench build --app kamra
+bench build --app pms_master
 bench --site "$SITE" clear-cache
 bench restart
 
-echo "Done. Kamra on ${SITE} updated after a successful backup."
+echo "Done. PMS Master on ${SITE} updated after a successful backup."

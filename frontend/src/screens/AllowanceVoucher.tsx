@@ -9,7 +9,7 @@ import { useT, t as translate } from "../lib/i18n"
 
 /** The printable allowance voucher: the digital form of the paper slip,
  * numbered, with the manager who signed it off with their PIN. Data from
- * kamra.api.allowance_voucher; React escapes every value. */
+ * pms_master.api.allowance_voucher; React escapes every value. */
 
 interface Voucher {
   property: { property_name: string; address: string; phone: string | null }
@@ -59,7 +59,7 @@ export default function AllowanceVoucher() {
 
   useEffect(() => {
     if (name)
-      call<Voucher>("kamra.api.allowance_voucher", { allowance_request: name })
+      call<Voucher>("pms_master.api.allowance_voucher", { allowance_request: name })
         .then(setV)
         .catch((e) => setError(serverError(e)))
   }, [name])

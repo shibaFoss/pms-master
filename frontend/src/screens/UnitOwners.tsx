@@ -160,7 +160,7 @@ function DeskPanel() {
   const [cost, setCost] = useState({ date: new Date().toISOString().slice(0, 10), description: "", amount: "" })
 
   const load = useCallback(() => {
-    call<Desk>("kamra.owners.desk", { property })
+    call<Desk>("pms_master.owners.desk", { property })
       .then(setDesk)
       .catch((e) => setError(serverError(e)))
   }, [property])
@@ -182,7 +182,7 @@ function DeskPanel() {
     setBusy(true)
     setError("")
     try {
-      await call("kamra.owners.save_owner", {
+      await call("pms_master.owners.save_owner", {
         property,
         name: name || undefined,
         owner_name: ownerName,
@@ -304,7 +304,7 @@ function DeskPanel() {
                   onClick={async () => {
                     setBusy(true); setError("")
                     try {
-                      await call("kamra.owners.add_owner_cost", {
+                      await call("pms_master.owners.add_owner_cost", {
                         owner: row.name, posting_date: cost.date,
                         description: cost.description.trim(), amount: Number(cost.amount),
                       })
@@ -348,7 +348,7 @@ function OwnerPortal() {
   const [many, setMany] = useState(false)
   const [all, setAll] = useState(false)
   useEffect(() => {
-    call<Overview>("kamra.owners.my_overview", {})
+    call<Overview>("pms_master.owners.my_overview", {})
       .then((o) => setMany(o.properties.length > 1))
       .catch(() => setMany(false))
   }, [])
@@ -364,7 +364,7 @@ function OwnerPortal() {
         <AllPropertiesPanel onOpen={(p) => {
           setCurrentProperty(p)
           // the header switcher follows (AppShell listens)
-          window.dispatchEvent(new CustomEvent("kamra:property", { detail: p }))
+          window.dispatchEvent(new CustomEvent("pms_master:property", { detail: p }))
           setAll(false)
         }} />
       ) : <PortalPanel />}
@@ -384,7 +384,7 @@ function AllPropertiesPanel({ onOpen }: { onOpen: (property: string) => void }) 
 
   useEffect(() => {
     setError("")
-    call<Overview>("kamra.owners.my_overview", { from_date: from, to_date: to, month })
+    call<Overview>("pms_master.owners.my_overview", { from_date: from, to_date: to, month })
       .then(setData)
       .catch((e) => setError(serverError(e)))
   }, [from, to, month])
@@ -493,7 +493,7 @@ function PortalPanel() {
   const [statement, setStatement] = useState<Statement | null>(null)
 
   const load = useCallback(() => {
-    call<Portal>("kamra.owners.my_portal", { property, from_date: from, to_date: to })
+    call<Portal>("pms_master.owners.my_portal", { property, from_date: from, to_date: to })
       .then((portal) => {
         setData(portal)
         setHoldRoom((cur) => cur || portal.units[0]?.room || "")
@@ -612,7 +612,7 @@ function PortalPanel() {
               </div>
               <button type="button" disabled={busy || !holdRoom}
                 className="rounded-lg bg-zinc-900 px-3 py-2 text-sm text-white disabled:opacity-50"
-                onClick={() => act(() => call("kamra.owners.block_unit", {
+                onClick={() => act(() => call("pms_master.owners.block_unit", {
                   property, room: holdRoom, from_date: holdFrom, to_date: holdTo,
                 }))}>
                 {t("Hold these dates")}
@@ -622,7 +622,7 @@ function PortalPanel() {
                   <li key={b.name} className="flex items-center justify-between text-sm">
                     <span>{b.room_number} · {b.from_date} – {b.to_date}</span>
                     <button type="button" className="underline" disabled={busy}
-                      onClick={() => act(() => call("kamra.owners.release_block", { name: b.name }))}>
+                      onClick={() => act(() => call("pms_master.owners.release_block", { name: b.name }))}>
                       {t("Release")}
                     </button>
                   </li>
@@ -652,7 +652,7 @@ function PortalPanel() {
               </div>
               <button type="button" disabled={busy || !book.room || !book.guest.trim()}
                 className="rounded-lg bg-zinc-900 px-3 py-2 text-sm text-white disabled:opacity-50"
-                onClick={() => act(() => call("kamra.owners.book_unit", {
+                onClick={() => act(() => call("pms_master.owners.book_unit", {
                   property, room: book.room, check_in_date: book.from, check_out_date: book.to,
                   guest_name: book.guest.trim(), adults: Number(book.adults) || 1,
                 }))}>
@@ -678,7 +678,7 @@ function PortalPanel() {
               </div>
               <button type="button" disabled={busy || !price.type || !Number(price.rate)}
                 className="rounded-lg bg-zinc-900 px-3 py-2 text-sm text-white disabled:opacity-50"
-                onClick={() => act(() => call("kamra.owners.set_unit_rate", {
+                onClick={() => act(() => call("pms_master.owners.set_unit_rate", {
                   property, room_type: price.type, start_date: price.from, end_date: price.to,
                   rate: Number(price.rate),
                 }))}>
@@ -695,7 +695,7 @@ function PortalPanel() {
             <button type="button" disabled={busy || !month}
               className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
               onClick={() => act(async () => {
-                setStatement(await call<Statement>("kamra.owners.my_statement", { property, month }))
+                setStatement(await call<Statement>("pms_master.owners.my_statement", { property, month }))
               })}>
               {t("Show statement")}
             </button>

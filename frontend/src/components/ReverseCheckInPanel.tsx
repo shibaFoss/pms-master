@@ -1,5 +1,5 @@
 /*  Undo a check-in made by mistake, the same business day and before
-    anything is on the bill (kamra.api.reverse_check_in, OPERA's Reverse
+    anything is on the bill (pms_master.api.reverse_check_in, OPERA's Reverse
     Check In). The stay goes back to arrival with its room; the room is
     released and marked dirty for housekeeping to inspect. */
 
@@ -31,7 +31,7 @@ export default function ReverseCheckInPanel({ reservation, onDone }: {
     try {
       await ensureUnlocked()
       const out = await call<{ key_result?: { message?: string | null } | null }>(
-        "kamra.api.reverse_check_in", { reservation, reason })
+        "pms_master.api.reverse_check_in", { reservation, reason })
       setOpen(false)
       onDone(keyResultMessage(out))
     } catch (e) {

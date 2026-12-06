@@ -151,7 +151,7 @@ export function BookingDialog(props: {
   async function addOthers(reservation: string | undefined) {
     if (!reservation || !others.trim()) return
     try {
-      await call("kamra.api.add_occupant_names", { reservation, names: others })
+      await call("pms_master.api.add_occupant_names", { reservation, names: others })
     } catch (e) {
       setError(t("Booked, but the other guests' names were not saved: {v0}", { v0: shortErr(e) }))
     }
@@ -266,7 +266,7 @@ export function BookingDialog(props: {
     }
     let live = true
     const timer = setTimeout(() => {
-      call<CompanyCredit>("kamra.credit.company_credit_status", {
+      call<CompanyCredit>("pms_master.credit.company_credit_status", {
         company: form.company,
         property: getCurrentProperty(),
         amount: creditAmount,
@@ -464,7 +464,7 @@ export function BookingDialog(props: {
     setSales(null)
     if (badDate) return
     let live = true
-    call<RoomSales>("kamra.api.rooms_to_sell", {
+    call<RoomSales>("pms_master.api.rooms_to_sell", {
       property: getCurrentProperty(),
       check_in_date: form.check_in_date,
       check_out_date: checkOut,
@@ -594,7 +594,7 @@ export function BookingDialog(props: {
     if (!walkIn || !form.room_type || badDate) return
     setFreeRooms(null)
     let live = true
-    call<FreeRoom[]>("kamra.api.available_rooms", {
+    call<FreeRoom[]>("pms_master.api.available_rooms", {
       property: getCurrentProperty(),
       room_type: form.room_type,
       check_in_date: form.check_in_date,
@@ -725,7 +725,7 @@ export function BookingDialog(props: {
           group_booking: string
           created: string[]
           skipped: { room_type: string; reason: string }[]
-        }>("kamra.api.create_group_booking", {
+        }>("pms_master.api.create_group_booking", {
           property: getCurrentProperty(),
           group_name:
             groupName.trim() || `${form.guest_name} · ${roomCount} rooms`,
@@ -818,7 +818,7 @@ export function BookingDialog(props: {
       await addOthers(res.reservation)
       setDone({ ref: res.reservation, room: res.room })
       props.onBooked()
-      call<{ deposit: DepositState }>("kamra.api.reservation_detail", {
+      call<{ deposit: DepositState }>("pms_master.api.reservation_detail", {
         reservation: res.reservation,
       })
         .then((d) =>
@@ -845,7 +845,7 @@ export function BookingDialog(props: {
     try {
       const amount = Number(walk.pay_amount) || 0
       if (amount > 0 && pinStatus?.required) await ensureUnlocked()
-      const res = await call<WalkInResult>("kamra.api.walk_in", {
+      const res = await call<WalkInResult>("pms_master.api.walk_in", {
         property: getCurrentProperty(),
         room_type: form.room_type,
         room: walk.room,

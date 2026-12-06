@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** Pure checks for the till's figures on a bill still in the cart where the outlet's menu prices
- *  include tax or the levy (lib/posPrices.ts). The same cases as kamra/tests/test_pos_prices_include.py:
+ *  include tax or the levy (lib/posPrices.ts). The same cases as pms_master/tests/test_pos_prices_include.py:
  *  the till must show what the server will charge. */
 import assert from "node:assert/strict"
 import fs from "node:fs"

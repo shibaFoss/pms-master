@@ -44,7 +44,7 @@ interface HkTask {
 }
 
 // who may pass an inspection or verify a clean - the server enforces the same rule
-const SUPERVISOR_ROLES = ["Housekeeping Supervisor", "Front Desk", "Hotel Admin", "System Manager", "Kamra Agent"]
+const SUPERVISOR_ROLES = ["Housekeeping Supervisor", "Front Desk", "Hotel Admin", "System Manager", "PMS Master Agent"]
 
 const isVideo = (url: string) => /\.(mp4|mov|webm|m4v|3gp|avi)$/i.test(url)
 
@@ -81,7 +81,7 @@ export default function HkApp() {
   const [busy, setBusy] = useState<string | null>(null)
   const [view, setView] = useState<"mine" | "pool" | "rooms" | "laundry">("mine")
   const [rejecting, setRejecting] = useState<string | null>(null)
-  // a supervisor failing an inspection says why (kamra.housekeeping.hk_fail_inspection)
+  // a supervisor failing an inspection says why (pms_master.housekeeping.hk_fail_inspection)
   const [failing, setFailing] = useState<string | null>(null)
   const [reason, setReason] = useState("")
   const [logItem, setLogItem] = useState<{ desc: string; condition: string; room: string } | null>(null)
@@ -111,7 +111,7 @@ export default function HkApp() {
   }, [])
 
   const load = useCallback(() => {
-    call<{ tasks: HkTask[]; rooms: HkRoom[] }>("kamra.api.hk_queue", {
+    call<{ tasks: HkTask[]; rooms: HkRoom[] }>("pms_master.api.hk_queue", {
       property: getCurrentProperty(),
     }).then(setData)
   }, [])
@@ -154,7 +154,7 @@ export default function HkApp() {
     setBusy(task)
     try {
       for (const f of Array.from(files)) {
-        await uploadTo("kamra.api.hk_upload_media", f, { task })
+        await uploadTo("pms_master.api.hk_upload_media", f, { task })
       }
       load()
     } catch (e) {
@@ -169,7 +169,7 @@ export default function HkApp() {
     if (!confirm(translate("Remove this photo/video?"))) return
     setBusy(task)
     try {
-      await call("kamra.api.hk_delete_media", { task, file_url: url })
+      await call("pms_master.api.hk_delete_media", { task, file_url: url })
       load()
     } catch (e) {
       alert(serverError(e))
@@ -223,7 +223,7 @@ export default function HkApp() {
       {task.claimable ? (
         <button
           disabled={busy === task.name}
-          onClick={() => run(task.name, "kamra.api.hk_claim_task")}
+          onClick={() => run(task.name, "pms_master.api.hk_claim_task")}
           className="mt-3 w-full rounded-xl bg-brand-600 py-3 text-base font-semibold text-white active:bg-brand-700"
         >
           {t("Take this room")}
@@ -247,7 +247,7 @@ export default function HkApp() {
               <button
                 disabled={busy === task.name}
                 onClick={() =>
-                  run(task.name, "kamra.api.hk_reject_task", { reason }).then((ok) => {
+                  run(task.name, "pms_master.api.hk_reject_task", { reason }).then((ok) => {
                     if (!ok) return
                     setRejecting(null)
                     setReason("")
@@ -270,7 +270,7 @@ export default function HkApp() {
             </button>
             <button
               disabled={busy === task.name}
-              onClick={() => run(task.name, "kamra.api.hk_accept_task")}
+              onClick={() => run(task.name, "pms_master.api.hk_accept_task")}
               className="flex-1 rounded-xl bg-brand-600 py-3 text-base font-semibold text-white active:bg-brand-700"
             >
               {t("Accept")}
@@ -335,7 +335,7 @@ export default function HkApp() {
             {task.status === "Pending" ? (
               <button
                 disabled={busy === task.name}
-                onClick={() => run(task.name, "kamra.api.hk_update_task", { status: "In Progress" })}
+                onClick={() => run(task.name, "pms_master.api.hk_update_task", { status: "In Progress" })}
                 className="flex-1 rounded-xl border border-zinc-300 py-3 text-base font-semibold text-zinc-700 active:bg-zinc-100"
               >
                 {t("Start")}
@@ -359,7 +359,7 @@ export default function HkApp() {
               <button
                 disabled={busy === task.name || !supervisor}
                 title={(supervisor ? undefined : t("A supervisor passes the inspection"))}
-                onClick={() => run(task.name, "kamra.api.hk_update_task", { status: "Verified" })}
+                onClick={() => run(task.name, "pms_master.api.hk_update_task", { status: "Verified" })}
                 className="flex-1 rounded-xl bg-sky-600 py-3 text-base font-semibold text-white active:bg-sky-700 disabled:opacity-50"
               >
                 {supervisor ? t("Pass inspection ✓") : t("Supervisor passes")}
@@ -367,7 +367,7 @@ export default function HkApp() {
             ) : (
               <button
                 disabled={busy === task.name}
-                onClick={() => run(task.name, "kamra.api.hk_update_task", { status: "Done" })}
+                onClick={() => run(task.name, "pms_master.api.hk_update_task", { status: "Done" })}
                 className="flex-1 rounded-xl bg-brand-600 py-3 text-base font-semibold text-white active:bg-brand-700"
               >
                 {t("Done ✓")}
@@ -393,7 +393,7 @@ export default function HkApp() {
                 <button
                   disabled={busy === task.name || !reason.trim()}
                   onClick={() =>
-                    run(task.name, "kamra.housekeeping.hk_fail_inspection", { reason: reason.trim() }).then((ok) => {
+                    run(task.name, "pms_master.housekeeping.hk_fail_inspection", { reason: reason.trim() }).then((ok) => {
                       if (!ok) return
                       setFailing(null)
                       setReason("")
@@ -633,7 +633,7 @@ export default function HkApp() {
                       setBusy("log")
                       setLogErr(null)
                       try {
-                        await call("kamra.api.hk_log_item", {
+                        await call("pms_master.api.hk_log_item", {
                           property: getCurrentProperty(),
                           item_description: logItem.desc.trim(),
                           condition: logItem.condition,
@@ -731,7 +731,7 @@ export default function HkApp() {
                     onClick={async () => {
                       setBusy("charge")
                       try {
-                        await call("kamra.api.hk_post_consumable", {
+                        await call("pms_master.api.hk_post_consumable", {
                           room: charge.room,
                           charge_type: charge.type,
                           description: charge.desc.trim(),

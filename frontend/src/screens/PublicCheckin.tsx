@@ -171,7 +171,7 @@ export default function PublicCheckin() {
 
   useEffect(() => {
     if (!token) return
-    call<Info>("kamra.public_api.precheckin_info", { token })
+    call<Info>("pms_master.public_api.precheckin_info", { token })
       .then((i) => {
         adoptUiLocale((i as unknown as { ui_locale?: { currency_symbol?: string; locale?: string } }).ui_locale)
         setPrivacyTerms((i as unknown as { ui_locale?: { privacy_authority?: string } }).ui_locale)
@@ -200,7 +200,7 @@ export default function PublicCheckin() {
     setBusy(true)
     setError(null)
     try {
-      await call("kamra.public_api.precheckin_submit", {
+      await call("pms_master.public_api.precheckin_submit", {
         token, ...form, nationality: normalizeNationality(form.nationality),
         signature, consent: consent ? 1 : 0,
         address_image: addrImage || "",
@@ -306,7 +306,7 @@ export default function PublicCheckin() {
                 connection must still be able to pre-register - gating here
                 would just move the queue back to the desk. */}
             <IdDocumentField
-              method="kamra.public_api.precheckin_upload_id"
+              method="pms_master.public_api.precheckin_upload_id"
               params={{ token }}
               uploaded={idUploaded}
               onUploaded={() => setIdUploaded(true)}

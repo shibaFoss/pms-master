@@ -35,7 +35,7 @@ export default function FinishSetup() {
   const [err, setErr] = useState<string | null>(null)
 
   useEffect(() => {
-    call<Checklist>("kamra.onboarding.setup_checklist", { property: getCurrentProperty() })
+    call<Checklist>("pms_master.onboarding.setup_checklist", { property: getCurrentProperty() })
       .then(setData)
       .catch((e) => setErr(serverError(e)))
   }, [])

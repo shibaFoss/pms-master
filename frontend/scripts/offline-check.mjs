@@ -29,21 +29,21 @@ const msg = (e) => e.message
 // reads: only the listed screens, per user and arguments
 const s = memory()
 const board = { rooms: [{ name: "R101", housekeeping_status: "Dirty" }] }
-off.saveRead(s, "ana", "kamra.api.room_board", { property: "P" }, board, 1000)
-off.saveRead(s, "ana", "kamra.api.take_payment", { folio: "F" }, { ok: 1 }, 1000)
-assert.deepEqual(off.loadRead(s, "ana", "kamra.api.room_board", { property: "P" }), { at: 1000, data: board })
-assert.equal(off.loadRead(s, "ben", "kamra.api.room_board", { property: "P" }), null)
-assert.equal(off.loadRead(s, "ana", "kamra.api.take_payment", { folio: "F" }), null)
+off.saveRead(s, "ana", "pms_master.api.room_board", { property: "P" }, board, 1000)
+off.saveRead(s, "ana", "pms_master.api.take_payment", { folio: "F" }, { ok: 1 }, 1000)
+assert.deepEqual(off.loadRead(s, "ana", "pms_master.api.room_board", { property: "P" }), { at: 1000, data: board })
+assert.equal(off.loadRead(s, "ben", "pms_master.api.room_board", { property: "P" }), null)
+assert.equal(off.loadRead(s, "ana", "pms_master.api.take_payment", { folio: "F" }), null)
 
 // writes: only safe ones queue, each with the status the user saw
-assert.equal(off.enqueue(s, "ana", "kamra.api.take_payment", { folio: "F" }, 1), null)
-off.enqueue(s, "ana", "kamra.api.set_housekeeping_status", { room: "R101", status: "Clean" }, 2000)
+assert.equal(off.enqueue(s, "ana", "pms_master.api.take_payment", { folio: "F" }, 1), null)
+off.enqueue(s, "ana", "pms_master.api.set_housekeeping_status", { room: "R101", status: "Clean" }, 2000)
 assert.equal(off.queued(s)[0].params.expected, "Dirty")
 // a second change to the same room replaces the first, keeps what was seen
-off.enqueue(s, "ana", "kamra.api.set_housekeeping_status", { room: "R101", status: "Inspected" }, 3000)
+off.enqueue(s, "ana", "pms_master.api.set_housekeeping_status", { room: "R101", status: "Inspected" }, 3000)
 assert.equal(off.queued(s).length, 1)
 assert.deepEqual(off.queued(s)[0].params, { room: "R101", status: "Inspected", expected: "Dirty" })
-off.enqueue(s, "ana", "kamra.api.hk_update_task", { task: "T1", status: "Done" }, 4000)
+off.enqueue(s, "ana", "pms_master.api.hk_update_task", { task: "T1", status: "Done" }, 4000)
 
 // replay: network failure keeps everything for later
 let r = await off.replay(s, async () => { throw net }, isNet, msg)
@@ -53,17 +53,17 @@ assert.deepEqual(r, { sent: 0, failed: 0, left: 2 })
 const calls = []
 r = await off.replay(s, async (m, p) => {
   calls.push(m)
-  if (m === "kamra.api.set_housekeeping_status") throw new Error("Room R101 is Out of Order now")
+  if (m === "pms_master.api.set_housekeeping_status") throw new Error("Room R101 is Out of Order now")
 }, isNet, msg)
 assert.deepEqual(r, { sent: 1, failed: 1, left: 0 })
-assert.deepEqual(calls, ["kamra.api.set_housekeeping_status", "kamra.api.hk_update_task"])
+assert.deepEqual(calls, ["pms_master.api.set_housekeeping_status", "pms_master.api.hk_update_task"])
 assert.equal(off.failed(s)[0].error, "Room R101 is Out of Order now")
 r = await off.replay(s, async () => assert.fail("nothing left to send"), isNet, msg)
 assert.deepEqual(r, { sent: 0, failed: 0, left: 0 })
 
 // a failure midway keeps the rest in order
-off.enqueue(s, "ana", "kamra.api.hk_update_task", { task: "T2", status: "Done" }, 5000)
-off.enqueue(s, "ana", "kamra.api.hk_update_task", { task: "T3", status: "Done" }, 6000)
+off.enqueue(s, "ana", "pms_master.api.hk_update_task", { task: "T2", status: "Done" }, 5000)
+off.enqueue(s, "ana", "pms_master.api.hk_update_task", { task: "T3", status: "Done" }, 6000)
 let n = 0
 r = await off.replay(s, async () => { if (n++) throw net }, isNet, msg)
 assert.deepEqual(r, { sent: 1, failed: 0, left: 1 })
@@ -74,7 +74,7 @@ off.clearAll(s)
 assert.equal(s.length, 0)
 // the service worker leaves guest booking pages alone, keeps the desk's shell
 const handlers = {}
-new Function("self", fs.readFileSync(new URL("../../kamra/www/kamra-sw.min.js", import.meta.url), "utf8"))(
+new Function("self", fs.readFileSync(new URL("../../pms_master/www/pms-master-sw.min.js", import.meta.url), "utf8"))(
   { location: { origin: "https://h.test" }, addEventListener: (k, f) => (handlers[k] = f) })
 const handled = (path) => {
   let took = false
@@ -84,8 +84,8 @@ const handled = (path) => {
     respondWith: () => (took = true) })
   return took
 }
-for (const p of ["/kamra/book", "/kamra/book/2026-01-01/2026-01-02/2/0", "/kamra/stay/sea-view"])
+for (const p of ["/pms-master/book", "/pms-master/book/2026-01-01/2026-01-02/2/0", "/pms-master/stay/sea-view"])
   assert.equal(handled(p), false, p)
-for (const p of ["/kamra", "/kamra/today", "/kamra/bookings"]) assert.equal(handled(p), true, p)
+for (const p of ["/pms-master", "/pms-master/today", "/pms-master/bookings"]) assert.equal(handled(p), true, p)
 
 console.log("offline checks passed")

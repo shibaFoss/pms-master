@@ -568,7 +568,7 @@ export default function PublicBooking() {
   const [data, setData] = useState<Showcase | null>(null)
   // several properties live on one site: the guest picks one first
   const [properties, setProperties] = useState<PropertyCard[]>([])
-  // A property slug where the check-in date goes (/book/kamra-demo-palace,
+  // A property slug where the check-in date goes (/book/pms_master-demo-palace,
   // a hand-typed or older link) means that property, not a date.
   const slugInPath = params.checkin && !parseDate(params.checkin) ? params.checkin : null
   const searchParams = new URLSearchParams(location.search)
@@ -763,7 +763,7 @@ export default function PublicBooking() {
       listing_slug?: string
       properties?: PropertyCard[]
       ui_locale?: { currency_symbol?: string; locale?: string }
-    }>("kamra.public_api.catalog_index", propertySlug ? { property_slug: propertySlug } : {})
+    }>("pms_master.public_api.catalog_index", propertySlug ? { property_slug: propertySlug } : {})
       .then((idx) => {
         setCatalogMode(idx.mode)
         if (idx.mode === "single_listing" && idx.listing_slug) {
@@ -787,7 +787,7 @@ export default function PublicBooking() {
         if (!ctx) return
         const p = typeof ctx === "object" && "p" in ctx ? ctx.p : ctx
         setProperty(p)
-        return callGuest<Showcase>("kamra.public_api.showcase", { property: p })
+        return callGuest<Showcase>("pms_master.public_api.showcase", { property: p })
       })
       .then((d) => {
         if (!d) return
@@ -888,10 +888,10 @@ export default function PublicBooking() {
         },
       })),
     }
-    let script = document.getElementById("kamra-jsonld") as HTMLScriptElement | null
+    let script = document.getElementById("pms_master-jsonld") as HTMLScriptElement | null
     if (!script) {
       script = document.createElement("script")
-      script.id = "kamra-jsonld"
+      script.id = "pms_master-jsonld"
       script.type = "application/ld+json"
       document.head.appendChild(script)
     }
@@ -928,7 +928,7 @@ export default function PublicBooking() {
         multi_room: boolean
         rooms: StayResult[][]
         inventory: Record<string, number>
-      }>("kamra.public_api.search_stay", {
+      }>("pms_master.public_api.search_stay", {
         property,
         check_in_date: search.check_in_date,
         check_out_date: checkOut,
@@ -957,7 +957,7 @@ export default function PublicBooking() {
       return
     }
 
-    callGuest<StayResult[]>("kamra.public_api.search_stay", {
+    callGuest<StayResult[]>("pms_master.public_api.search_stay", {
       property,
       check_in_date: search.check_in_date,
       check_out_date: checkOut,
@@ -1023,7 +1023,7 @@ export default function PublicBooking() {
   async function applyVoucher() {
     if (!property || !voucher.trim()) return
     try {
-      const r = await callGuest<{ ok: boolean; message: string }>("kamra.public_api.check_voucher",
+      const r = await callGuest<{ ok: boolean; message: string }>("pms_master.public_api.check_voucher",
         { property, code: voucher.trim(), nights },
       )
       setVoucherMsg({ ok: r.ok, text: r.message })
@@ -1099,7 +1099,7 @@ export default function PublicBooking() {
         advance_due: number
         balance_at_hotel: number
         status: string
-      }>("kamra.public_api.book", { ...body, idempotency_key: attempt.current.key })
+      }>("pms_master.public_api.book", { ...body, idempotency_key: attempt.current.key })
       setDone({
         reservation: res.reservation,
         reservations: res.reservations,

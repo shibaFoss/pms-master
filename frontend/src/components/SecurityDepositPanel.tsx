@@ -120,20 +120,20 @@ export default function SecurityDepositPanel(props: {
       const args: Record<string, unknown> = { reservation: props.reservation }
       let method = ""
       if (mode === "collect") {
-        method = "kamra.api.collect_security_deposit"
+        method = "pms_master.api.collect_security_deposit"
         Object.assign(args, {
           amount: Number(amount), mode: payMode,
           reference: text.trim() || undefined,
           idempotency_key: collectKey,
         })
       } else if (mode === "waive") {
-        method = "kamra.api.waive_security_deposit"
+        method = "pms_master.api.waive_security_deposit"
         args.reason = text.trim()
       } else if (mode === "withhold") {
-        method = "kamra.api.withhold_security_deposit"
+        method = "pms_master.api.withhold_security_deposit"
         Object.assign(args, { amount: Number(amount), reason: text.trim() })
       } else {
-        method = "kamra.api.refund_security_deposit"
+        method = "pms_master.api.refund_security_deposit"
         Object.assign(args, { amount: Number(amount), mode: payMode, note: text.trim() || undefined })
       }
       await call(method, args)

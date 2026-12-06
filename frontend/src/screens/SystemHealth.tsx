@@ -28,7 +28,7 @@ type HealthCheck = {
 type HealthPayload = {
   overall: CheckStatus
   summary: Record<CheckStatus, number>
-  installed: { kamra: string; frappe: string | null; site: string }
+  installed: { pms_master: string; frappe: string | null; site: string }
   latest: {
     ok: boolean
     tag: string | null
@@ -100,7 +100,7 @@ export default function SystemHealth() {
     setBusy(true)
     setError(null)
     try {
-      const out = await call<HealthPayload>("kamra.health.system_health", {
+      const out = await call<HealthPayload>("pms_master.health.system_health", {
         refresh: refresh ? 1 : 0,
       })
       setData(out)
@@ -160,7 +160,7 @@ export default function SystemHealth() {
                   {t("Installed")}
                 </p>
                 <p className="mt-0.5 font-mono text-sm font-semibold">
-                  PMS Master {data.installed.kamra}
+                  PMS Master {data.installed.pms_master}
                 </p>
                 <p className="text-xs text-zinc-500">
                   Frappe {data.installed.frappe ?? "-"}
@@ -279,7 +279,7 @@ export default function SystemHealth() {
                   <ExternalLink className="size-3.5" aria-hidden />
                 </a>
                 <a
-                  href="https://kamrapms.com/docs/quickstart#going-back-downgrade"
+                  href="https://pms-master.example.com/docs/quickstart#going-back-downgrade"
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline"

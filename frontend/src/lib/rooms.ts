@@ -1,5 +1,5 @@
-/*  Rooms screen + Today layout: typed calls to kamra.rooms.* and
-    kamra.today_layout.*. Reads only; room changes go through the existing
+/*  Rooms screen + Today layout: typed calls to pms_master.rooms.* and
+    pms_master.today_layout.*. Reads only; room changes go through the existing
     writers (set_housekeeping_status, room blocks, check-in/out, moves). */
 
 import { call, getCurrentProperty } from "./api"
@@ -62,7 +62,7 @@ export interface RoomsBoard {
 }
 
 export const getRoomsBoard = () =>
-  call<RoomsBoard>("kamra.rooms.rooms_board", { property: getCurrentProperty() })
+  call<RoomsBoard>("pms_master.rooms.rooms_board", { property: getCurrentProperty() })
 
 export interface RoomDetail {
   date: string
@@ -141,7 +141,7 @@ export interface RoomDetail {
 }
 
 export const getRoomDetail = (room: string) =>
-  call<RoomDetail>("kamra.rooms.room_detail", { room })
+  call<RoomDetail>("pms_master.rooms.room_detail", { room })
 
 export interface AvailabilityCell {
   date: string
@@ -164,7 +164,7 @@ export interface RoomAvailability {
 }
 
 export const getRoomAvailability = (room: string, days: number) =>
-  call<RoomAvailability>("kamra.rooms.room_availability", { room, days })
+  call<RoomAvailability>("pms_master.rooms.room_availability", { room, days })
 
 export interface RoomHistory {
   room: string
@@ -224,7 +224,7 @@ export interface RoomHistory {
 }
 
 export const getRoomHistory = (room: string) =>
-  call<RoomHistory>("kamra.rooms.room_history", { room })
+  call<RoomHistory>("pms_master.rooms.room_history", { room })
 
 export interface InsightRoom {
   room: string
@@ -262,7 +262,7 @@ export interface RoomInsights {
 }
 
 export const getRoomInsights = (days: number, from_date?: string, to_date?: string) =>
-  call<RoomInsights>("kamra.rooms.room_insights", {
+  call<RoomInsights>("pms_master.rooms.room_insights", {
     property: getCurrentProperty(),
     days,
     from_date,
@@ -304,7 +304,7 @@ export const DEFAULT_TODAY_LAYOUT: TodayLayout = {
   hidden: ["open_tasks"],
 }
 
-const LS_KEY = "kamra_today_layout"
+const LS_KEY = "pms_master_today_layout"
 
 /** Last layout seen, so Today paints in the right shape before the server
  * answers, and still works if the preference call fails. */
@@ -327,23 +327,23 @@ function remember(info: TodayLayoutInfo) {
 }
 
 export const getTodayLayout = () =>
-  call<TodayLayoutInfo>("kamra.today_layout.get_today_layout", {
+  call<TodayLayoutInfo>("pms_master.today_layout.get_today_layout", {
     property: getCurrentProperty(),
   }).then(remember)
 
 export const saveTodayLayout = (layout: TodayLayout) =>
-  call<TodayLayoutInfo>("kamra.today_layout.save_today_layout", {
+  call<TodayLayoutInfo>("pms_master.today_layout.save_today_layout", {
     layout,
     property: getCurrentProperty(),
   }).then(remember)
 
 export const resetTodayLayout = () =>
-  call<TodayLayoutInfo>("kamra.today_layout.reset_today_layout", {
+  call<TodayLayoutInfo>("pms_master.today_layout.reset_today_layout", {
     property: getCurrentProperty(),
   }).then(remember)
 
 export const saveTodayLayoutDefault = (layout: TodayLayout | null) =>
-  call<TodayLayoutInfo>("kamra.today_layout.save_today_layout_default", {
+  call<TodayLayoutInfo>("pms_master.today_layout.save_today_layout_default", {
     property: getCurrentProperty(),
     layout,
   }).then(remember)

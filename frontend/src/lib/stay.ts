@@ -9,7 +9,7 @@ export function isoDate(d: Date) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
-/** A real calendar date, or null (2026-02-31 and "kamra-demo-palace" are not). */
+/** A real calendar date, or null (2026-02-31 and "pms_master-demo-palace" are not). */
 export function parseDate(s?: string | null): Date | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s ?? "")
   if (!m) return null

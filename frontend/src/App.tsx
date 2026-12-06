@@ -122,10 +122,10 @@ function RequireAuth() {
   return <Outlet />
 }
 
-/** Roles the Today board's API accepts (kamra front_desk_today). Anyone else
+/** Roles the Today board's API accepts (pms_master front_desk_today). Anyone else
  *  would land on a permission error, so they start in their own app instead. */
 const TODAY_ROLES = [
-  "Front Desk", "Finance", "Night Auditor", "Revenue Manager", "Kamra Agent",
+  "Front Desk", "Finance", "Night Auditor", "Revenue Manager", "PMS Master Agent",
   "Hotel Admin", "System Manager", "Administrator",
 ]
 
@@ -206,7 +206,7 @@ export default function App() {
         {/* dedicated login route so signing out changes the URL */}
         <Route path="login" element={<LoginPage />} />
         {/* password reset email lands on /update-password?key=… (redirected
-            into /kamra); signed-in change-password uses the same screen */}
+            into /pms-master); signed-in change-password uses the same screen */}
         <Route path="update-password" element={<UpdatePassword />} />
         <Route element={<RequireAuth />}>
           <Route element={<AppShell />}>

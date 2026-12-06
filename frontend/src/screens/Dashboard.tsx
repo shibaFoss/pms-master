@@ -119,7 +119,7 @@ export default function Dashboard() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    call<{ name: string }[]>("kamra.api.my_properties")
+    call<{ name: string }[]>("pms_master.api.my_properties")
       .then((p) => setMulti((p?.length ?? 0) > 1))
       .catch(() => setMulti(false))
   }, [])
@@ -127,14 +127,14 @@ export default function Dashboard() {
   const load = useCallback(() => {
     setError(null)
     if (scope === "property") {
-      call<PropDash & { figures_hidden?: boolean }>("kamra.dashboards.property_dashboard", {
+      call<PropDash & { figures_hidden?: boolean }>("pms_master.dashboards.property_dashboard", {
         property: getCurrentProperty(),
         with_comparison: 1,
       }).then((d) => d.figures_hidden
         ? setError(t("The revenue dashboard is for Finance, Revenue and managers."))
         : setProp(d)).catch((e) => setError(serverError(e)))
     } else {
-      call<Portfolio>("kamra.dashboards.portfolio_dashboard", {})
+      call<Portfolio>("pms_master.dashboards.portfolio_dashboard", {})
         .then(setPort).catch((e) => setError(serverError(e)))
     }
   }, [scope, t])
@@ -316,7 +316,7 @@ const METRICS: [Metric, "pct" | "count" | "money"][] = [
 
 /** This year against the same dates last year: today, month to date, year
  * to date (from the country's financial year) and the next 90 days on the
- * books against what last year sold. kamra.dashboards.comparison */
+ * books against what last year sold. pms_master.dashboards.comparison */
 function Comparison({ data }: { data: NonNullable<PropDash["comparison"]> }) {
   const { t } = useT()
   const [pid, setPid] = useState<Period["id"]>("mtd")

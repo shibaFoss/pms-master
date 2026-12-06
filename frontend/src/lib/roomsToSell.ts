@@ -1,5 +1,5 @@
 /** What the booking screens show for each room type, from
- * kamra.api.rooms_to_sell: the rules a save applies, so a type sold to stays
+ * pms_master.api.rooms_to_sell: the rules a save applies, so a type sold to stays
  * with no room number does not look free. */
 export interface RoomSale {
   /** stays that can still be sold, each with a room */

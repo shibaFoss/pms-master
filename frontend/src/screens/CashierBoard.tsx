@@ -91,11 +91,11 @@ export default function CashierBoard() {
   const load = useCallback(async () => {
     try {
       const [b, tl, pr, ol] = await Promise.all([
-        call<Board>("kamra.cashier.tills_board", { property }),
-        call<TerminalRow[]>("kamra.cashier.terminals", { property, include_disabled: 1 }),
+        call<Board>("pms_master.cashier.tills_board", { property }),
+        call<TerminalRow[]>("pms_master.cashier.terminals", { property, include_disabled: 1 }),
         // names only, for the terminal list; not every till role may read them
-        allowed("Kitchen Printer", "print_tickets") ? call<Printer[]>("kamra.printing.printers", { property }) : [],
-        allowed("POS Order", "take_orders") ? call<Outlet[]>("kamra.pos.outlets", { property }) : [],
+        allowed("Kitchen Printer", "print_tickets") ? call<Printer[]>("pms_master.printing.printers", { property }) : [],
+        allowed("POS Order", "take_orders") ? call<Outlet[]>("pms_master.pos.outlets", { property }) : [],
       ])
       setBoard(b)
       setTerminals(tl)
@@ -126,17 +126,17 @@ export default function CashierBoard() {
   const receive = (transfer: string) =>
     act(() =>
       withPin(async (pin) => {
-        await call("kamra.cashier.receive_transfer", { transfer, pin })
+        await call("pms_master.cashier.receive_transfer", { transfer, pin })
       }),
     )
   const approve = (session: string) =>
     act(async () => {
-      await call("kamra.cashier.approve_variance", { session })
+      await call("pms_master.cashier.approve_variance", { session })
     })
   const bank = (office: string) =>
     act(() =>
       withPin(async (pin) => {
-        await call("kamra.cashier.bank_deposit", {
+        await call("pms_master.cashier.bank_deposit", {
           cash_office: office,
           amount: Number(bankAmt[office] || 0),
           pin,
@@ -147,7 +147,7 @@ export default function CashierBoard() {
   const save = () =>
     act(async () => {
       if (!form) return
-      await call("kamra.cashier.save_terminal", {
+      await call("pms_master.cashier.save_terminal", {
         property,
         name: form.name || undefined,
         terminal_name: form.terminal_name,

@@ -58,7 +58,7 @@ export default function Billing() {
       orderBy: "modified desc",
     }).then(setFolios)
     // departed guests who still owe: the desk chases these, not credit control
-    call<GuestOwing[]>("kamra.receivables.guests_owing", { property: getCurrentProperty() })
+    call<GuestOwing[]>("pms_master.receivables.guests_owing", { property: getCurrentProperty() })
       .then(setOwing).catch(() => setOwing([]))
     auditHistory(getCurrentProperty(), 8)
       .then(setAuditRuns)

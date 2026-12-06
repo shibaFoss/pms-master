@@ -50,12 +50,12 @@ export default function CurrencyDesk() {
   const load = useCallback(async () => {
     try {
       const r = await call<{ rates: typeof rates }>(
-        "kamra.ledger.list_exchange_rates",
+        "pms_master.ledger.list_exchange_rates",
         { property: getCurrentProperty() },
       )
       setRates(r.rates)
       const h = await call<{ transactions: Record<string, unknown>[] }>(
-        "kamra.ledger.exchange_history",
+        "pms_master.ledger.exchange_history",
         { property: getCurrentProperty() },
       )
       setHistory(h.transactions)
@@ -71,7 +71,7 @@ export default function CurrencyDesk() {
   const doCalc = async () => {
     try {
       const out = await call<Record<string, number | string>>(
-        "kamra.ledger.currency_calculator",
+        "pms_master.ledger.currency_calculator",
         {
           property: getCurrentProperty(),
           currency,
@@ -88,7 +88,7 @@ export default function CurrencyDesk() {
   const post = async () => {
     try {
       await withPin(async (pin) => {
-        await call("kamra.ledger.post_exchange", {
+        await call("pms_master.ledger.post_exchange", {
           property: getCurrentProperty(),
           currency,
           fx_amount: Number(fxAmount),
@@ -111,7 +111,7 @@ export default function CurrencyDesk() {
         updated: string[]
         kept_manual: string[]
         not_offered: string[]
-      }>("kamra.ledger.fetch_exchange_rates", { property: getCurrentProperty() })
+      }>("pms_master.ledger.fetch_exchange_rates", { property: getCurrentProperty() })
       const parts = [t("Updated: {v0}", { v0: out.updated.join(", ") || "-" })]
       if (out.kept_manual.length)
         parts.push(t("Kept typed-in rates: {v0}", { v0: out.kept_manual.join(", ") }))
@@ -128,7 +128,7 @@ export default function CurrencyDesk() {
 
   const saveRate = async () => {
     try {
-      await call("kamra.ledger.upsert_exchange_rate", {
+      await call("pms_master.ledger.upsert_exchange_rate", {
         property: getCurrentProperty(),
         currency: newRate.currency,
         buy_rate: Number(newRate.buy),

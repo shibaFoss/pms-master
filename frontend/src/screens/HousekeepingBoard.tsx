@@ -94,7 +94,7 @@ export default function HousekeepingBoard() {
       can_supervise: boolean
       floors?: FloorOrder[]
       room_types?: { name: string; room_type_name: string }[]
-    }>("kamra.api.room_board", {
+    }>("pms_master.api.room_board", {
       property: getCurrentProperty(),
     })
       .then((d) => {
@@ -119,7 +119,7 @@ export default function HousekeepingBoard() {
 
   useEffect(() => {
     if (!canSupervise) return
-    call<{ user: string; full_name: string }[]>("kamra.api.hk_staff", {
+    call<{ user: string; full_name: string }[]>("pms_master.api.hk_staff", {
       property: getCurrentProperty(),
     })
       .then(setStaff)
@@ -130,7 +130,7 @@ export default function HousekeepingBoard() {
     setBusy(room)
     setOpen(null)
     try {
-      await call("kamra.api.hk_assign_task", { task, user })
+      await call("pms_master.api.hk_assign_task", { task, user })
       load()
     } catch (e) {
       setError(serverError(e))

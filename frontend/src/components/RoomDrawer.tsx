@@ -294,7 +294,7 @@ function StatusTab({
   function takeOut() {
     const k = OUT_KINDS.find((x) => x.id === kind)!
     return act(async () => {
-      await call("kamra.api.create_room_block", {
+      await call("pms_master.api.create_room_block", {
         property: d.room.property,
         room: d.room.name,
         from_date: from,
@@ -314,7 +314,7 @@ function StatusTab({
   function backInService() {
     return act(async () => {
       for (const b of current) {
-        await call("kamra.api.release_room_block", { name: b.name })
+        await call("pms_master.api.release_room_block", { name: b.name })
       }
       // it needs a clean before anyone sleeps in it
       if (status === "Out of Order" && d.can.supervise) {
@@ -909,7 +909,7 @@ function DetailsTab({ d }: { d: RoomDetail }) {
   const rt = d.room_type
   const [cleanPhotos, setCleanPhotos] = useState<string[] | null>(null)
   useEffect(() => {
-    call<string[]>("kamra.api.hk_room_media", { room: d.room.name })
+    call<string[]>("pms_master.api.hk_room_media", { room: d.room.name })
       .then(setCleanPhotos)
       .catch(() => setCleanPhotos([]))
   }, [d.room.name])

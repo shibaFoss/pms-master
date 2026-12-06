@@ -10,7 +10,7 @@ import { call } from "./api"
 import { subscribeRealtime } from "./realtime"
 import { billHtml, joinTickets, kotHtml, printThermal, type BillData, type KotLine } from "./thermal"
 
-const KEY = "kamra_print_station"
+const KEY = "pms_master_print_station"
 const POLL_MS = 5000
 
 export interface StationPrinter {
@@ -69,7 +69,7 @@ export function usePrintStation() {
       if (running || stopped) return
       running = true
       try {
-        const jobs = await call<Job[]>("kamra.printing.claim_jobs", { printer })
+        const jobs = await call<Job[]>("pms_master.printing.claim_jobs", { printer })
         setError(null)
         if (!jobs.length) return
         const bodies = jobs.flatMap((j) => {
@@ -86,7 +86,7 @@ export function usePrintStation() {
         const ids = jobs.map((j) => j.job)
         // One print for the batch: a second iframe would cancel the first.
         const ok = printThermal(`KOT ${jobs[0].ticket.kot_no ?? ""}`, joinTickets(bodies))
-        await call("kamra.printing.ack_jobs", ok
+        await call("pms_master.printing.ack_jobs", ok
           ? { printer, printed: JSON.stringify(ids) }
           : { printer, failed: JSON.stringify(ids), error: "The browser could not open the print view." })
         if (ok) setLast({ at: new Date(), count: jobs.length })
@@ -98,7 +98,7 @@ export function usePrintStation() {
     }
     void run()
     const unsub = subscribeRealtime(() => { void run() }, {
-      event: "kamra_print",
+      event: "pms_master_print",
       filter: (e) => !e.printer || e.printer === printer,
       fallbackMs: POLL_MS,
     })

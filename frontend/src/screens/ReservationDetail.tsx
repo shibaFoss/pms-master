@@ -159,7 +159,7 @@ function IdentityCard({ d, reload }: { d: Detail; reload: () => void }) {
           <div className="flex items-start gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
             <TriangleAlert className="mt-px size-3.5 shrink-0" />{translate("No ID document on file - capture it at the counter.")}</div>
           <IdDocumentField
-            method="kamra.api.upload_id_document"
+            method="pms_master.api.upload_id_document"
             params={{ reservation: d.name }}
             uploaded={false}
             onUploaded={reload}
@@ -215,7 +215,7 @@ export default function ReservationDetail({
   useEffect(() => refresh(), [refresh])
 
   // A payment through the gateway lands server-side (webhook → folio save →
-  // "kamra_changed"); re-fetch this booking when the property changes.
+  // "pms_master_changed"); re-fetch this booking when the property changes.
   useRealtime(refresh)
 
   // While a payment link is out and money is still due, also poll gently
@@ -271,7 +271,7 @@ export default function ReservationDetail({
     }))) return
     act(async () => {
       const out = await call<{ results: { checked_in?: number; skipped?: string; error?: string }[] }>(
-        "kamra.api.group_check_in", { group_booking: group.name })
+        "pms_master.api.group_check_in", { group_booking: group.name })
       const done = out.results.filter((r) => r.checked_in).length
       const failed = out.results.filter((r) => r.skipped || r.error)
       setGroupNotice([

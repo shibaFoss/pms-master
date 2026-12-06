@@ -13,14 +13,14 @@ const store = (): offline.Store | null => {
 }
 
 /** A single, calm strip when the server can't be reached - instead of raw
- * fetch errors scattered across screens. The api layer emits kamra:offline
- * on network failure and kamra:online on any success; while offline we ping
+ * fetch errors scattered across screens. The api layer emits pms_master:offline
+ * on network failure and pms_master:online on any success; while offline we ping
  * quietly until the server answers, then the strip disappears and the
  * screens' own polling/realtime refetch recovers the data.
  *
  * During an outage (#228) Today, arrivals and the room board show their
- * last copy (kamra:stale carries when it was synced) and room / task status
- * changes are queued (kamra:queue). Back online, the queue is sent; what the
+ * last copy (pms_master:stale carries when it was synced) and room / task status
+ * changes are queued (pms_master:queue). Back online, the queue is sent; what the
  * server refused (someone changed it meanwhile) is listed here. */
 export default function ConnectionBanner() {
   const { t } = useT()
@@ -42,24 +42,24 @@ export default function ConnectionBanner() {
       setPending(s ? offline.queued(s).length : 0)
       setRefused(s ? offline.failed(s) : [])
     }
-    window.addEventListener("kamra:offline", off)
-    window.addEventListener("kamra:online", on)
-    window.addEventListener("kamra:stale", stale)
-    window.addEventListener("kamra:queue", queue)
+    window.addEventListener("pms_master:offline", off)
+    window.addEventListener("pms_master:online", on)
+    window.addEventListener("pms_master:stale", stale)
+    window.addEventListener("pms_master:queue", queue)
     window.addEventListener("offline", off) // the device lost its network
     window.addEventListener("online", off) // browser back online → verify
     void replayOffline() // anything left from a session that closed offline
     return () => {
-      window.removeEventListener("kamra:offline", off)
-      window.removeEventListener("kamra:online", on)
-      window.removeEventListener("kamra:stale", stale)
-      window.removeEventListener("kamra:queue", queue)
+      window.removeEventListener("pms_master:offline", off)
+      window.removeEventListener("pms_master:online", on)
+      window.removeEventListener("pms_master:stale", stale)
+      window.removeEventListener("pms_master:queue", queue)
       window.removeEventListener("offline", off)
       window.removeEventListener("online", off)
     }
   }, [])
 
-  // while offline, probe every 5s; the first success emits kamra:online
+  // while offline, probe every 5s; the first success emits pms_master:online
   useEffect(() => {
     if (!offlineNow) return
     const id = setInterval(() => {

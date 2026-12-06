@@ -5,11 +5,10 @@ import { getLang } from "../lib/dir"
 import { cn } from "../lib/utils"
 
 
-const DOCS = "https://kamrapms.com/docs"
-// pages the docs site has in Spanish and Arabic (TRANSLATED in
-// docs-site/.vitepress/config.mts)
+const DOCS = "https://pms-master.example.com/docs"
+// pages the docs site has in Spanish and Arabic
 const TRANSLATED = new Set([
-  "why-kamra", "how-it-works", "features", "user-guide", "faq", "settings",
+  "why-pms_master", "how-it-works", "features", "user-guide", "faq", "settings",
   "reports", "rooms", "front-desk", "reservations", "operations", "billing",
   "night-audit", "revenue", "housekeeping", "fnb", "banquets", "booking-engine",
 ])
@@ -23,7 +22,7 @@ export function docsUrl(doc: string): string {
 }
 
 /** A small (i) that explains a choice in place, with a link to the docs.
- *  `doc` is a docs page name ("fnb" -> kamrapms.com/docs/fnb). Click or
+ *  `doc` is a docs page name ("fnb" -> pms-master.example.com/docs/fnb). Click or
  *  keyboard to open; Esc or a click elsewhere closes it. */
 export function InfoTip({
   children,

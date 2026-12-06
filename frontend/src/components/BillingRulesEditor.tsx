@@ -47,7 +47,7 @@ export default function BillingRulesEditor({ row }: { row: Row; reload: () => vo
   const [fallback, setFallback] = useState<BillingDefault | null>(null)
 
   function loadDefault() {
-    call<BillingDefault>("kamra.api.company_billing_default", {
+    call<BillingDefault>("pms_master.api.company_billing_default", {
       company: row.name,
       property: getCurrentProperty(),
     })
@@ -56,7 +56,7 @@ export default function BillingRulesEditor({ row }: { row: Row; reload: () => vo
   }
 
   useEffect(() => {
-    call<Rule[]>("kamra.api.get_billing_rules", { company: row.name }).then(
+    call<Rule[]>("pms_master.api.get_billing_rules", { company: row.name }).then(
       (rules) =>
         setToCompany(
           new Set(
@@ -81,7 +81,7 @@ export default function BillingRulesEditor({ row }: { row: Row; reload: () => vo
   async function save() {
     setBusy(true)
     try {
-      await call("kamra.api.set_billing_rules", {
+      await call("pms_master.api.set_billing_rules", {
         company: row.name,
         rules: ROUTABLE.filter((t) => toCompany.has(t)).map((t) => ({
           charge_type: t,

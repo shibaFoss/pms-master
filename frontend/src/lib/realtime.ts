@@ -1,7 +1,7 @@
 import { useEffect } from "react"
 /*  Live updates. Prefer Frappe's socket (nginx proxies /socket.io to the
     websocket service; the namespace is the SITE name, injected by
-    kamra/www/kamra.py - not the hostname, which differs on a custom
+    pms_master/www/pms_master.py - not the hostname, which differs on a custom
     domain). If the socket can't connect (e.g. the dev server), fall back
     to polling while the tab is visible. Either way the caller just gets
     "something changed - re-fetch". */
@@ -24,7 +24,7 @@ export interface RealtimeOptions {
   /** Polling interval when the socket is down. Live screens (POS, kitchen)
    *  want seconds; dashboards are fine at the default. */
   fallbackMs?: number
-  /** Socket event to listen for (default kamra_changed). */
+  /** Socket event to listen for (default pms_master_changed). */
   event?: string
 }
 
@@ -35,8 +35,8 @@ export interface RealtimeOptions {
 const WINDOW_MS = 400
 
 function siteName(): string {
-  const w = window as unknown as { kamra_site?: string }
-  return w.kamra_site || location.hostname
+  const w = window as unknown as { pms_master_site?: string }
+  return w.pms_master_site || location.hostname
 }
 
 export function subscribeRealtime(onChange: () => void, opts: RealtimeOptions = {}): () => void {
@@ -80,7 +80,7 @@ export function subscribeRealtime(onChange: () => void, opts: RealtimeOptions = 
         reconnectionAttempts: 2,
         timeout: 4000,
       })
-      s.on(opts.event || "kamra_changed", onEvent)
+      s.on(opts.event || "pms_master_changed", onEvent)
       s.on("connect_error", startPolling)
       s.on("disconnect", startPolling)
       s.on("connect", () => {
@@ -125,7 +125,7 @@ export async function probeSocket(trigger: () => Promise<unknown>, timeoutMs = 5
     if (!connected) return null
     const t0 = performance.now()
     const arrived = new Promise<number | null>((resolve) => {
-      s.on("kamra_speed_ping", () => resolve(Math.round(performance.now() - t0)))
+      s.on("pms_master_speed_ping", () => resolve(Math.round(performance.now() - t0)))
       setTimeout(() => resolve(null), timeoutMs)
     })
     await trigger()

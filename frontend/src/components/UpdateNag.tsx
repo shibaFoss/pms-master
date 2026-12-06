@@ -36,7 +36,7 @@ export default function UpdateNag() {
       return
     }
     let cancelled = false
-    call<NagPayload>("kamra.health.update_nag")
+    call<NagPayload>("pms_master.health.update_nag")
       .then((out) => {
         if (!cancelled) setNag(out?.available ? out : null)
       })
@@ -56,7 +56,7 @@ export default function UpdateNag() {
   async function dismiss(snoozeDays: number) {
     setBusy(true)
     try {
-      await call("kamra.health.dismiss_update_nag", {
+      await call("pms_master.health.dismiss_update_nag", {
         tag,
         snooze_days: snoozeDays,
       })

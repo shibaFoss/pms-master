@@ -2,8 +2,8 @@ name: Deploy smoke
 
 # Runs deploy/install.sh end to end on a fresh runner whenever the
 # self-host path changes, in both modes:
-#   build  — the default; KAMRA_BUILD=1 with the PR's own kamra code baked in
-#   pull   — KAMRA_PULL=1: prebuilt ghcr.io/kamra-pms/kamra, pinned, update
+#   build  — the default; PMS_MASTER_BUILD=1 with the PR's own pms_master code baked in
+#   pull   — PMS_MASTER_PULL=1: prebuilt ghcr.io/shibafoss/pms-master, pinned, update
 #            (logs in with GITHUB_TOKEN while the package is private, so
 #            fork PRs can't pull it and this job fails for them)
 on:
@@ -29,16 +29,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      SITE_NAME: smoke.kamra.test
-      ADMIN_EMAIL: ci@kamra.test
+      SITE_NAME: smoke.pms_master.test
+      ADMIN_EMAIL: ci@pms_master.test
       ADMIN_PASSWORD: ci-smoke-password-1
-      INSTALL_DIR: /opt/kamra
+      INSTALL_DIR: /opt/pms-master
       # `latest` exercises the floating-tag -> vX.Y.Z pin (`stable` exists
       # from the first release after this workflow landed)
-      KAMRA_TAG: latest
-      KAMRA_PULL: "1"
+      PMS_MASTER_TAG: latest
+      PMS_MASTER_PULL: "1"
       # prove the pull path; never silently fall back to a 45-min build
-      KAMRA_PULL_FALLBACK: "0"
+      PMS_MASTER_PULL_FALLBACK: "0"
     steps:
       - uses: actions/checkout@v4
 
@@ -57,61 +57,61 @@ jobs:
             ADMIN_EMAIL="$ADMIN_EMAIL" \
             ADMIN_PASSWORD="$ADMIN_PASSWORD" \
             INSTALL_DIR="$INSTALL_DIR" \
-            KAMRA_TAG="$KAMRA_TAG" \
-            KAMRA_PULL="$KAMRA_PULL" \
-            KAMRA_PULL_FALLBACK="$KAMRA_PULL_FALLBACK" \
+            PMS_MASTER_TAG="$PMS_MASTER_TAG" \
+            PMS_MASTER_PULL="$PMS_MASTER_PULL" \
+            PMS_MASTER_PULL_FALLBACK="$PMS_MASTER_PULL_FALLBACK" \
             bash deploy/install.sh
 
       - name: Pinned to a release
         run: |
-          cat /opt/kamra/image.env
-          grep -qx 'KAMRA_MODE=pull' /opt/kamra/image.env
-          grep -qE '^KAMRA_PINNED=v[0-9]+\.[0-9]+\.[0-9]+$' /opt/kamra/image.env
-          sudo grep -qE '^CUSTOM_TAG=v[0-9]' /opt/kamra/kamra.env
+          cat /opt/pms-master/image.env
+          grep -qx 'PMS_MASTER_MODE=pull' /opt/pms-master/image.env
+          grep -qE '^PMS_MASTER_PINNED=v[0-9]+\.[0-9]+\.[0-9]+$' /opt/pms-master/image.env
+          sudo grep -qE '^CUSTOM_TAG=v[0-9]' /opt/pms-master/pms_master.env
 
-      - name: Site answers /kamra
+      - name: Site answers /pms-master
         run: |
           for _ in $(seq 1 30); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: ${SITE_NAME}" http://127.0.0.1:8080/kamra || true)
+            code=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: ${SITE_NAME}" http://127.0.0.1:8080/pms-master || true)
             [ "$code" = 200 ] && exit 0
             sleep 5
           done
-          echo "/kamra never returned 200 (last: $code)"; exit 1
+          echo "/pms-master never returned 200 (last: $code)"; exit 1
 
       - name: Update (backup, pull, recreate, migrate)
         run: |
-          # omit KAMRA_TAG so update keeps the pinned release from image.env
+          # omit PMS_MASTER_TAG so update keeps the pinned release from image.env
           sudo env \
             SITE_NAME="$SITE_NAME" \
             ADMIN_EMAIL="$ADMIN_EMAIL" \
             ADMIN_PASSWORD="$ADMIN_PASSWORD" \
             INSTALL_DIR="$INSTALL_DIR" \
-            KAMRA_PULL="$KAMRA_PULL" \
-            KAMRA_PULL_FALLBACK="$KAMRA_PULL_FALLBACK" \
-            /opt/kamra/install.sh update
-          sudo docker compose -p kamra exec -T backend bash -c 'ls sites/*/private/backups/ | grep -q files'
+            PMS_MASTER_PULL="$PMS_MASTER_PULL" \
+            PMS_MASTER_PULL_FALLBACK="$PMS_MASTER_PULL_FALLBACK" \
+            /opt/pms-master/install.sh update
+          sudo docker compose -p pms_master exec -T backend bash -c 'ls sites/*/private/backups/ | grep -q files'
 
       - name: Site still answers after update
         run: |
-          curl -fsS -o /dev/null -H "Host: ${SITE_NAME}" http://127.0.0.1:8080/kamra
+          curl -fsS -o /dev/null -H "Host: ${SITE_NAME}" http://127.0.0.1:8080/pms-master
 
       - name: Logs on failure
         if: failure()
-        run: sudo docker compose -p kamra logs --tail 200 || true
+        run: sudo docker compose -p pms_master logs --tail 200 || true
 
   install:
     name: install.sh (build mode) end to end
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      SITE_NAME: smoke.kamra.test
-      ADMIN_EMAIL: ci@kamra.test
+      SITE_NAME: smoke.pms_master.test
+      ADMIN_EMAIL: ci@pms_master.test
       ADMIN_PASSWORD: ci-smoke-password-1
-      INSTALL_DIR: /opt/kamra
-      KAMRA_BUILD: "1"
-      # Bake the PR's own kamra code into the image
-      KAMRA_GIT_URL: https://github.com/${{ github.event.pull_request.head.repo.full_name || github.repository }}
-      KAMRA_BRANCH: ${{ github.head_ref || github.ref_name }}
+      INSTALL_DIR: /opt/pms-master
+      PMS_MASTER_BUILD: "1"
+      # Bake the PR's own pms_master code into the image
+      PMS_MASTER_GIT_URL: https://github.com/${{ github.event.pull_request.head.repo.full_name || github.repository }}
+      PMS_MASTER_BRANCH: ${{ github.head_ref || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
 
@@ -127,9 +127,9 @@ jobs:
             ADMIN_EMAIL="$ADMIN_EMAIL" \
             ADMIN_PASSWORD="$ADMIN_PASSWORD" \
             INSTALL_DIR="$INSTALL_DIR" \
-            KAMRA_BUILD="$KAMRA_BUILD" \
-            KAMRA_GIT_URL="$KAMRA_GIT_URL" \
-            KAMRA_BRANCH="$KAMRA_BRANCH" \
+            PMS_MASTER_BUILD="$PMS_MASTER_BUILD" \
+            PMS_MASTER_GIT_URL="$PMS_MASTER_GIT_URL" \
+            PMS_MASTER_BRANCH="$PMS_MASTER_BRANCH" \
             bash deploy/install.sh
 
       - name: Site answers
@@ -148,9 +148,9 @@ jobs:
             ADMIN_EMAIL="$ADMIN_EMAIL" \
             ADMIN_PASSWORD="$ADMIN_PASSWORD" \
             INSTALL_DIR="$INSTALL_DIR" \
-            KAMRA_BUILD="$KAMRA_BUILD" \
-            KAMRA_GIT_URL="$KAMRA_GIT_URL" \
-            KAMRA_BRANCH="$KAMRA_BRANCH" \
+            PMS_MASTER_BUILD="$PMS_MASTER_BUILD" \
+            PMS_MASTER_GIT_URL="$PMS_MASTER_GIT_URL" \
+            PMS_MASTER_BRANCH="$PMS_MASTER_BRANCH" \
             bash deploy/install.sh
 
       - name: Update backs up, rebuilds and migrates
@@ -160,10 +160,10 @@ jobs:
             ADMIN_EMAIL="$ADMIN_EMAIL" \
             ADMIN_PASSWORD="$ADMIN_PASSWORD" \
             INSTALL_DIR="$INSTALL_DIR" \
-            KAMRA_BUILD="$KAMRA_BUILD" \
-            KAMRA_GIT_URL="$KAMRA_GIT_URL" \
-            KAMRA_BRANCH="$KAMRA_BRANCH" \
-            /opt/kamra/install.sh update
+            PMS_MASTER_BUILD="$PMS_MASTER_BUILD" \
+            PMS_MASTER_GIT_URL="$PMS_MASTER_GIT_URL" \
+            PMS_MASTER_BRANCH="$PMS_MASTER_BRANCH" \
+            /opt/pms-master/install.sh update
 
       - name: Site still answers after update
         run: |
@@ -171,4 +171,4 @@ jobs:
 
       - name: Logs on failure
         if: failure()
-        run: sudo docker compose -p kamra logs --tail 200 || true
+        run: sudo docker compose -p pms_master logs --tail 200 || true

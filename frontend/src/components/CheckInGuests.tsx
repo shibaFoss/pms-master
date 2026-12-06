@@ -121,7 +121,7 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
   /** Save the register; hands back the saved rows' ids in card order. */
   async function save(): Promise<(string | undefined)[]> {
     const named = rows.filter((d) => d.full_name.trim())
-    const out = await call<{ rows: { row: string }[] }>("kamra.api.update_occupants", {
+    const out = await call<{ rows: { row: string }[] }>("pms_master.api.update_occupants", {
       reservation,
       occupants: named.map((d) => ({
         row: d.row, full_name: d.full_name.trim(), age: d.age === "" ? null : Number(d.age),
@@ -160,14 +160,14 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
     await busyDo(async () => {
       if (s.who === "main") {
         if (!guest) throw new Error(t("This booking has no guest profile."))
-        await call("kamra.guest_documents.save_guest_file", { guest, kind: "photo", data })
+        await call("pms_master.guest_documents.save_guest_file", { guest, kind: "photo", data })
         onChanged()
         return
       }
       const i = s.who
       const row = dirty || !rows[i].row ? (await save())[i] : rows[i].row
       if (!row) throw new Error(t("Type the guest's name first."))
-      await call("kamra.api.upload_occupant_id", { reservation, row, image: data, kind: s.kind })
+      await call("pms_master.api.upload_occupant_id", { reservation, row, image: data, kind: s.kind })
       set(i, s.kind === "id" ? { has_id: true } : { has_photo: true })
       setDirty(false)
       onChanged()

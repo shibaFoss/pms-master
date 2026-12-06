@@ -79,7 +79,7 @@ export default function Marketplace() {
   const isIT = ["System Manager", "Administrator"].some((r) => roles.includes(r))
 
   const load = useCallback(() => {
-    call<Category[]>("kamra.marketplace.registry", { property })
+    call<Category[]>("pms_master.marketplace.registry", { property })
       .then(setCats)
       .catch((e) => setError(serverError(e)))
   }, [property])
@@ -175,7 +175,7 @@ export default function Marketplace() {
                         variant="outline"
                         className="mt-3"
                         onClick={() =>
-                          call("kamra.marketplace.enterprise_enquiry", {
+                          call("pms_master.marketplace.enterprise_enquiry", {
                             property,
                             item: c.name,
                           }).then(() =>

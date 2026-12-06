@@ -1,7 +1,7 @@
 /*  Booking links with attribution (#560): build a /book link that opens a
     room type, dates and plan, tagged with a source (src) that the booking
     keeps (Reservation.source_tag), and see what each tag brought in
-    (kamra.reports.booking_link_sources). */
+    (pms_master.reports.booking_link_sources). */
 
 import { useEffect, useMemo, useState } from "react"
 import { callGuest, call } from "../lib/api"
@@ -36,8 +36,8 @@ export default function BookingLinks({ property, slug }: { property: string; slu
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
-    callGuest<Showcase>("kamra.public_api.showcase", { property }).then(setShow).catch(() => setShow(null))
-    call<Sources>("kamra.reports.booking_link_sources", { property })
+    callGuest<Showcase>("pms_master.public_api.showcase", { property }).then(setShow).catch(() => setShow(null))
+    call<Sources>("pms_master.reports.booking_link_sources", { property })
       .then(setSources)
       .catch((e) => setErr(serverError(e)))
   }, [property])

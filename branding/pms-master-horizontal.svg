@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 480" role="img" aria-label="Kamra PMS logo">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 480" role="img" aria-label="PMS Master logo">
   <!-- horizontal lockup: mark left, wordmark right -->
   <g transform="translate(24 -16)">
     <g fill="none" stroke="#1E7B4F" stroke-width="56" stroke-linejoin="round" stroke-linecap="round">
@@ -11,7 +11,7 @@
     <circle cx="272" cy="256" r="23" fill="#56C589" />
   </g>
   <text x="560" y="298" font-family="Poppins, 'Avenir Next', Montserrat, 'Century Gothic', sans-serif"
-        font-weight="600" font-size="230" letter-spacing="2" fill="#1C3F38">kamra</text>
+        font-weight="600" font-size="230" letter-spacing="2" fill="#1C3F38">pms_master</text>
   <g fill="#1E7B4F" font-family="Poppins, 'Avenir Next', Montserrat, sans-serif"
      font-weight="600" font-size="64" letter-spacing="40">
     <text x="568" y="402">PMS</text>

@@ -137,7 +137,7 @@ export default function Setup() {
     }))
   }
   useEffect(() => {
-    call<CountryPack[]>("kamra.api.localization_countries")
+    call<CountryPack[]>("pms_master.api.localization_countries")
       .then((cs) => {
         setCountries(cs)
         // preselect from the browser clock; the operator can still change it
@@ -259,7 +259,7 @@ export default function Setup() {
                 is_default: i === 1 ? 1 : 0,
               })),
       }
-      const res = await call<{ property: string }>("kamra.api.setup_property", { payload })
+      const res = await call<{ property: string }>("pms_master.api.setup_property", { payload })
       setCreatedProperty(res.property)
       setCurrentProperty(res.property)
       // currency symbol and tax words now come from the chosen pack
@@ -278,7 +278,7 @@ export default function Setup() {
     setBusy(true)
     setError(null)
     try {
-      const res = await call<{ property: string }>("kamra.api.setup_property", {
+      const res = await call<{ property: string }>("pms_master.api.setup_property", {
         payload: {
           inventory_topology: isStr ? "whole_property" : "rooms",
           property: {
@@ -1123,7 +1123,7 @@ export default function Setup() {
                   )}
                 </p>
                 <a
-                  href="/kamra/marketplace"
+                  href="/pms-master/marketplace"
                   className="mt-2 inline-block text-sm font-medium text-brand-700 hover:underline"
                 >
                   {t("Open Marketplace → PMS Master Enterprise")}

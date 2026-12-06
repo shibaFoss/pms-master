@@ -14,12 +14,12 @@ const inputCls =
   "focus:outline-2 focus:outline-offset-1 focus:outline-[#1E7B4F]"
 
 const DEMO_ACCOUNTS = [
-  { label: "System Admin", usr: "admin@kamra.local", pwd: "KamraAdmin1!" },
-  { label: "Hotel Admin (GM)", usr: "gm@kamra.local", pwd: "KamraGM1!" },
-  { label: "Front Desk", usr: "frontdesk@kamra.local", pwd: "KamraDesk1!" },
-  { label: "Revenue", usr: "revenue@kamra.local", pwd: "KamraRev1!" },
-  { label: "Finance", usr: "finance@kamra.local", pwd: "KamraFin1!" },
-  { label: "Housekeeping", usr: "hk@kamra.local", pwd: "KamraHK1!" },
+  { label: "System Admin", usr: "admin@pms_master.local", pwd: "PMSMasterAdmin1!" },
+  { label: "Hotel Admin (GM)", usr: "gm@pms_master.local", pwd: "PMSMasterGM1!" },
+  { label: "Front Desk", usr: "frontdesk@pms_master.local", pwd: "PMSMasterDesk1!" },
+  { label: "Revenue", usr: "revenue@pms_master.local", pwd: "PMSMasterRev1!" },
+  { label: "Finance", usr: "finance@pms_master.local", pwd: "PMSMasterFin1!" },
+  { label: "Housekeeping", usr: "hk@pms_master.local", pwd: "PMSMasterHK1!" },
 ]
 
 export default function Login(props: { onSuccess: () => void }) {
@@ -54,7 +54,7 @@ export default function Login(props: { onSuccess: () => void }) {
       await login(u, p)
       // Navigation + the production CSRF re-boot are handled by the /login
       // route (LoginPage.onSuccess).
-      sessionStorage.removeItem("kamra_session_ended")
+      sessionStorage.removeItem("pms_master_session_ended")
       props.onSuccess()
     } catch {
       setError(t("Wrong email, username, or password."))
@@ -77,7 +77,7 @@ export default function Login(props: { onSuccess: () => void }) {
     }
   }
 
-  const sessionEnded = sessionStorage.getItem("kamra_session_ended") === "1"
+  const sessionEnded = sessionStorage.getItem("pms_master_session_ended") === "1"
 
   return (
     <div

@@ -12,7 +12,7 @@ import CheckInDialog from "./CheckInDialog"
 import CheckOutDialog from "./CheckOutDialog"
 import type { ShellContext } from "../AppShell"
 
-/** What a Kamra Agent turn hands the chat (kamra.assistant._turn_cards). */
+/** What a PMS Master Agent turn hands the chat (pms_master.assistant._turn_cards). */
 export type AgentCard =
   | { type: "stay"; reservation: string }
   | {
@@ -87,7 +87,7 @@ function StayCard({ reservation }: { reservation: string }) {
     if (!reason.trim()) return
     setBusy(true)
     try {
-      await call("kamra.api.waive_security_deposit", { reservation, reason: reason.trim() })
+      await call("pms_master.api.waive_security_deposit", { reservation, reason: reason.trim() })
       setWaiving(false)
       setReason("")
       load()

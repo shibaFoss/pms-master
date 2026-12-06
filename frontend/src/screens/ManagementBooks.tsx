@@ -9,7 +9,7 @@ import { fmtMoney, taxLabel, useLocale } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
 
 // Management P&L (/profit-and-loss) and balance sheet (/balance-sheet),
-// from kamra.books. Not statutory accounts: the screen says so.
+// from pms_master.books. Not statutory accounts: the screen says so.
 
 type Line = { key?: string; category?: string; amount: number | null; count?: number }
 type PnL = {
@@ -111,7 +111,7 @@ function ProfitAndLoss() {
 
   const load = useCallback(() => {
     setErr(null)
-    call<PnL>("kamra.books.profit_and_loss", {
+    call<PnL>("pms_master.books.profit_and_loss", {
       property: getCurrentProperty(), from_date: range[0], to_date: range[1],
     })
       .then(setData)
@@ -176,7 +176,7 @@ function BalanceSheet() {
 
   const load = useCallback(() => {
     setErr(null)
-    call<BS>("kamra.books.balance_sheet", { property: getCurrentProperty(), as_of: asOf })
+    call<BS>("pms_master.books.balance_sheet", { property: getCurrentProperty(), as_of: asOf })
       .then(setData)
       .catch((e) => setErr(serverError(e)))
   }, [asOf])

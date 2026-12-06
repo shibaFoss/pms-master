@@ -246,7 +246,7 @@ export function ZatcaCard({ property }: { property: string }) {
   const [doc, setDoc] = useState<Doc | null>(null)
   const [error, setError] = useState<string | null>(null)
   const load = useCallback(() => {
-    call<NonNullable<typeof info>>("kamra.api.zatca_settings", { property })
+    call<NonNullable<typeof info>>("pms_master.api.zatca_settings", { property })
       .then(async (i) => {
         setInfo(i)
         const rows = await listResource("ZATCA Settings", {
@@ -344,7 +344,7 @@ function GatewayHelp({ property, gateway, hasKeys }: {
   const { t } = useT()
   const [info, setInfo] = useState<GatewayInfo | null>(null)
   useEffect(() => {
-    call<GatewayInfo>("kamra.payments.gateway_info", { property, gateway })
+    call<GatewayInfo>("pms_master.payments.gateway_info", { property, gateway })
       .then(setInfo).catch(() => setInfo(null))
   }, [property, gateway])
   if (!info) return null
@@ -376,20 +376,20 @@ function GatewayHelp({ property, gateway, hasKeys }: {
 
 /** PMS Master Verify (GSTIN lookup, reading a guest's ID) runs on the PMS Master
  *  Connect hub and is charged to its wallet - this links the install. */
-export function KamraVerifyCard() {
+export function PMSMasterVerifyCard() {
   const { t } = useT()
   const [linked, setLinked] = useState<boolean | null>(null)
   const [key, setKey] = useState("")
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   useEffect(() => {
-    call<{ linked: boolean }>("kamra.connect.client.status")
+    call<{ linked: boolean }>("pms_master.connect.client.status")
       .then((s) => setLinked(s.linked)).catch(() => setLinked(false))
   }, [])
   async function run(method: "link" | "unlink") {
     setBusy(true); setErr(null)
     try {
-      const s = await call<{ linked: boolean }>(`kamra.connect.client.${method}`,
+      const s = await call<{ linked: boolean }>(`pms_master.connect.client.${method}`,
         method === "link" ? { connect_key: key } : {})
       setLinked(s.linked); setKey("")
     } catch (e) {
@@ -483,7 +483,7 @@ function AiAssistantCard({
   const [testMsg, setTestMsg] = useState<string | null>(null)
 
   useEffect(() => {
-    call<{ presets: AiPreset[] }>("kamra.assistant.provider_presets")
+    call<{ presets: AiPreset[] }>("pms_master.assistant.provider_presets")
       .then((r) => setPresets(r.presets || []))
       .catch(() =>
         setPresets([
@@ -573,7 +573,7 @@ function AiAssistantCard({
         reply?: string
         latency_ms?: number
         status?: number
-      }>("kamra.assistant.test_connection", {
+      }>("pms_master.assistant.test_connection", {
         property,
         base_url: baseUrl,
         model,
@@ -608,7 +608,7 @@ function AiAssistantCard({
           <CardTitle>{t("AI assistant (bring your own key)")}</CardTitle>
           <p className="mt-0.5 text-xs text-zinc-400">
             {t(
-              "Kamra Agent for staff. Pick a provider, paste the key, Test. Claude Desktop is MCP (Kamra Agent → Connect your AI) - not an Anthropic key in this form.",
+              "PMS Master Agent for staff. Pick a provider, paste the key, Test. Claude Desktop is MCP (PMS Master Agent → Connect your AI) - not an Anthropic key in this form.",
             )}
           </p>
         </div>
@@ -751,8 +751,8 @@ function AiAssistantCard({
         )}
         <p className="text-xs text-zinc-400">
           {t("Want Claude the app?")}{" "}
-          <a href="/kamra/assistant" className="font-medium text-brand-700 hover:underline">
-            {t("Kamra Agent → Connect your AI")}
+          <a href="/pms-master/assistant" className="font-medium text-brand-700 hover:underline">
+            {t("PMS Master Agent → Connect your AI")}
           </a>
           . {t("Want Claude the model in this chat? Use the OpenRouter preset.")}
         </p>
@@ -849,9 +849,9 @@ export function AgentAccessCard() {
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         <p className="text-zinc-600">
-          <Link to="/assistant" className="font-medium text-brand-700 hover:underline">{translateUI("Kamra Agent → AI Provider")}</Link>{": "}{translateUI("Use the MCP URL to connect ChatGPT, Claude or another compatible provider. Each person signs in as themselves with OAuth.")}</p>
+          <Link to="/assistant" className="font-medium text-brand-700 hover:underline">{translateUI("PMS Master Agent → AI Provider")}</Link>{": "}{translateUI("Use the MCP URL to connect ChatGPT, Claude or another compatible provider. Each person signs in as themselves with OAuth.")}</p>
         <pre className="overflow-x-auto rounded-lg bg-zinc-100 p-3 text-xs leading-relaxed text-zinc-700">
-          {`claude mcp add --transport http kamra ${window.location.origin}/mcp`}
+          {`claude mcp add --transport http pms_master ${window.location.origin}/mcp`}
         </pre>
         <p className="text-xs text-zinc-400">{translateUI("Service keys for unattended agents are issued by IT under Developers.")}</p>
       </CardContent>
@@ -939,7 +939,7 @@ export function LaundryRatesCard({ property }: { property: string }) {
   const [importMsg, setImportMsg] = useState<string | null>(null)
 
   const load = useCallback(() => {
-    call<LaundryRate[]>("kamra.laundry.laundry_rates", { property }).then(setRates).catch(() => {})
+    call<LaundryRate[]>("pms_master.laundry.laundry_rates", { property }).then(setRates).catch(() => {})
   }, [property])
   useEffect(load, [load])
 
@@ -960,7 +960,7 @@ export function LaundryRatesCard({ property }: { property: string }) {
     setImportMsg(null)
     try {
       const res = await call<{ created: number; updated: number; issues: { row: number; item: string; error: string }[] }>(
-        "kamra.laundry.import_laundry_rates",
+        "pms_master.laundry.import_laundry_rates",
         { property, csv_text: await file.text() },
       )
       setImportMsg(
@@ -977,7 +977,7 @@ export function LaundryRatesCard({ property }: { property: string }) {
     if (!form) return
     setErr(null)
     try {
-      await call("kamra.laundry.save_laundry_rate", {
+      await call("pms_master.laundry.save_laundry_rate", {
         property, name: form.name || null, item_name: form.item,
         service_type: form.service, rate: form.rate,
         express_rate: form.express || null,
@@ -1048,7 +1048,7 @@ export function LaundryRatesCard({ property }: { property: string }) {
                     <button className="text-xs font-medium text-brand-700 hover:underline"
                       onClick={() => setForm({ name: r.name, item: r.item_name, service: r.service_type, rate: String(r.rate), express: "" })}>{translateUI("Edit")}</button>
                     {canDelete && <button className="ml-2 text-xs text-zinc-400 hover:text-rose-600"
-                      onClick={async () => { await call("kamra.laundry.delete_laundry_rate", { name: r.name }); load() }}>{translateUI("Delete")}</button>}
+                      onClick={async () => { await call("pms_master.laundry.delete_laundry_rate", { name: r.name }); load() }}>{translateUI("Delete")}</button>}
                   </td>
                 </tr>
               ))}
@@ -1086,7 +1086,7 @@ export function HurdleRatesCard({ property }: { property: string }) {
   const [roomTypes, setRoomTypes] = useState<{ name: string; room_type_name: string }[]>([])
 
   const load = useCallback(() => {
-    call<HurdleTier[]>("kamra.api.hurdle_rates", { property }).then(setTiers).catch(() => {})
+    call<HurdleTier[]>("pms_master.api.hurdle_rates", { property }).then(setTiers).catch(() => {})
   }, [property])
   useEffect(load, [load])
   useEffect(() => {
@@ -1107,7 +1107,7 @@ export function HurdleRatesCard({ property }: { property: string }) {
     if (!form) return
     setErr(null)
     try {
-      await call("kamra.api.save_hurdle_rate", {
+      await call("pms_master.api.save_hurdle_rate", {
         property, name: form.name || null, occupancy_from: form.from,
         premium_pct: form.premium || 0, min_rate: form.min || 0,
         room_type: form.room_type || null,
@@ -1124,7 +1124,7 @@ export function HurdleRatesCard({ property }: { property: string }) {
       <CardHeader>
         <div>
           <CardTitle>{translateUI("Demand pricing (hurdle rates)")}</CardTitle>
-          <p className="mt-0.5 text-xs text-zinc-400">{translateUI("When forecast occupancy for a date crosses a threshold, quotes carry the premium automatically and no rate may sell below the hurdle. A room-type tier beats the all-types tier. Guardrails (floor and ceiling) only bound rates set through set_room_rate - Kamra Agent, MCP or the API - not these premiums, staff seasons or quotes.")}</p>
+          <p className="mt-0.5 text-xs text-zinc-400">{translateUI("When forecast occupancy for a date crosses a threshold, quotes carry the premium automatically and no rate may sell below the hurdle. A room-type tier beats the all-types tier. Guardrails (floor and ceiling) only bound rates set through set_room_rate - PMS Master Agent, MCP or the API - not these premiums, staff seasons or quotes.")}</p>
         </div>
         <Button variant="outline" className="shrink-0" onClick={() => setForm({ from: "", premium: "", min: "", room_type: "" })}>{translateUI("Add tier")}</Button>
       </CardHeader>
@@ -1187,7 +1187,7 @@ export function HurdleRatesCard({ property }: { property: string }) {
                     <button className="text-xs font-medium text-brand-700 hover:underline"
                       onClick={() => setForm({ name: t.name, from: String(t.occupancy_from), premium: String(t.premium_pct || ""), min: String(t.min_rate || ""), room_type: t.room_type || "" })}>{translateUI("Edit")}</button>
                     <button className="ml-2 text-xs text-zinc-400 hover:text-rose-600"
-                      onClick={async () => { await call("kamra.api.delete_hurdle_rate", { name: t.name }); load() }}>{translateUI("Delete")}</button>
+                      onClick={async () => { await call("pms_master.api.delete_hurdle_rate", { name: t.name }); load() }}>{translateUI("Delete")}</button>
                   </td>
                 </tr>
               ))}
@@ -1222,11 +1222,11 @@ export function SpeedCheckCard({ property }: { property: string }) {
       let last: R | null = null
       for (let i = 0; i < 5; i++) {
         const t0 = performance.now()
-        last = await call<R>("kamra.pos.speed_check", { property })
+        last = await call<R>("pms_master.pos.speed_check", { property })
         rtts.push(performance.now() - t0)
       }
       rtts.sort((a, b) => a - b)
-      const socketMs = await probeSocket(() => call("kamra.pos.speed_check", { property, echo: 1 }))
+      const socketMs = await probeSocket(() => call("pms_master.pos.speed_check", { property, echo: 1 }))
       setRes({ rtt: Math.round(rtts[2]), server: last!.server, setup: last!.setup, socketMs })
     } catch (e) {
       setErr(serverError(e))
@@ -1305,7 +1305,7 @@ export function KitchenPrintersCard({ property }: { property: string }) {
   useEffect(() => {
     if (!property) return
     const load = () =>
-      call<typeof rows>("kamra.printing.printers", { property })
+      call<typeof rows>("pms_master.printing.printers", { property })
         .then((r) => { setRows(r); setErr(null) })
         .catch((e) => setErr(serverError(e)))
     load()
@@ -1411,13 +1411,13 @@ export function CheckInStepsCard({ property }: { property: string }) {
 
   const load = useCallback(async () => {
     try {
-      const rows = await call<{ name: string; key: string }[]>("kamra.sop.list_sops", { property })
+      const rows = await call<{ name: string; key: string }[]>("pms_master.sop.list_sops", { property })
       const row = rows.find((r) => r.key === "checkin")
       if (!row) {
         setHidden(true)
         return
       }
-      const doc = await call<{ name: string; steps: SopStepRow[] }>("kamra.sop.get_sop_template", {
+      const doc = await call<{ name: string; steps: SopStepRow[] }>("pms_master.sop.get_sop_template", {
         name: row.name,
       })
       const sorted = [...doc.steps].sort((a, b) => a.sequence - b.sequence)
@@ -1442,7 +1442,7 @@ export function CheckInStepsCard({ property }: { property: string }) {
     setBusy(true)
     setMsg(null)
     try {
-      const out = await call<{ steps: SopStepRow[] }>("kamra.sop.save_sop_template", { name, steps })
+      const out = await call<{ steps: SopStepRow[] }>("pms_master.sop.save_sop_template", { name, steps })
       const sorted = [...out.steps].sort((a, b) => a.sequence - b.sequence)
       setSteps(sorted)
       setSaved(sorted)
@@ -1540,7 +1540,7 @@ export function NightAuditScheduleCard({ property }: { property: string }) {
   const [err, setErr] = useState<string | null>(null)
 
   useEffect(() => {
-    call<AuditSchedule>("kamra.night_audit.night_audit_schedule", { property })
+    call<AuditSchedule>("pms_master.night_audit.night_audit_schedule", { property })
       .then(setData)
       .catch((e) => setErr(serverError(e)))
   }, [property])

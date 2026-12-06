@@ -69,7 +69,7 @@ export default function DepositPanel(props: {
     setError(null)
     try {
       if (pinStatus?.required) await ensureUnlocked()
-      const r = await call<{ deposit: DepositState }>("kamra.api.record_advance", {
+      const r = await call<{ deposit: DepositState }>("pms_master.api.record_advance", {
         reservation: props.reservation,
         amount: Number(amount),
         mode: payMode,
@@ -98,7 +98,7 @@ export default function DepositPanel(props: {
         message: string
         test_mode: boolean
         deposit: DepositState
-      }>("kamra.api.deposit_payment_link", {
+      }>("pms_master.api.deposit_payment_link", {
         reservation: props.reservation,
         amount: Number(amount) || undefined,
       })
@@ -115,7 +115,7 @@ export default function DepositPanel(props: {
     setBusy(true)
     setError(null)
     try {
-      const r = await call<{ deposit: DepositState }>("kamra.api.simulate_payment_link", {
+      const r = await call<{ deposit: DepositState }>("pms_master.api.simulate_payment_link", {
         reservation: props.reservation,
       })
       props.onChanged(r.deposit)

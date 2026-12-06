@@ -79,7 +79,7 @@ export default function ConnectApp() {
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(() => {
-    call<Registry>("kamra.apps.list_apps")
+    call<Registry>("pms_master.apps.list_apps")
       .then(setReg)
       .catch((e) => setError(serverError(e)))
   }, [])
@@ -100,7 +100,7 @@ export default function ConnectApp() {
 
   async function check() {
     setCode(null)
-    const p = await run(() => call<Preview>("kamra.apps.preview", { app_url: url.trim() }))
+    const p = await run(() => call<Preview>("pms_master.apps.preview", { app_url: url.trim() }))
     if (!p) return
     setPreview(p)
     setScopes(p.scopes.map((s) => s.scope))
@@ -110,7 +110,7 @@ export default function ConnectApp() {
 
   async function approve() {
     const c = await run(() =>
-      call<Code>("kamra.apps.connect", { app_url: url.trim(), scopes, properties: props }),
+      call<Code>("pms_master.apps.connect", { app_url: url.trim(), scopes, properties: props }),
     )
     if (!c) return
     setCode(c)
@@ -160,7 +160,7 @@ export default function ConnectApp() {
             checked={!!reg?.unsigned_allowed}
             disabled={busy || !reg}
             onChange={(e) =>
-              run(() => call("kamra.apps.set_trust", { unsigned: e.target.checked ? 1 : 0 })).then(load)
+              run(() => call("pms_master.apps.set_trust", { unsigned: e.target.checked ? 1 : 0 })).then(load)
             }
           />
           {t("Allow unsigned apps (self-hosted apps you run yourself)")}
@@ -295,7 +295,7 @@ export default function ConnectApp() {
                     variant="outline"
                     disabled={busy}
                     onClick={() =>
-                      run(() => call<Code>("kamra.apps.new_pairing_code", { app_id: a.app_id })).then(
+                      run(() => call<Code>("pms_master.apps.new_pairing_code", { app_id: a.app_id })).then(
                         (c) => c && setCode(c),
                       )
                     }
@@ -309,7 +309,7 @@ export default function ConnectApp() {
                   onClick={() => {
                     if (!window.confirm(t("Disconnect {name}? Its key stops working at once.", { name: a.app_name })))
                       return
-                    run(() => call("kamra.apps.disconnect", { app_id: a.app_id })).then(load)
+                    run(() => call("pms_master.apps.disconnect", { app_id: a.app_id })).then(load)
                   }}
                 >
                   {t("Disconnect")}

@@ -46,7 +46,7 @@ function isoToday() {
 }
 
 
-/** Keys from kamra.settings.menu_masters - property-editable master lists. */
+/** Keys from pms_master.settings.menu_masters - property-editable master lists. */
 export type MenuMasterKey =
   | "allergens"
   | "prep_stations"
@@ -505,7 +505,7 @@ export function ResourceScreen({
   const [search, setSearch] = useState("")
   // Frappe-style list settings: choose which columns this table shows,
   // remembered per user per doctype.
-  const colsKey = `kamra:cols:${config.doctype}`
+  const colsKey = `pms_master:cols:${config.doctype}`
   const [hiddenCols, setHiddenCols] = useState<Set<string>>(() => {
     try {
       return new Set(JSON.parse(localStorage.getItem(colsKey) || "[]"))
@@ -652,7 +652,7 @@ export function ResourceScreen({
       )
     })
     if (config.form.some((f) => f.optionsFrom)) {
-      call<Record<MenuMasterKey, string[]>>("kamra.settings.menu_masters", {
+      call<Record<MenuMasterKey, string[]>>("pms_master.settings.menu_masters", {
         property: getCurrentProperty(),
       })
         .then(setMasterOptions)

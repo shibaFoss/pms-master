@@ -97,11 +97,11 @@ export default function CashierTill() {
     try {
       const property = getCurrentProperty()
       const [s, tl] = await Promise.all([
-        call<Session>("kamra.cashier.current_session", {
+        call<Session>("pms_master.cashier.current_session", {
           property,
           cashier_terminal: viewTerminal,
         }),
-        call<Terminal[]>("kamra.cashier.terminals", { property }),
+        call<Terminal[]>("pms_master.cashier.terminals", { property }),
       ])
       setSession(s)
       setTerminals(tl)
@@ -130,7 +130,7 @@ export default function CashierTill() {
   const open = () =>
     act(async () => {
       await ensureUnlocked()
-      const s = await call<Session>("kamra.cashier.open_session", {
+      const s = await call<Session>("pms_master.cashier.open_session", {
         property: getCurrentProperty(),
         // a terminal with a default float opens at it unless one is typed
         ...(floatAmt !== "" ? { opening_float: Number(floatAmt) } : {}),
@@ -144,7 +144,7 @@ export default function CashierTill() {
     act(async () => {
       if (!session?.name) return
       await withPin(async (pin) => {
-        await call("kamra.cashier.close_session", {
+        await call("pms_master.cashier.close_session", {
           session: session.name,
           counted_cash: Number(drawer || 0),
           ...(noteTotal !== null ? {
@@ -161,7 +161,7 @@ export default function CashierTill() {
   const paidOut = () =>
     act(async () => {
       await withPin(async (pin) => {
-        await call("kamra.cashier.post_paid_out", {
+        await call("pms_master.cashier.post_paid_out", {
           property: getCurrentProperty(),
           amount: Number(paidOutAmt || 0),
           reason: paidOutReason,
@@ -175,7 +175,7 @@ export default function CashierTill() {
   const drop = () =>
     act(async () => {
       await withPin(async (pin) => {
-        await call("kamra.cashier.cash_drop", {
+        await call("pms_master.cashier.cash_drop", {
           property: getCurrentProperty(),
           amount: Number(dropAmt || 0),
           ...(dropTo ? { to_terminal: dropTo } : {}),

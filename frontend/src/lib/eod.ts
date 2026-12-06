@@ -1,6 +1,6 @@
 /*  End of Day (night audit) - the API the wizard, the landing page and the
-    audit pack viewer share. Every call goes to kamra.night_audit /
-    kamra.api.run_night_audit; the server decides what blocks, what a
+    audit pack viewer share. Every call goes to pms_master.night_audit /
+    pms_master.api.run_night_audit; the server decides what blocks, what a
     no-show costs and what the pack holds. */
 
 import { call } from "./api"
@@ -173,18 +173,18 @@ export interface PackResponse {
 }
 
 export const eodOverview = () =>
-  call<OverviewRow[]>("kamra.night_audit.eod_overview")
+  call<OverviewRow[]>("pms_master.night_audit.eod_overview")
 
 export const eodSession = (property: string, audit?: string | null) =>
-  call<EodState>("kamra.night_audit.eod_session", { property, audit: audit ?? undefined })
+  call<EodState>("pms_master.night_audit.eod_session", { property, audit: audit ?? undefined })
 
 export const eodProgress = (
   property: string,
   args: { step?: number; key?: string; status?: string; notes?: string },
-) => call("kamra.night_audit.eod_progress", { property, ...args })
+) => call("pms_master.night_audit.eod_progress", { property, ...args })
 
 export const eodAcknowledge = (property: string, key: string, reason: string) =>
-  call("kamra.night_audit.eod_acknowledge", { property, key, reason })
+  call("pms_master.night_audit.eod_acknowledge", { property, key, reason })
 
 export const runNightAudit = (property: string) =>
   call<{
@@ -195,21 +195,21 @@ export const runNightAudit = (property: string) =>
     amount_posted?: number
     no_shows_flagged?: number
     next_business_date?: string
-  }>("kamra.api.run_night_audit", { property })
+  }>("pms_master.api.run_night_audit", { property })
 
 export const auditHistory = (property: string, limit = 60, from_date?: string, to_date?: string) =>
-  call<RunRow[]>("kamra.night_audit.night_audit_history", {
+  call<RunRow[]>("pms_master.night_audit.night_audit_history", {
     property, limit, from_date: from_date || undefined, to_date: to_date || undefined,
   })
 
 export const auditPack = (audit: string) =>
-  call<PackResponse>("kamra.night_audit.night_audit_pack", { audit })
+  call<PackResponse>("pms_master.night_audit.night_audit_pack", { audit })
 
 export const rebuildAuditPack = (audit: string) =>
-  call<PackResponse>("kamra.night_audit.rebuild_audit_pack", { audit })
+  call<PackResponse>("pms_master.night_audit.rebuild_audit_pack", { audit })
 
 export const recoverStuckBusinessDate = (property: string) =>
   call<{ ok: boolean; audit: string; business_date: string; next_business_date: string }>(
-    "kamra.night_audit.recover_stuck_business_date",
+    "pms_master.night_audit.recover_stuck_business_date",
     { property },
   )

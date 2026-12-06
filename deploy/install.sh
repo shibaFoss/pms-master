@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Kamra — self-host install (get the image, then compose up).
+# PMS Master — self-host install (get the image, then compose up).
 #
-#   curl -fsSL https://raw.githubusercontent.com/Kamra-PMS/kamra-pms/main/deploy/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/shibaFoss/pms-master/main/deploy/install.sh | bash
 #
 # Or: clone the repo, cd deploy, ./install.sh
 #
-# Two ways to get the image (Frappe + payments + kamra):
+# Two ways to get the image (Frappe + payments + pms_master):
 #
 #   build (default)  build it on this machine via frappe_docker's layered
 #                    Containerfile. 20–45 minutes; needs buildx and ~8 GB
 #                    RAM+swap (a swap file is added when short). Also the
-#                    path for forks / a custom apps.json (KAMRA_APPS_JSON=).
-#   pull (opt-in)    KAMRA_PULL=1 (or KAMRA_TAG=…): pull the prebuilt
-#                    ghcr.io/kamra-pms/kamra:stable, resolve `stable` to the
+#                    path for forks / a custom apps.json (PMS_MASTER_APPS_JSON=).
+#   pull (opt-in)    PMS_MASTER_PULL=1 (or PMS_MASTER_TAG=…): pull the prebuilt
+#                    ghcr.io/shibafoss/pms-master:stable, resolve `stable` to the
 #                    concrete release (e.g. v2.6.16) and pin it, so restarts
 #                    never float. Needs registry access: while the package is
 #                    private, `docker login ghcr.io` first (a token with
@@ -20,8 +20,8 @@
 #                    back to building.
 #
 # Asks three things (or reads env): SITE_NAME, ADMIN_EMAIL, ADMIN_PASSWORD.
-# Creates the Frappe site, installs payments + kamra, enables the scheduler,
-# points / at /kamra. There is no default password.
+# Creates the Frappe site, installs payments + pms_master, enables the scheduler,
+# points / at /pms_master. There is no default password.
 #
 # Modes:
 #   install.sh            install (safe to re-run; reuses DB password + site)
@@ -33,14 +33,14 @@
 #                         later install/update stay in pull mode
 #
 # Env:
-#   KAMRA_PULL    1 = pull the prebuilt image instead of building
-#   KAMRA_TAG     tag to pull (implies pull): stable (default), vX.Y.Z, nightly
-#   KAMRA_IMAGE   default ghcr.io/kamra-pms/kamra (pull) / kamra (build)
-#   KAMRA_BUILD   1 = build locally (wins over KAMRA_PULL / KAMRA_TAG)
-#   KAMRA_PULL_FALLBACK  0 = fail instead of building when the pull is refused
+#   PMS_MASTER_PULL    1 = pull the prebuilt image instead of building
+#   PMS_MASTER_TAG     tag to pull (implies pull): stable (default), vX.Y.Z, nightly
+#   PMS_MASTER_IMAGE   default ghcr.io/shibafoss/pms-master (pull) / pms_master (build)
+#   PMS_MASTER_BUILD   1 = build locally (wins over PMS_MASTER_PULL / PMS_MASTER_TAG)
+#   PMS_MASTER_PULL_FALLBACK  0 = fail instead of building when the pull is refused
 #
 # The installer copies itself to $INSTALL_DIR/install.sh, so updates are:
-#   sudo /opt/kamra/install.sh update
+#   sudo /opt/pms-master/install.sh update
 set -euo pipefail
 
 # Absolute path of this script (empty when piped via curl | bash); resolved
@@ -57,18 +57,18 @@ case "$MODE" in
 esac
 
 # How a fresh install gets its image when nothing else says: build | pull.
-# Flip to `pull` once ghcr.io/kamra-pms/kamra is public.
+# Flip to `pull` once ghcr.io/shibafoss/pms-master is public.
 DEFAULT_MODE=build
 
-INSTALL_DIR="${INSTALL_DIR:-/opt/kamra}"
-ENVFILE="$INSTALL_DIR/kamra.env"
+INSTALL_DIR="${INSTALL_DIR:-/opt/pms-master}"
+ENVFILE="$INSTALL_DIR/pms_master.env"
 APPS_JSON="$INSTALL_DIR/apps.json"
 # Non-secret record of which image this install runs (mode, image, channel,
 # pinned tag). Read on every run so `update` follows what was installed.
 IMAGE_STATE="$INSTALL_DIR/image.env"
 
-PUBLIC_IMAGE="ghcr.io/kamra-pms/kamra"
-LOCAL_IMAGE="kamra"
+PUBLIC_IMAGE="ghcr.io/shibafoss/pms-master"
+LOCAL_IMAGE="pms_master"
 LOCAL_TAG="local"
 
 red() { printf '\033[31m%s\033[0m\n' "$*" >&2; }
@@ -85,43 +85,43 @@ state_get() {
 }
 
 # --- image selection: explicit env > recorded image.env > defaults ----------
-# KAMRA_TAG on the command line is the *channel* to follow (stable, nightly,
-# vX.Y.Z); KAMRA_PINNED is the concrete tag compose actually runs.
-REC_MODE="$(state_get KAMRA_MODE)"
+# PMS_MASTER_TAG on the command line is the *channel* to follow (stable, nightly,
+# vX.Y.Z); PMS_MASTER_PINNED is the concrete tag compose actually runs.
+REC_MODE="$(state_get PMS_MASTER_MODE)"
 # Installs from before pull mode existed have no image.env but a local
-# kamra:local build (PULL_POLICY=never) — keep building those unless asked.
+# pms_master:local build (PULL_POLICY=never) — keep building those unless asked.
 if [ -z "$REC_MODE" ] && [ -f "$ENVFILE" ] && grep -q '^PULL_POLICY=never' "$ENVFILE"; then
   REC_MODE=build
 fi
 if [ "$MODE" = build ] || [ "$MODE" = pull ]; then
-  KAMRA_MODE="$MODE"
-elif [ -n "${KAMRA_BUILD:-}" ]; then
-  if [ "$KAMRA_BUILD" = 1 ]; then KAMRA_MODE=build; else KAMRA_MODE=pull; fi
-elif [ -n "${KAMRA_PULL:-}" ]; then
-  if [ "$KAMRA_PULL" = 1 ]; then KAMRA_MODE=pull; else KAMRA_MODE=build; fi
-elif [ -n "${KAMRA_TAG:-}" ]; then
-  KAMRA_MODE=pull
+  PMS_MASTER_MODE="$MODE"
+elif [ -n "${PMS_MASTER_BUILD:-}" ]; then
+  if [ "$PMS_MASTER_BUILD" = 1 ]; then PMS_MASTER_MODE=build; else PMS_MASTER_MODE=pull; fi
+elif [ -n "${PMS_MASTER_PULL:-}" ]; then
+  if [ "$PMS_MASTER_PULL" = 1 ]; then PMS_MASTER_MODE=pull; else PMS_MASTER_MODE=build; fi
+elif [ -n "${PMS_MASTER_TAG:-}" ]; then
+  PMS_MASTER_MODE=pull
 else
-  KAMRA_MODE="${REC_MODE:-$DEFAULT_MODE}"
+  PMS_MASTER_MODE="${REC_MODE:-$DEFAULT_MODE}"
 fi
 
-if [ "$KAMRA_MODE" = build ]; then
-  KAMRA_IMAGE="${KAMRA_IMAGE:-$LOCAL_IMAGE}"
-  KAMRA_TAG="${KAMRA_TAG:-$LOCAL_TAG}"
+if [ "$PMS_MASTER_MODE" = build ]; then
+  PMS_MASTER_IMAGE="${PMS_MASTER_IMAGE:-$LOCAL_IMAGE}"
+  PMS_MASTER_TAG="${PMS_MASTER_TAG:-$LOCAL_TAG}"
 else
   if [ "$REC_MODE" = pull ]; then
-    KAMRA_IMAGE="${KAMRA_IMAGE:-$(state_get KAMRA_IMAGE)}"
-    KAMRA_TAG="${KAMRA_TAG:-$(state_get KAMRA_CHANNEL)}"
+    PMS_MASTER_IMAGE="${PMS_MASTER_IMAGE:-$(state_get PMS_MASTER_IMAGE)}"
+    PMS_MASTER_TAG="${PMS_MASTER_TAG:-$(state_get PMS_MASTER_CHANNEL)}"
   fi
-  KAMRA_IMAGE="${KAMRA_IMAGE:-$PUBLIC_IMAGE}"
-  KAMRA_TAG="${KAMRA_TAG:-stable}"
+  PMS_MASTER_IMAGE="${PMS_MASTER_IMAGE:-$PUBLIC_IMAGE}"
+  PMS_MASTER_TAG="${PMS_MASTER_TAG:-stable}"
 fi
-KAMRA_PINNED="${KAMRA_TAG}"
+PMS_MASTER_PINNED="${PMS_MASTER_TAG}"
 
-KAMRA_GIT_URL="${KAMRA_GIT_URL:-https://github.com/Kamra-PMS/kamra-pms}"
-KAMRA_BRANCH_OVERRIDE="${KAMRA_BRANCH:-}"
-KAMRA_BRANCH="${KAMRA_BRANCH:-main}"
-KAMRA_APPS_JSON="${KAMRA_APPS_JSON:-}"
+PMS_MASTER_GIT_URL="${PMS_MASTER_GIT_URL:-https://github.com/shibaFoss/pms-master}"
+PMS_MASTER_BRANCH_OVERRIDE="${PMS_MASTER_BRANCH:-}"
+PMS_MASTER_BRANCH="${PMS_MASTER_BRANCH:-main}"
+PMS_MASTER_APPS_JSON="${PMS_MASTER_APPS_JSON:-}"
 FRAPPE_BRANCH="${FRAPPE_BRANCH:-version-16}"
 FRAPPE_PATH="${FRAPPE_PATH:-https://github.com/frappe/frappe}"
 FRAPPE_DOCKER_REPO="${FRAPPE_DOCKER_REPO:-https://github.com/frappe/frappe_docker.git}"
@@ -130,7 +130,7 @@ FRAPPE_DOCKER_REPO="${FRAPPE_DOCKER_REPO:-https://github.com/frappe/frappe_docke
 FRAPPE_DOCKER_REF="${FRAPPE_DOCKER_REF:-3d0a0e53d8ab03903f6c3f125976a37d7a0f9875}"
 FORCE_REBUILD="${FORCE_REBUILD:-0}"
 # The published image is linux/amd64 (frappe_docker's compose pins that too).
-KAMRA_PLATFORM="${KAMRA_PLATFORM:-linux/amd64}"
+PMS_MASTER_PLATFORM="${PMS_MASTER_PLATFORM:-linux/amd64}"
 MIN_PASSWORD_LEN=10
 # Build RAM floor (MiB, RAM + swap). Below this we add a swap file.
 BUILD_MEM_MB=8000
@@ -155,18 +155,18 @@ prompt() {
 }
 
 echo
-echo "  Kamra — open-source hotel PMS"
-echo "  https://kamrapms.com"
+echo "  PMS Master — open-source hotel PMS"
+echo "  https://pms-master.example.com"
 echo
-if [ "$KAMRA_MODE" = build ]; then
+if [ "$PMS_MASTER_MODE" = build ]; then
   echo "  Build mode: the Docker image is built on THIS server"
-  echo "  (Frappe + payments + kamra). Plan for 20–45 minutes and"
+  echo "  (Frappe + payments + pms_master). Plan for 20–45 minutes and"
   echo "  40 GB disk. Under 8 GB RAM a swap file is added for the build."
-  echo "  (With access to the prebuilt image: KAMRA_PULL=1 — a few minutes.)"
+  echo "  (With access to the prebuilt image: PMS_MASTER_PULL=1 — a few minutes.)"
 else
-  echo "  Pulling the prebuilt image ${KAMRA_IMAGE}:${KAMRA_TAG}"
-  echo "  (Frappe + payments + kamra). Usually 2–5 minutes."
-  echo "  Custom apps / forks: KAMRA_BUILD=1 builds locally instead."
+  echo "  Pulling the prebuilt image ${PMS_MASTER_IMAGE}:${PMS_MASTER_TAG}"
+  echo "  (Frappe + payments + pms_master). Usually 2–5 minutes."
+  echo "  Custom apps / forks: PMS_MASTER_BUILD=1 builds locally instead."
   case "$(uname -m)" in
     aarch64|arm64) yellow "  note: the image is linux/amd64; on this ARM server it runs under emulation." ;;
   esac
@@ -207,18 +207,18 @@ ensure_build_memory() {
   fi
   need_mb=$((BUILD_MEM_MB - mem_mb - swap_mb))
   [ "$need_mb" -lt 2048 ] && need_mb=2048
-  if [ -e /swapfile-kamra ]; then
-    swapon /swapfile-kamra 2>/dev/null || true
+  if [ -e /swapfile-pms_master ]; then
+    swapon /swapfile-pms_master 2>/dev/null || true
     return 0
   fi
   echo "Only ${mem_mb} MB RAM + ${swap_mb} MB swap — adding a ${need_mb} MB swap file for the build…"
-  if fallocate -l "${need_mb}M" /swapfile-kamra 2>/dev/null \
-    || dd if=/dev/zero of=/swapfile-kamra bs=1M count="$need_mb" status=none; then
-    chmod 600 /swapfile-kamra
-    mkswap /swapfile-kamra >/dev/null
-    swapon /swapfile-kamra
-    grep -q '^/swapfile-kamra ' /etc/fstab 2>/dev/null \
-      || echo '/swapfile-kamra none swap sw 0 0' >> /etc/fstab
+  if fallocate -l "${need_mb}M" /swapfile-pms_master 2>/dev/null \
+    || dd if=/dev/zero of=/swapfile-pms_master bs=1M count="$need_mb" status=none; then
+    chmod 600 /swapfile-pms_master
+    mkswap /swapfile-pms_master >/dev/null
+    swapon /swapfile-pms_master
+    grep -q '^/swapfile-pms_master ' /etc/fstab 2>/dev/null \
+      || echo '/swapfile-pms_master none swap sw 0 0' >> /etc/fstab
   else
     red "warning: could not add swap; the build may run out of memory"
   fi
@@ -248,17 +248,17 @@ checkout_frappe_docker() {
 }
 
 write_apps_json() {
-  if [ -n "$KAMRA_APPS_JSON" ]; then
-    [ -f "$KAMRA_APPS_JSON" ] || die "KAMRA_APPS_JSON=${KAMRA_APPS_JSON} not found"
-    if [ "$KAMRA_APPS_JSON" != "$APPS_JSON" ]; then
-      cp "$KAMRA_APPS_JSON" "$APPS_JSON"
+  if [ -n "$PMS_MASTER_APPS_JSON" ]; then
+    [ -f "$PMS_MASTER_APPS_JSON" ] || die "PMS_MASTER_APPS_JSON=${PMS_MASTER_APPS_JSON} not found"
+    if [ "$PMS_MASTER_APPS_JSON" != "$APPS_JSON" ]; then
+      cp "$PMS_MASTER_APPS_JSON" "$APPS_JSON"
     fi
     return 0
   fi
   cat > "$APPS_JSON" <<EOF
 [
   {"url": "https://github.com/frappe/payments", "branch": "version-16"},
-  {"url": "${KAMRA_GIT_URL}", "branch": "${KAMRA_BRANCH}"}
+  {"url": "${PMS_MASTER_GIT_URL}", "branch": "${PMS_MASTER_BRANCH}"}
 ]
 EOF
 }
@@ -268,60 +268,60 @@ EOF
 build_image() {
   ensure_buildx
   ensure_build_memory
-  echo "Building ${KAMRA_IMAGE}:${KAMRA_TAG} from ${APPS_JSON}…"
+  echo "Building ${PMS_MASTER_IMAGE}:${PMS_MASTER_TAG} from ${APPS_JSON}…"
   echo "  (first build downloads the Frappe toolchain — go stretch)"
   docker build \
-    -t "${KAMRA_IMAGE}:${KAMRA_TAG}" \
+    -t "${PMS_MASTER_IMAGE}:${PMS_MASTER_TAG}" \
     -f images/layered/Containerfile \
     --build-arg "FRAPPE_PATH=${FRAPPE_PATH}" \
     --build-arg "FRAPPE_BRANCH=${FRAPPE_BRANCH}" \
-    --build-arg "CACHE_BUST=${KAMRA_BRANCH}-$(date +%s)" \
+    --build-arg "CACHE_BUST=${PMS_MASTER_BRANCH}-$(date +%s)" \
     --secret "id=apps_json,src=${APPS_JSON}" \
     . || die "docker build failed — see output above (disk full? out of memory?)"
-  KAMRA_PINNED="$KAMRA_TAG"
+  PMS_MASTER_PINNED="$PMS_MASTER_TAG"
 }
 
-# Kamra version baked into an image ("" if unreadable).
-image_kamra_version() {
-  docker run --rm --platform "$KAMRA_PLATFORM" --entrypoint cat "$1" \
-    /home/frappe/frappe-bench/apps/kamra/kamra/__init__.py 2>/dev/null \
+# PMS Master version baked into an image ("" if unreadable).
+image_pms_master_version() {
+  docker run --rm --platform "$PMS_MASTER_PLATFORM" --entrypoint cat "$1" \
+    /home/frappe/frappe-bench/apps/pms_master/pms_master/__init__.py 2>/dev/null \
     | sed -n 's/^__version__ *= *"\([^"]*\)".*/\1/p' | head -1
 }
 
 image_id() { docker image inspect -f '{{.Id}}' "$1" 2>/dev/null || true; }
 
-# pull_image — pull ${KAMRA_IMAGE}:${KAMRA_TAG} and set KAMRA_PINNED to the
+# pull_image — pull ${PMS_MASTER_IMAGE}:${PMS_MASTER_TAG} and set PMS_MASTER_PINNED to the
 # concrete release it is (stable/latest → vX.Y.Z), so compose never floats.
 # Returns 1 when the registry refuses (private package, no network, wrong
 # CPU architecture); PULL_ERROR holds the message.
 PULL_ERROR=""
 pull_image() {
-  local ref="${KAMRA_IMAGE}:${KAMRA_TAG}" out ver
+  local ref="${PMS_MASTER_IMAGE}:${PMS_MASTER_TAG}" out ver
   echo "Pulling ${ref}…"
-  if ! out=$(docker pull --platform "$KAMRA_PLATFORM" "$ref" 2>&1); then
+  if ! out=$(docker pull --platform "$PMS_MASTER_PLATFORM" "$ref" 2>&1); then
     PULL_ERROR="$out"
     # :stable is published from the first release after it was introduced;
     # before that :latest is the same channel.
-    case "$KAMRA_TAG:$out" in
+    case "$PMS_MASTER_TAG:$out" in
       stable:*"not found"*|stable:*"manifest unknown"*)
-        ref="${KAMRA_IMAGE}:latest"
+        ref="${PMS_MASTER_IMAGE}:latest"
         echo "  no :stable tag yet — trying ${ref}"
-        out=$(docker pull --platform "$KAMRA_PLATFORM" "$ref" 2>&1) || { PULL_ERROR="$out"; return 1; }
+        out=$(docker pull --platform "$PMS_MASTER_PLATFORM" "$ref" 2>&1) || { PULL_ERROR="$out"; return 1; }
         ;;
       *) return 1 ;;
     esac
   fi
   printf '%s\n' "$out" | tail -2
-  KAMRA_PINNED="$KAMRA_TAG"
-  case "$KAMRA_TAG" in
+  PMS_MASTER_PINNED="$PMS_MASTER_TAG"
+  case "$PMS_MASTER_TAG" in
     stable|latest)
-      ver=$(image_kamra_version "$ref")
-      if [ -n "$ver" ] && docker pull -q --platform "$KAMRA_PLATFORM" "${KAMRA_IMAGE}:v${ver}" >/dev/null 2>&1 \
-        && [ "$(image_id "${KAMRA_IMAGE}:v${ver}")" = "$(image_id "$ref")" ]; then
-        KAMRA_PINNED="v${ver}"
-        echo "  ${KAMRA_TAG} is ${KAMRA_PINNED} — pinned."
+      ver=$(image_pms_master_version "$ref")
+      if [ -n "$ver" ] && docker pull -q --platform "$PMS_MASTER_PLATFORM" "${PMS_MASTER_IMAGE}:v${ver}" >/dev/null 2>&1 \
+        && [ "$(image_id "${PMS_MASTER_IMAGE}:v${ver}")" = "$(image_id "$ref")" ]; then
+        PMS_MASTER_PINNED="v${ver}"
+        echo "  ${PMS_MASTER_TAG} is ${PMS_MASTER_PINNED} — pinned."
       else
-        yellow "warning: could not resolve ${ref} to a vX.Y.Z tag; running ${KAMRA_TAG} as pulled"
+        yellow "warning: could not resolve ${ref} to a vX.Y.Z tag; running ${PMS_MASTER_TAG} as pulled"
       fi
       ;;
   esac
@@ -329,7 +329,7 @@ pull_image() {
 }
 
 explain_pull_failure() {
-  red "Could not pull ${KAMRA_IMAGE}:${KAMRA_TAG}:"
+  red "Could not pull ${PMS_MASTER_IMAGE}:${PMS_MASTER_TAG}:"
   printf '%s\n' "$PULL_ERROR" | tail -3 >&2
   case "$PULL_ERROR" in
     *denied*|*unauthorized*|*UNAUTHORIZED*|*DENIED*)
@@ -340,7 +340,7 @@ explain_pull_failure() {
       yellow "The prebuilt image is linux/amd64 only; this server is $(uname -m)."
       ;;
     *)
-      yellow "Network problem or unknown tag? Check: docker pull ${KAMRA_IMAGE}:${KAMRA_TAG}"
+      yellow "Network problem or unknown tag? Check: docker pull ${PMS_MASTER_IMAGE}:${PMS_MASTER_TAG}"
       ;;
   esac
 }
@@ -348,10 +348,10 @@ explain_pull_failure() {
 # Switch this run to build mode (pull refused during install).
 fall_back_to_build() {
   yellow "Falling back to BUILD mode: building the image on this server (20–45 minutes)."
-  KAMRA_MODE=build
-  KAMRA_IMAGE="$LOCAL_IMAGE"
-  KAMRA_TAG="$LOCAL_TAG"
-  KAMRA_PINNED="$LOCAL_TAG"
+  PMS_MASTER_MODE=build
+  PMS_MASTER_IMAGE="$LOCAL_IMAGE"
+  PMS_MASTER_TAG="$LOCAL_TAG"
+  PMS_MASTER_PINNED="$LOCAL_TAG"
   write_apps_json
   build_image
 }
@@ -359,30 +359,30 @@ fall_back_to_build() {
 write_image_state() {
   mkdir -p "$INSTALL_DIR"
   cat > "$IMAGE_STATE" <<EOF
-# Generated by Kamra install.sh — which image this install runs.
-# KAMRA_CHANNEL is what \`install.sh update\` follows; KAMRA_PINNED is running.
-KAMRA_MODE=${KAMRA_MODE}
-KAMRA_IMAGE=${KAMRA_IMAGE}
-KAMRA_CHANNEL=${KAMRA_TAG}
-KAMRA_PINNED=${KAMRA_PINNED}
+# Generated by PMS Master install.sh — which image this install runs.
+# PMS_MASTER_CHANNEL is what \`install.sh update\` follows; PMS_MASTER_PINNED is running.
+PMS_MASTER_MODE=${PMS_MASTER_MODE}
+PMS_MASTER_IMAGE=${PMS_MASTER_IMAGE}
+PMS_MASTER_CHANNEL=${PMS_MASTER_TAG}
+PMS_MASTER_PINNED=${PMS_MASTER_PINNED}
 EOF
 }
 
-# kamra.env — compose env (DB password + image), mode 600.
+# pms_master.env — compose env (DB password + image), mode 600.
 write_envfile() {
   local pull_policy
   # never: a local build must not hit a registry. missing: the pinned tag is
   # pulled by this script; compose restarts never re-pull or float.
-  if [ "$KAMRA_MODE" = build ]; then pull_policy=never; else pull_policy=missing; fi
+  if [ "$PMS_MASTER_MODE" = build ]; then pull_policy=never; else pull_policy=missing; fi
   umask 077
   cat > "$ENVFILE" <<EOF
-# Generated by Kamra install.sh — do not commit.
+# Generated by PMS Master install.sh — do not commit.
 DB_PASSWORD=${DB_PASSWORD}
-CUSTOM_IMAGE=${KAMRA_IMAGE}
-CUSTOM_TAG=${KAMRA_PINNED}
+CUSTOM_IMAGE=${PMS_MASTER_IMAGE}
+CUSTOM_TAG=${PMS_MASTER_PINNED}
 PULL_POLICY=${pull_policy}
 # compose still interpolates this even with CUSTOM_IMAGE set
-ERPNEXT_VERSION=${KAMRA_PINNED}
+ERPNEXT_VERSION=${PMS_MASTER_PINNED}
 FRAPPE_SITE_NAME_HEADER=${SITE_NAME}
 HTTP_PUBLISH_PORT=${HTTP_PUBLISH_PORT}
 EOF
@@ -390,7 +390,7 @@ EOF
 }
 
 compose() {
-  docker compose --project-name kamra --env-file "$ENVFILE" \
+  docker compose --project-name pms_master --env-file "$ENVFILE" \
     -f compose.yaml \
     -f overrides/compose.mariadb.yaml \
     -f overrides/compose.redis.yaml \
@@ -405,7 +405,7 @@ wait_for_backend() {
     fi
     sleep 5
   done
-  die "backend did not become ready — check: docker compose -p kamra logs"
+  die "backend did not become ready — check: docker compose -p pms_master logs"
 }
 
 install_self() {
@@ -413,7 +413,7 @@ install_self() {
   if [ -n "$SELF" ] && [ "$SELF" != "$INSTALL_DIR/install.sh" ]; then
     cp "$SELF" "$INSTALL_DIR/install.sh" && chmod +x "$INSTALL_DIR/install.sh"
   elif [ ! -f "$INSTALL_DIR/install.sh" ]; then
-    curl -fsSL https://raw.githubusercontent.com/Kamra-PMS/kamra-pms/main/deploy/install.sh \
+    curl -fsSL https://raw.githubusercontent.com/shibaFoss/pms-master/main/deploy/install.sh \
       -o "$INSTALL_DIR/install.sh" && chmod +x "$INSTALL_DIR/install.sh" || true
   fi
 }
@@ -425,7 +425,7 @@ if [ "$MODE" = build ]; then
   build_image
   write_image_state
   install_self
-  green "Built ${KAMRA_IMAGE}:${KAMRA_TAG}. First boot: ${INSTALL_DIR}/install.sh"
+  green "Built ${PMS_MASTER_IMAGE}:${PMS_MASTER_TAG}. First boot: ${INSTALL_DIR}/install.sh"
   exit 0
 fi
 
@@ -437,7 +437,7 @@ if [ "$MODE" = pull ]; then
   fi
   write_image_state
   install_self
-  green "Pulled ${KAMRA_IMAGE}:${KAMRA_PINNED}. First boot: ${INSTALL_DIR}/install.sh"
+  green "Pulled ${PMS_MASTER_IMAGE}:${PMS_MASTER_PINNED}. First boot: ${INSTALL_DIR}/install.sh"
   exit 0
 fi
 
@@ -450,35 +450,35 @@ if [ "$MODE" = update ]; then
   HTTP_PUBLISH_PORT="${HTTP_PUBLISH_PORT:-8080}"
   OLD_TAG=$(sed -n 's/^CUSTOM_TAG=//p' "$ENVFILE" | head -1)
   checkout_frappe_docker
-  if [ "$KAMRA_MODE" = build ] && [ -z "${KAMRA_BUILD:-}" ]; then
+  if [ "$PMS_MASTER_MODE" = build ] && [ -z "${PMS_MASTER_BUILD:-}" ]; then
     echo "This install builds its image locally. With ghcr.io access, switch to the prebuilt image:"
-    echo "  KAMRA_PULL=1 ${INSTALL_DIR}/install.sh update"
+    echo "  PMS_MASTER_PULL=1 ${INSTALL_DIR}/install.sh update"
   fi
 
   # 1. Get the new image first — a failed pull/build leaves the site untouched.
-  if [ "$KAMRA_MODE" = build ]; then
+  if [ "$PMS_MASTER_MODE" = build ]; then
     [ -f "$APPS_JSON" ] || die "no ${APPS_JSON} — run install first"
-    # KAMRA_BRANCH=… on the command line switches branch/tag; otherwise keep
+    # PMS_MASTER_BRANCH=… on the command line switches branch/tag; otherwise keep
     # whatever apps.json already records (custom apps.json stays as is).
-    if [ -n "${KAMRA_BRANCH_OVERRIDE:-}" ] || [ -n "$KAMRA_APPS_JSON" ]; then
-      KAMRA_BRANCH="${KAMRA_BRANCH_OVERRIDE:-$KAMRA_BRANCH}"
+    if [ -n "${PMS_MASTER_BRANCH_OVERRIDE:-}" ] || [ -n "$PMS_MASTER_APPS_JSON" ]; then
+      PMS_MASTER_BRANCH="${PMS_MASTER_BRANCH_OVERRIDE:-$PMS_MASTER_BRANCH}"
       write_apps_json
     else
-      KAMRA_BRANCH=$(grep -o '"branch": *"[^"]*"' "$APPS_JSON" | tail -1 | sed 's/.*"\([^"]*\)"$/\1/')
+      PMS_MASTER_BRANCH=$(grep -o '"branch": *"[^"]*"' "$APPS_JSON" | tail -1 | sed 's/.*"\([^"]*\)"$/\1/')
     fi
     # Build under a staging tag so the backup below still runs on the old one.
-    FINAL_TAG="$KAMRA_TAG"
-    KAMRA_TAG="${FINAL_TAG}-next"
+    FINAL_TAG="$PMS_MASTER_TAG"
+    PMS_MASTER_TAG="${FINAL_TAG}-next"
     build_image
-    KAMRA_TAG="$FINAL_TAG"
-    KAMRA_PINNED="$FINAL_TAG"
+    PMS_MASTER_TAG="$FINAL_TAG"
+    PMS_MASTER_PINNED="$FINAL_TAG"
   else
     if ! pull_image; then
       explain_pull_failure
-      die "update aborted — nothing changed. To build locally instead: KAMRA_BUILD=1 ${INSTALL_DIR}/install.sh update"
+      die "update aborted — nothing changed. To build locally instead: PMS_MASTER_BUILD=1 ${INSTALL_DIR}/install.sh update"
     fi
-    if [ "$KAMRA_PINNED" = "$OLD_TAG" ] && [ "$KAMRA_PINNED" != nightly ]; then
-      echo "Already on ${KAMRA_PINNED} — re-applying (migrate is idempotent)."
+    if [ "$PMS_MASTER_PINNED" = "$OLD_TAG" ] && [ "$PMS_MASTER_PINNED" != nightly ]; then
+      echo "Already on ${PMS_MASTER_PINNED} — re-applying (migrate is idempotent)."
     fi
   fi
 
@@ -489,26 +489,26 @@ if [ "$MODE" = update ]; then
   if ! compose exec -T backend bench --site all backup --with-files; then
     die "backup failed — update aborted, the running version (${OLD_TAG}) is untouched"
   fi
-  echo "  backups: docker compose -p kamra exec backend ls sites/*/private/backups"
+  echo "  backups: docker compose -p pms_master exec backend ls sites/*/private/backups"
 
   # 3. Switch to the new image, recreate, migrate.
-  if [ "$KAMRA_MODE" = build ]; then
-    docker tag "${KAMRA_IMAGE}:${KAMRA_TAG}-next" "${KAMRA_IMAGE}:${KAMRA_TAG}"
-    docker rmi "${KAMRA_IMAGE}:${KAMRA_TAG}-next" >/dev/null 2>&1 || true
+  if [ "$PMS_MASTER_MODE" = build ]; then
+    docker tag "${PMS_MASTER_IMAGE}:${PMS_MASTER_TAG}-next" "${PMS_MASTER_IMAGE}:${PMS_MASTER_TAG}"
+    docker rmi "${PMS_MASTER_IMAGE}:${PMS_MASTER_TAG}-next" >/dev/null 2>&1 || true
   fi
   write_envfile
   write_image_state
-  echo "Restarting the stack on ${KAMRA_IMAGE}:${KAMRA_PINNED}…"
+  echo "Restarting the stack on ${PMS_MASTER_IMAGE}:${PMS_MASTER_PINNED}…"
   compose up -d --force-recreate
   wait_for_backend
   echo "Migrating sites…"
   compose exec -T backend bench --site all migrate
   compose exec -T backend bench --site all clear-cache
   install_self
-  if [ "$KAMRA_MODE" = build ]; then
-    green "Kamra updated (built from ${APPS_JSON}, kamra ${KAMRA_BRANCH})."
+  if [ "$PMS_MASTER_MODE" = build ]; then
+    green "PMS Master updated (built from ${APPS_JSON}, pms_master ${PMS_MASTER_BRANCH})."
   else
-    green "Kamra updated: ${OLD_TAG} → ${KAMRA_PINNED} (${KAMRA_IMAGE}, following ${KAMRA_TAG})."
+    green "PMS Master updated: ${OLD_TAG} → ${PMS_MASTER_PINNED} (${PMS_MASTER_IMAGE}, following ${PMS_MASTER_TAG})."
   fi
   exit 0
 fi
@@ -539,28 +539,28 @@ HTTP_PUBLISH_PORT="${HTTP_PUBLISH_PORT:-8080}"
 # --- frappe_docker checkout + image -----------------------------------------
 checkout_frappe_docker
 
-if [ "$KAMRA_MODE" = build ]; then
+if [ "$PMS_MASTER_MODE" = build ]; then
   write_apps_json
   # Build-mode snapshots ship a pre-built image; plain re-runs reuse it too.
-  if docker image inspect "${KAMRA_IMAGE}:${KAMRA_TAG}" >/dev/null 2>&1 && [ "$FORCE_REBUILD" != "1" ]; then
-    echo "Image ${KAMRA_IMAGE}:${KAMRA_TAG} already present — skipping build."
-    echo "  (to pull new Kamra code later: ${INSTALL_DIR}/install.sh update)"
+  if docker image inspect "${PMS_MASTER_IMAGE}:${PMS_MASTER_TAG}" >/dev/null 2>&1 && [ "$FORCE_REBUILD" != "1" ]; then
+    echo "Image ${PMS_MASTER_IMAGE}:${PMS_MASTER_TAG} already present — skipping build."
+    echo "  (to pull new PMS Master code later: ${INSTALL_DIR}/install.sh update)"
   else
     build_image
   fi
 else
   # Snapshots (`install.sh pull`) and re-runs already have the pinned image;
   # don't move a running install to a newer release behind the admin's back.
-  REC_PINNED="$(state_get KAMRA_PINNED)"
-  if [ -n "$REC_PINNED" ] && [ "$(state_get KAMRA_CHANNEL)" = "$KAMRA_TAG" ] \
-    && [ "$(state_get KAMRA_IMAGE)" = "$KAMRA_IMAGE" ] \
-    && docker image inspect "${KAMRA_IMAGE}:${REC_PINNED}" >/dev/null 2>&1; then
-    KAMRA_PINNED="$REC_PINNED"
-    echo "Image ${KAMRA_IMAGE}:${KAMRA_PINNED} already present — skipping pull."
+  REC_PINNED="$(state_get PMS_MASTER_PINNED)"
+  if [ -n "$REC_PINNED" ] && [ "$(state_get PMS_MASTER_CHANNEL)" = "$PMS_MASTER_TAG" ] \
+    && [ "$(state_get PMS_MASTER_IMAGE)" = "$PMS_MASTER_IMAGE" ] \
+    && docker image inspect "${PMS_MASTER_IMAGE}:${REC_PINNED}" >/dev/null 2>&1; then
+    PMS_MASTER_PINNED="$REC_PINNED"
+    echo "Image ${PMS_MASTER_IMAGE}:${PMS_MASTER_PINNED} already present — skipping pull."
     echo "  (to move to a newer release later: ${INSTALL_DIR}/install.sh update)"
   elif ! pull_image; then
     explain_pull_failure
-    [ "${KAMRA_PULL_FALLBACK:-1}" = 1 ] || die "pull failed and KAMRA_PULL_FALLBACK=0 — not building"
+    [ "${PMS_MASTER_PULL_FALLBACK:-1}" = 1 ] || die "pull failed and PMS_MASTER_PULL_FALLBACK=0 — not building"
     fall_back_to_build
   fi
 fi
@@ -568,7 +568,7 @@ write_image_state
 
 write_envfile
 
-echo "Starting the stack with ${KAMRA_IMAGE}:${KAMRA_PINNED}…"
+echo "Starting the stack with ${PMS_MASTER_IMAGE}:${PMS_MASTER_PINNED}…"
 compose up -d
 wait_for_backend
 
@@ -580,16 +580,16 @@ if ! compose exec -T backend test -f "sites/${SITE_NAME}/site_config.json"; then
     --mariadb-user-host-login-scope='%' \
     --db-root-password "$DB_PASSWORD" \
     --admin-password "$ADMIN_PASSWORD" \
-    --install-app payments --install-app kamra --no-mariadb-socket
+    --install-app payments --install-app pms_master --no-mariadb-socket
 else
   echo "Site ${SITE_NAME} already present — skipping new-site."
 fi
 
-echo "First-boot wiring (home → /kamra, admin email, scheduler)…"
+echo "First-boot wiring (home → /pms-master, admin email, scheduler)…"
 compose exec -T \
-  -e "KAMRA_ADMIN_EMAIL=${ADMIN_EMAIL}" \
-  -e "KAMRA_SITE_URL=https://${SITE_NAME}" \
-  backend bench --site "$SITE_NAME" execute kamra.scripts.first_boot.execute
+  -e "PMS_MASTER_ADMIN_EMAIL=${ADMIN_EMAIL}" \
+  -e "PMS_MASTER_SITE_URL=https://${SITE_NAME}" \
+  backend bench --site "$SITE_NAME" execute pms_master.scripts.first_boot.execute
 
 # Never leave the password sitting in the shell history file if we can help it
 unset ADMIN_PASSWORD ADMIN_PASSWORD_CONFIRM
@@ -597,21 +597,21 @@ unset ADMIN_PASSWORD ADMIN_PASSWORD_CONFIRM
 export ADMIN_PASSWORD=""
 
 green ""
-green "Kamra is up (${KAMRA_IMAGE}:${KAMRA_PINNED})."
-green "  Sign in:  http://<server-ip>:${HTTP_PUBLISH_PORT}/kamra"
+green "PMS Master is up (${PMS_MASTER_IMAGE}:${PMS_MASTER_PINNED})."
+green "  Sign in:  http://<server-ip>:${HTTP_PUBLISH_PORT}/pms-master"
 green "            (or https://${SITE_NAME} after you point DNS + TLS)"
 green "  User:     Administrator  (email ${ADMIN_EMAIL})"
 green "  Password: the one you just set — there is no default."
-green "  Next:     open /kamra/setup and create your property."
+green "  Next:     open /pms-master/setup and create your property."
 green ""
 green "TLS tip: put nginx/Caddy in front, or:"
 green "  certbot --nginx -d ${SITE_NAME}"
 green ""
 install_self
 green "Stack dir: ${INSTALL_DIR}   env: ${ENVFILE}   image: ${IMAGE_STATE}"
-if [ "$KAMRA_MODE" = build ]; then
+if [ "$PMS_MASTER_MODE" = build ]; then
   green "Update later (backup, rebuild the image, restart, migrate):"
 else
-  green "Update later (backup, pull the newest ${KAMRA_TAG}, restart, migrate):"
+  green "Update later (backup, pull the newest ${PMS_MASTER_TAG}, restart, migrate):"
 fi
 green "  sudo ${INSTALL_DIR}/install.sh update"

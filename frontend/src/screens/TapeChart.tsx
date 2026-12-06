@@ -207,7 +207,7 @@ export default function TapeChart() {
   const [allocBusy, setAllocBusy] = useState(false)
   const [collapsed, setCollapsed] = useState<Set<string>>(() => {
     try {
-      return new Set(JSON.parse(localStorage.getItem("kamra:tape-collapsed") || "[]"))
+      return new Set(JSON.parse(localStorage.getItem("pms_master:tape-collapsed") || "[]"))
     } catch {
       return new Set()
     }
@@ -217,7 +217,7 @@ export default function TapeChart() {
       const next = new Set(prev)
       if (next.has(name)) next.delete(name)
       else next.add(name)
-      localStorage.setItem("kamra:tape-collapsed", JSON.stringify([...next]))
+      localStorage.setItem("pms_master:tape-collapsed", JSON.stringify([...next]))
       return next
     })
 
@@ -250,11 +250,11 @@ export default function TapeChart() {
   const load = useCallback(() => {
     if (!parseDate(start)) return // the date input is mid-edit
     if (mode === "day") {
-      call<TapeData>("kamra.api.tape_chart", {
+      call<TapeData>("pms_master.api.tape_chart", {
         property: getCurrentProperty(), start_date: start, days: DAYS,
       }).then(setData)
     } else {
-      call<HourlyData>("kamra.api.tape_chart_hourly", {
+      call<HourlyData>("pms_master.api.tape_chart_hourly", {
         property: getCurrentProperty(), date: start,
       }).then(setHourly)
     }
@@ -322,7 +322,7 @@ export default function TapeChart() {
   async function suggestAlloc() {
     setAllocBusy(true)
     try {
-      const d = await call<AllocData>("kamra.allocation.suggest_allocation", {
+      const d = await call<AllocData>("pms_master.allocation.suggest_allocation", {
         property: getCurrentProperty(), date: start,
       })
       setAlloc(d)
@@ -337,7 +337,7 @@ export default function TapeChart() {
     if (!alloc) return
     setAllocBusy(true)
     try {
-      await call("kamra.allocation.apply_allocation", {
+      await call("pms_master.allocation.apply_allocation", {
         property: getCurrentProperty(),
         assignments: JSON.stringify(alloc.proposals),
       })
@@ -982,7 +982,7 @@ export default function TapeChart() {
                 <input type="time" className={inputCls} value={draft.to_time}
                   onChange={(e) => setDraft({ ...draft, to_time: e.target.value })} />
                 <Button variant="outline" disabled={busy}
-                  onClick={() => act(() => call("kamra.api.set_stay_times", {
+                  onClick={() => act(() => call("pms_master.api.set_stay_times", {
                     reservation: sel.name, eta: draft.from_time,
                     etd: draft.to_time }))}>
                   {t("Set")}

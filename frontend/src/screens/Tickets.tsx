@@ -142,7 +142,7 @@ function TicketSheet({
   const [err, setErr] = useState<string | null>(null)
 
   const load = useCallback(() => {
-    call<TicketDetail>("kamra.tickets.ticket_detail", { ticket: name })
+    call<TicketDetail>("pms_master.tickets.ticket_detail", { ticket: name })
       .then(setD)
       .catch((e) => setErr(serverError(e)))
   }, [name])
@@ -152,7 +152,7 @@ function TicketSheet({
     setBusy(true)
     setErr(null)
     try {
-      setD(await call<TicketDetail>(`kamra.tickets.${method}`, { ticket: name, ...args }))
+      setD(await call<TicketDetail>(`pms_master.tickets.${method}`, { ticket: name, ...args }))
       after?.()
       onChanged()
     } catch (e) {
@@ -369,7 +369,7 @@ export default function Tickets() {
   })
 
   const load = useCallback(() => {
-    call<{ tickets: Ticket[]; counts: Counts }>("kamra.tickets.tickets_search", {
+    call<{ tickets: Ticket[]; counts: Counts }>("pms_master.tickets.tickets_search", {
       property: getCurrentProperty(),
       view,
       category: category || undefined,
@@ -397,7 +397,7 @@ export default function Tickets() {
       limit: 1000,
     })
       .then((r) => setRooms(r.map((x) => x.name)))
-    call<Staff[]>("kamra.tickets.ticket_assignees", { property: getCurrentProperty() })
+    call<Staff[]>("pms_master.tickets.ticket_assignees", { property: getCurrentProperty() })
       .then(setStaff)
       .catch(() => setStaff([]))
   }, [])
@@ -414,7 +414,7 @@ export default function Tickets() {
     setBusy(ticket)
     setError(null)
     try {
-      await call("kamra.tickets.claim_ticket", { ticket })
+      await call("pms_master.tickets.claim_ticket", { ticket })
       load()
     } catch (e) {
       setError(serverError(e))
@@ -427,7 +427,7 @@ export default function Tickets() {
     setBusy("new")
     setError(null)
     try {
-      await call("kamra.api.create_ticket", {
+      await call("pms_master.api.create_ticket", {
         property: getCurrentProperty(),
         subject: form.subject,
         category: form.category,

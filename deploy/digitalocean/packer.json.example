@@ -1,8 +1,8 @@
 {
-  "description": "Example Packer template for a DigitalOcean Marketplace Kamra 1-Click image. Fill do_token; run packer build after vendor approval.",
+  "description": "Example Packer template for a DigitalOcean Marketplace PMS Master 1-Click image. Fill do_token; run packer build after vendor approval.",
   "variables": {
     "do_token": "{{env `DIGITALOCEAN_TOKEN`}}",
-    "image_name": "kamra-marketplace-{{timestamp}}"
+    "image_name": "pms-master-marketplace-{{timestamp}}"
   },
   "builders": [
     {
@@ -21,19 +21,19 @@
       "inline": [
         "curl -fsSL https://get.docker.com | sh",
         "systemctl enable docker",
-        "mkdir -p /opt/kamra",
-        "curl -fsSL https://raw.githubusercontent.com/Kamra-PMS/kamra-pms/main/deploy/install.sh -o /opt/kamra/install.sh",
-        "chmod +x /opt/kamra/install.sh",
-        "/opt/kamra/install.sh build",
-        "swapoff /swapfile-kamra 2>/dev/null || true; rm -f /swapfile-kamra; sed -i '/swapfile-kamra/d' /etc/fstab",
+        "mkdir -p /opt/pms-master",
+        "curl -fsSL https://raw.githubusercontent.com/shibaFoss/pms-master/main/deploy/install.sh -o /opt/pms-master/install.sh",
+        "chmod +x /opt/pms-master/install.sh",
+        "/opt/pms-master/install.sh build",
+        "swapoff /swapfile-pms_master 2>/dev/null || true; rm -f /swapfile-pms_master; sed -i '/swapfile-pms_master/d' /etc/fstab",
         "docker builder prune -af",
-        "echo 'Kamra 1-Click image ready (kamra:local baked) — first boot runs install.sh with Marketplace UDFs.'"
+        "echo 'PMS Master 1-Click image ready (pms_master:local baked) — first boot runs install.sh with Marketplace UDFs.'"
       ]
     },
     {
       "type": "file",
       "source": "cloud-init.yaml.example",
-      "destination": "/etc/kamra/cloud-init.yaml.example"
+      "destination": "/etc/pms-master/cloud-init.yaml.example"
     }
   ]
 }

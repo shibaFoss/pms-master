@@ -1,4 +1,4 @@
-"""Check kamra/translations/zh.csv against the extracted backend strings.
+"""Check pms_master/translations/zh.csv against the extracted backend strings.
 
 Fails when a catalogue row cannot work at runtime:
 
@@ -25,7 +25,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 STRINGS = HERE / "backend-strings.csv"
-ZH_CSV = ROOT / "kamra" / "translations" / "zh.csv"
+ZH_CSV = ROOT / "pms_master" / "translations" / "zh.csv"
 
 PLACEHOLDER = re.compile(r"\{[^{}]*\}")
 

@@ -3,12 +3,12 @@ name: Release
 # Publishes release artifacts for a tag:
 #   1. GitHub Release        (only when a tag is pushed by hand — the
 #                             release-please flow creates the Release itself)
-#   2. Docker image          ghcr.io/kamra-pms/kamra:<tag> + :stable + :latest
+#   2. Docker image          ghcr.io/shibafoss/pms-master:<tag> + :stable + :latest
 #                            (public; deploy/install.sh pulls :stable and
 #                            pins the vX.Y.Z it resolves to. :latest is kept
 #                            as an alias for older scripts. Pruned weekly by
 #                            ghcr-retention.yml)
-#   3. Demo deploy           demo.kamrapms.com via SSH -> redeploy.sh
+#   3. Demo deploy           demo.pms-master.example.com via SSH -> redeploy.sh
 #
 # Invoked three ways: manual tag push, workflow_call from release-please.yml
 # (tags created with GITHUB_TOKEN never fire the tag-push trigger), or
@@ -53,7 +53,7 @@ jobs:
           # fails with "GitHub Releases requires a tag". Idempotent: if
           # release-please already published the release, this updates it.
           tag_name: ${{ inputs.tag || github.ref_name }}
-          name: Kamra PMS ${{ inputs.tag || github.ref_name }}
+          name: PMS Master ${{ inputs.tag || github.ref_name }}
           generate_release_notes: true
           # CHANGELOG.md stays the curated, human record; this auto-summary
           # from PR/commit titles supplements it on the Release page.
@@ -78,10 +78,10 @@ jobs:
             | sed 's|.*refs/tags/||' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
           {
             echo "list<<EOF"
-            echo "ghcr.io/kamra-pms/kamra:${TAG}"
+            echo "ghcr.io/shibafoss/pms-master:${TAG}"
             if [ "$TAG" = "$newest" ]; then
-              echo "ghcr.io/kamra-pms/kamra:stable"
-              echo "ghcr.io/kamra-pms/kamra:latest"
+              echo "ghcr.io/shibafoss/pms-master:stable"
+              echo "ghcr.io/shibafoss/pms-master:latest"
             fi
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
@@ -95,13 +95,13 @@ jobs:
           repository: frappe/frappe_docker
 
       - name: Write apps.json
-        # Same layered build the demo VPS uses; kamra pinned to the release
+        # Same layered build the demo VPS uses; pms_master pinned to the release
         # tag so the image is reproducible.
         run: |
           cat > apps.json <<EOF
           [
             {"url": "https://github.com/frappe/payments", "branch": "develop"},
-            {"url": "https://github.com/Kamra-PMS/kamra-pms", "branch": "${{ steps.tag.outputs.tag }}"}
+            {"url": "https://github.com/shibaFoss/pms-master", "branch": "${{ steps.tag.outputs.tag }}"}
           ]
           EOF
 
@@ -143,7 +143,7 @@ jobs:
         run: gh workflow run docs.yml --repo "$GITHUB_REPOSITORY" --ref main -f archive_version="${TAG#v}"
 
   deploy-demo:
-    name: Deploy demo.kamrapms.com
+    name: Deploy demo.pms-master.example.com
     needs: docker
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -177,18 +177,18 @@ jobs:
           # same asset-tar bound as nightly (see nightly.yml) - idempotent
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new \
             "${DEPLOY_USER:-root}@${DEPLOY_HOST}" \
-            "sed -i 's|tar -C /home/frappe/frappe-bench -chf |timeout 300 tar -C /home/frappe/frappe-bench --exclude=node_modules -chf |' ~/kamra-deploy/redeploy.sh || true"
+            "sed -i 's|tar -C /home/frappe/frappe-bench -chf |timeout 300 tar -C /home/frappe/frappe-bench --exclude=node_modules -chf |' ~/pms_master-deploy/redeploy.sh || true"
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new \
             "${DEPLOY_USER:-root}@${DEPLOY_HOST}" \
-            "bash ~/kamra-deploy/redeploy.sh stable '${{ steps.tag.outputs.tag }}'"
+            "bash ~/pms_master-deploy/redeploy.sh stable '${{ steps.tag.outputs.tag }}'"
           # refresh the demo's showcase data (idempotent) so new demo
           # content - menu, tables, laundry rates, tickets - shows up
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new \
             "${DEPLOY_USER:-root}@${DEPLOY_HOST}" bash -s <<'SEED'
-          cd ~/kamra-deploy/frappe_docker
-          docker compose --project-name kamra --env-file kamra.env \
+          cd ~/pms_master-deploy/frappe_docker
+          docker compose --project-name pms_master --env-file pms_master.env \
             -f compose.yaml -f overrides/compose.mariadb.yaml \
             -f overrides/compose.redis.yaml -f overrides/compose.noproxy.yaml \
-            exec -T backend bench --site demo.kamrapms.com \
-            execute kamra.scripts.seed_showcase.execute || true
+            exec -T backend bench --site demo.pms-master.example.com \
+            execute pms_master.scripts.seed_showcase.execute || true
           SEED

@@ -8,7 +8,7 @@ import { Button } from "./ui/button"
 
 /** A company's credit terms at the current property: credit limit and
  * payment terms (credit days). Finance / Hotel Admin edit them; the server
- * (kamra.credit.set_company_credit_terms) checks the role and logs it. */
+ * (pms_master.credit.set_company_credit_terms) checks the role and logs it. */
 
 interface Terms {
   company: string
@@ -44,7 +44,7 @@ export default function CreditTermsEditor({ row }: { row: Row; reload: () => voi
   }
 
   useEffect(() => {
-    call<Terms>("kamra.credit.company_credit_terms", {
+    call<Terms>("pms_master.credit.company_credit_terms", {
       company: row.name,
       property: getCurrentProperty(),
     })
@@ -57,7 +57,7 @@ export default function CreditTermsEditor({ row }: { row: Row; reload: () => voi
     setErr(null)
     try {
       apply(
-        await call<Terms>("kamra.credit.set_company_credit_terms", {
+        await call<Terms>("pms_master.credit.set_company_credit_terms", {
           company: row.name,
           property: getCurrentProperty(),
           credit_limit: Number(limit || 0),

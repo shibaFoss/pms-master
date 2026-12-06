@@ -1,5 +1,5 @@
 /*  Owner view: the hotel on a phone. One column of cards, thumb-sized
-    controls, one call (kamra.dashboards.owner_snapshot) per period. The
+    controls, one call (pms_master.dashboards.owner_snapshot) per period. The
     figures are the manager flash's; the server decides who sees them. */
 
 import { useCallback, useEffect, useState, type ReactNode } from "react"
@@ -104,7 +104,7 @@ export default function Owner() {
   const { roles } = useAuth()
   const shell = useOutletContext<ShellContext | undefined>()
   const apps = new Set(visibleApps(roles, shell?.modules).map((a) => a.id))
-  // kamra.dashboards.portfolio_dashboard's roles: a night auditor gets one hotel at a time
+  // pms_master.dashboards.portfolio_dashboard's roles: a night auditor gets one hotel at a time
   const chainWide = ["Finance", "Revenue Manager", "Hotel Admin", "System Manager", "Administrator"]
     .some((r) => roles.includes(r))
   const [period, setPeriod] = useState<Period>("today")
@@ -121,13 +121,13 @@ export default function Owner() {
   const load = useCallback(() => {
     setError(null)
     if (scope === "all") {
-      call<{ properties: PortfolioRow[] }>("kamra.dashboards.portfolio_dashboard", {})
+      call<{ properties: PortfolioRow[] }>("pms_master.dashboards.portfolio_dashboard", {})
         .then((r) => setPort(r.properties))
         .catch((e) => setError(serverError(e)))
       return
     }
     // the server counts the period from the property's business date, never the phone's clock
-    call<Snapshot>("kamra.dashboards.owner_snapshot", { property: getCurrentProperty(), period })
+    call<Snapshot>("pms_master.dashboards.owner_snapshot", { property: getCurrentProperty(), period })
       .then(setSnap)
       .catch((e) => setError(serverError(e)))
   }, [period, scope])
@@ -163,7 +163,7 @@ export default function Owner() {
               if (!p) return setScope("all")
               setCurrentProperty(p)
               // the header switcher follows (AppShell listens), which remounts this screen
-              window.dispatchEvent(new CustomEvent("kamra:property", { detail: p }))
+              window.dispatchEvent(new CustomEvent("pms_master:property", { detail: p }))
               setScope("property")
             }}
             className="mt-2 min-h-11 w-full rounded-xl border border-zinc-200 bg-white px-3 text-base font-medium"

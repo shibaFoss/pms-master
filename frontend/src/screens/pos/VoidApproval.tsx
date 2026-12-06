@@ -50,11 +50,11 @@ export default function VoidApproval({
 
   useEffect(() => {
     if (!needsApproval) return
-    call<ReasonCode[]>("kamra.ledger.list_reason_codes", { category: "Void" })
+    call<ReasonCode[]>("pms_master.ledger.list_reason_codes", { category: "Void" })
       // a failed reload keeps what an earlier one returned; free text still works
       .then(setCodes).catch(() => {})
     if (!canApprove) {
-      call<Approver[]>("kamra.pos.void_approvers", { outlet })
+      call<Approver[]>("pms_master.pos.void_approvers", { outlet })
         .then((a) => { setApprovers(a); if (a.length === 1) setSup(a[0].user) })
         .catch(() => setApprovers((a) => a ?? []))
     }

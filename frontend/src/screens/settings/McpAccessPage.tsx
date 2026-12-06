@@ -81,7 +81,7 @@ export function McpAccessPage() {
 
   const load = useCallback(() => {
     if (!property) return
-    call<Overview>("kamra.mcp_access.access_overview", { property })
+    call<Overview>("pms_master.mcp_access.access_overview", { property })
       .then((d) => {
         setData(d)
         setRedirects(d.redirect_uris.join("\n"))
@@ -106,7 +106,7 @@ export function McpAccessPage() {
   }
 
   const setPolicy = (changes: Record<string, unknown>) =>
-    run("policy", () => call("kamra.mcp_access.set_mcp_policy", { property, ...changes }))
+    run("policy", () => call("pms_master.mcp_access.set_mcp_policy", { property, ...changes }))
 
   const shownStaff = useMemo(() => {
     const needle = q.trim().toLowerCase()
@@ -138,7 +138,7 @@ export function McpAccessPage() {
     <div className="space-y-4">
       {data.site_disabled && (
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-          {t("MCP is turned off for this whole site (kamra_mcp_disabled), so nothing below takes effect until IT turns it back on.")}
+          {t("MCP is turned off for this whole site (pms_master_mcp_disabled), so nothing below takes effect until IT turns it back on.")}
         </p>
       )}
       {notice && <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</p>}
@@ -206,7 +206,7 @@ export function McpAccessPage() {
                     value={s.level}
                     disabled={!s.editable || s.is_self || busy === s.user}
                     aria-label={t("AI access for {name}", { name: s.full_name || s.email })}
-                    onChange={(e) => run(s.user, () => call("kamra.mcp_access.set_mcp_level", {
+                    onChange={(e) => run(s.user, () => call("pms_master.mcp_access.set_mcp_level", {
                       property, user: s.user, level: e.target.value,
                     }), t("AI access updated for {name}.", { name: s.full_name || s.email }))}
                   >
@@ -241,7 +241,7 @@ export function McpAccessPage() {
                     </p>
                   </div>
                   <Button variant="outline" disabled={busy === c.name}
-                    onClick={() => run(c.name, () => call("kamra.mcp_access.revoke_connection", {
+                    onClick={() => run(c.name, () => call("pms_master.mcp_access.revoke_connection", {
                       property, grant: c.name,
                     }), t("Disconnected."))}>
                     <Unplug className="size-4" aria-hidden />{t("Disconnect")}
@@ -301,7 +301,7 @@ export function McpAccessPage() {
             onChange={(e) => setRedirects(e.target.value)} aria-label={t("Extra sign-in addresses")} />
           {data.can_edit_redirects ? (
             <Button disabled={busy === "redirects"}
-              onClick={() => run("redirects", () => call("kamra.mcp_access.set_extra_redirect_uris", {
+              onClick={() => run("redirects", () => call("pms_master.mcp_access.set_extra_redirect_uris", {
                 uris: JSON.stringify(redirects.split("\n").map((u) => u.trim()).filter(Boolean)),
               }), t("Saved."))}>
               {t("Save addresses")}

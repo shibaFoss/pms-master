@@ -3,7 +3,7 @@
     (in-house guest with the room-charge decision, or a walk-in customer
     found or added by phone or name, with their past bills here). It slides
     over the till, so the captain never leaves the POS. Everything comes
-    from kamra.pos (orders_list, order_detail, guest_panel, find_customer,
+    from pms_master.pos (orders_list, order_detail, guest_panel, find_customer,
     attach_customer), which scope it to the outlet and hide what service
     does not need (phones show last digits, no ID data). */
 
@@ -356,7 +356,7 @@ function OrdersTab({ outlet, refreshKey, onOpenBill, onHistory, waitingOn }: {
 
   const load = useCallback(() => {
     if (!outlet) return
-    call<ListOut>("kamra.pos.orders_list", {
+    call<ListOut>("pms_master.pos.orders_list", {
       outlet, date: from, to_date: to === from ? null : to, q: qLive || null, limit: 300,
     })
       .then((d) => { setData(d); setErr(null) })
@@ -567,7 +567,7 @@ export function OrderView({ name, onBack, onOpenBill }: {
   const [d, setD] = useState<ViewDetail | null>(null)
   const [err, setErr] = useState<string | null>(null)
   useEffect(() => {
-    call<ViewDetail>("kamra.pos.order_detail", { order: name })
+    call<ViewDetail>("pms_master.pos.order_detail", { order: name })
       .then(setD).catch((e) => setErr(serverError(e)))
   }, [name])
   const [changing, setChanging] = useState(false)
@@ -576,16 +576,16 @@ export function OrderView({ name, onBack, onOpenBill }: {
   async function changeMode(mode: string) {
     setBusy(true)
     try {
-      await call("kamra.pos.change_payment_mode", { order: name, mode, reason: "" })
-      setD(await call<ViewDetail>("kamra.pos.order_detail", { order: name }))
+      await call("pms_master.pos.change_payment_mode", { order: name, mode, reason: "" })
+      setD(await call<ViewDetail>("pms_master.pos.order_detail", { order: name }))
       setChanging(false); setErr(null)
     } catch (e) { setErr(serverError(e)) } finally { setBusy(false) }
   }
-  const reload = () => call<ViewDetail>("kamra.pos.order_detail", { order: name })
+  const reload = () => call<ViewDetail>("pms_master.pos.order_detail", { order: name })
     .then(setD).catch((e) => setErr(serverError(e)))
   async function printSlip(r: RefundRow) {
     try {
-      const bill = await call<BillData>("kamra.pos.bill_data", { order: name })
+      const bill = await call<BillData>("pms_master.pos.bill_data", { order: name })
       printThermal(`Refund ${name}`, refundSlipHtml({
         title: t("Refund"), outlet: bill.outlet_name, bill: name,
         when: `${shortDay(dayOf(r.creation))} ${hhmm(r.creation)}`, total: `${cur()}${money(r.amount)}`,
@@ -601,7 +601,7 @@ export function OrderView({ name, onBack, onOpenBill }: {
   }
   async function printBill() {
     try {
-      const bill = await call<BillData>("kamra.pos.bill_data", { order: name })
+      const bill = await call<BillData>("pms_master.pos.bill_data", { order: name })
       printThermal(`Bill ${name}`, billHtml(bill))
     } catch (e) { setErr(serverError(e)) }
   }
@@ -758,7 +758,7 @@ function GuestTab({ outlet, order, draft, refreshKey, onDraftGuest, onChanged }:
   const load = useCallback(() => {
     if (!outlet) return
     if (!order && !draft.room && !draft.guest) { setData({ kind: "none" }); return }
-    call<GuestPanelData>("kamra.pos.guest_panel", order
+    call<GuestPanelData>("pms_master.pos.guest_panel", order
       ? { outlet, order }
       : { outlet, guest: draft.guest, room: draft.room })
       .then((d) => { setData(d); setErr(null) })
@@ -769,7 +769,7 @@ function GuestTab({ outlet, order, draft, refreshKey, onDraftGuest, onChanged }:
   async function attach(args: { guest?: string; customer_name?: string; phone?: string }) {
     setBusy(true); setErr(null)
     try {
-      const r = await call<{ guest: string; full_name: string }>("kamra.pos.attach_customer",
+      const r = await call<{ guest: string; full_name: string }>("pms_master.pos.attach_customer",
         { outlet, order, ...args })
       if (!order) onDraftGuest({ guest: r.guest, full_name: r.full_name })
       else { onChanged(); load() }
@@ -780,7 +780,7 @@ function GuestTab({ outlet, order, draft, refreshKey, onDraftGuest, onChanged }:
     if (!order) { onDraftGuest(null); return }
     setBusy(true); setErr(null)
     try {
-      await call("kamra.pos.attach_customer", { outlet, order, clear: 1 })
+      await call("pms_master.pos.attach_customer", { outlet, order, clear: 1 })
       onChanged(); load()
     } catch (e) { setErr(serverError(e)) }
     finally { setBusy(false) }
@@ -901,7 +901,7 @@ function CustomerFinder({ outlet, busy, replacing, onPick, onCreate }: {
     if (s.length < 3 && digits.length < 4) { setHits(null); return }
     const n = ++seq.current
     const h = setTimeout(() => {
-      call<CustomerHit[]>("kamra.pos.find_customer", { outlet, q: s })
+      call<CustomerHit[]>("pms_master.pos.find_customer", { outlet, q: s })
         .then((r) => { if (n === seq.current) setHits(r) })
         .catch(() => { if (n === seq.current) setHits([]) })
     }, 250)

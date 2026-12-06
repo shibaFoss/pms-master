@@ -17,11 +17,11 @@ import { serverLang, t as translate, useUILanguage } from "../lib/i18n"
 // Accounts receivable: the company accounts the hotel bills on credit.
 // /receivables lists them; /receivables/:account is one account - its bills,
 // payments, and the finance actions (new invoice, payment, transfer,
-// statement). Every number comes from kamra.ledger / kamra.receivables.
+// statement). Every number comes from pms_master.ledger / pms_master.receivables.
 
 const FINANCE = ["Finance", "Hotel Admin", "System Manager", "Administrator"]
 
-// what a direct invoice can bill (kamra.ledger.CHARGE_TYPE_TO_CODE, less
+// what a direct invoice can bill (pms_master.ledger.CHARGE_TYPE_TO_CODE, less
 // the adjustments, the levy and the go-live opening balance)
 const BILLABLE = [
   "Room", "Meal Plan", "Food & Beverage", "Minibar", "Laundry", "Spa",
@@ -195,7 +195,7 @@ function AccountList() {
   const [setup, setSetup] = useState(false)
 
   const load = useCallback(() => {
-    call<{ accounts: AccountRow[]; summary?: Summary }>("kamra.receivables.ar_accounts", {
+    call<{ accounts: AccountRow[]; summary?: Summary }>("pms_master.receivables.ar_accounts", {
       property: getCurrentProperty(),
     })
       .then((r) => { setRows(r.accounts); setSummary(r.summary ?? null) })
@@ -235,7 +235,7 @@ function AccountList() {
     setBusy(true)
     setErr(null)
     try {
-      const out = await call<{ queued: number; skipped: string[] }>("kamra.statements.email_statements_bulk", {
+      const out = await call<{ queued: number; skipped: string[] }>("pms_master.statements.email_statements_bulk", {
         property: getCurrentProperty(), accounts: JSON.stringify(chosen.map((r) => r.name)),
         kind, month: kind === "monthly" ? month : undefined, lang: serverLang(language),
       })
@@ -399,10 +399,10 @@ function AccountPage({ account }: { account: string }) {
 
   const [history, setHistory] = useState<HistoryRow[]>([])
   const load = useCallback(() => {
-    call<Account>("kamra.ledger.city_ledger_account", { account })
+    call<Account>("pms_master.ledger.city_ledger_account", { account })
       .then(setAcc)
       .catch((e) => setErr(serverError(e)))
-    call<{ entries: HistoryRow[] }>("kamra.ledger.city_ledger_history", { account })
+    call<{ entries: HistoryRow[] }>("pms_master.ledger.city_ledger_history", { account })
       .then((r) => setHistory(r.entries))
       .catch(() => setHistory([]))
   }, [account])
@@ -416,7 +416,7 @@ function AccountPage({ account }: { account: string }) {
 
   const emailMonthly = async (): Promise<boolean> => {
     try {
-      const res = await call<{ sent_to: string[]; number: string }>("kamra.statements.email_monthly_bill", {
+      const res = await call<{ sent_to: string[]; number: string }>("pms_master.statements.email_monthly_bill", {
         account, month, lang: serverLang(language),
       })
       setNotice(translate("{v0} sent to {v1}", { v0: res.number, v1: res.sent_to.join(", ") }))
@@ -429,7 +429,7 @@ function AccountPage({ account }: { account: string }) {
 
   const emailStatement = async (): Promise<boolean> => {
     try {
-      const res = await call<{ sent_to: string[] }>("kamra.statements.email_company_statement", {
+      const res = await call<{ sent_to: string[] }>("pms_master.statements.email_company_statement", {
         account, lang: serverLang(language),
       })
       setNotice(translate("Statement sent to {v0}", { v0: res.sent_to.join(", ") }))
@@ -520,7 +520,7 @@ function AccountPage({ account }: { account: string }) {
       ) : null}
 
       <AgingBar acc={acc} />
-      {/* write-offs waiting for a manager (kamra.receivables.write_off_ar_bill) */}
+      {/* write-offs waiting for a manager (pms_master.receivables.write_off_ar_bill) */}
       <AllowanceRequests property={getCurrentProperty()} cityLedgerAccount={acc.account} onChanged={load} />
       <WithheldTax account={acc.account} />
 
@@ -746,7 +746,7 @@ function AccountAction(props: { acc: Account; action: Action; onClose: () => voi
 
   useEffect(() => {
     if (a.kind !== "reverse" && a.kind !== "writeoff") return
-    call<{ name: string; description: string }[]>("kamra.ledger.list_reason_codes", {
+    call<{ name: string; description: string }[]>("pms_master.ledger.list_reason_codes", {
       category: a.kind === "writeoff" ? "Adjust" : "Payment Reversal",
     })
       .then(setCodes)
@@ -775,12 +775,12 @@ function AccountAction(props: { acc: Account; action: Action; onClose: () => voi
     setErr(null)
     try {
       if (a.kind === "dispute") {
-        await call("kamra.ledger.set_city_ledger_dispute", {
+        await call("pms_master.ledger.set_city_ledger_dispute", {
           account: props.acc.account, folio: a.item.folio, disputed: clearing ? 0 : 1, note: note.trim(),
         })
         props.onDone(clearing ? translate("Dispute cleared.") : translate("Bill marked as disputed. Reminders pause for it."))
       } else if (a.kind === "writeoff") {
-        const out = await call<{ pending?: boolean }>("kamra.receivables.write_off_ar_bill", {
+        const out = await call<{ pending?: boolean }>("pms_master.receivables.write_off_ar_bill", {
           account: props.acc.account, folio: a.item.folio, amount: woAmount,
           reason_code: code || undefined, reason: note.trim(), pin: pin || undefined,
         })
@@ -788,12 +788,12 @@ function AccountAction(props: { acc: Account; action: Action; onClose: () => voi
           ? translate("Write-off sent for a manager's approval. The bill stays as it is until then.")
           : translate("Written off. The bill and aging are updated."))
       } else if (a.kind === "reverse") {
-        const out = await call<{ balance: number }>("kamra.ledger.reverse_city_ledger_payment", {
+        const out = await call<{ balance: number }>("pms_master.ledger.reverse_city_ledger_payment", {
           payment: a.payment.name, reason_code: code, reason: note.trim() || undefined, pin: pin || undefined,
         })
         props.onDone(translate("Payment reversed. Account balance is now {v0}.", { v0: fmtMoney(out.balance) }))
       } else {
-        await call("kamra.ledger.decide_city_ledger_payment", {
+        await call("pms_master.ledger.decide_city_ledger_payment", {
           request: a.request.name, approve: a.kind === "confirm" ? 1 : 0, note: note.trim(), pin: pin || undefined,
         })
         props.onDone(a.kind === "confirm" ? translate("Payment confirmed and posted.") : translate("Payment rejected."))
@@ -922,7 +922,7 @@ function DocumentPreview(props: {
     setErr(null)
     if (props.kind === "monthly" && !props.month) return
     call<{ content: string }>(
-      props.kind === "monthly" ? "kamra.statements.company_monthly_bill" : "kamra.statements.company_statement",
+      props.kind === "monthly" ? "pms_master.statements.company_monthly_bill" : "pms_master.statements.company_statement",
       { account: props.account, format: "html", lang: props.lang, ...(props.kind === "monthly" ? { month: props.month } : {}) },
     ).then((r) => { if (!stale) setHtml(r.content) }).catch((e) => { if (!stale) setErr(serverError(e)) })
     return () => { stale = true }
@@ -1022,7 +1022,7 @@ function AccountSetup(props: { acc?: Account; onClose: () => void; onSaved: (acc
     setBusy(true)
     setErr(null)
     try {
-      const out = await call<{ account: string }>("kamra.receivables.save_ar_account", {
+      const out = await call<{ account: string }>("pms_master.receivables.save_ar_account", {
         property: getCurrentProperty(),
         company,
         account: a?.account,
@@ -1168,7 +1168,7 @@ function NewInvoice(props: { acc: Account; onClose: () => void; onCreated: (invo
     setErr(null)
     try {
       const out = await call<{ invoice_number: string; credit?: { warning?: string } }>(
-        "kamra.receivables.create_ar_invoice", {
+        "pms_master.receivables.create_ar_invoice", {
           account: props.acc.account,
           lines: JSON.stringify(lines.map((l) => ({
             charge_type: l.charge_type, description: l.description.trim(),
@@ -1312,7 +1312,7 @@ function InvoiceView(props: { folio: string; company: string; onClose: () => voi
   const [inv, setInv] = useState<Invoice | null>(null)
   const [err, setErr] = useState<string | null>(null)
   useEffect(() => {
-    call<Invoice>("kamra.receivables.ar_invoice", { folio: props.folio })
+    call<Invoice>("pms_master.receivables.ar_invoice", { folio: props.folio })
       .then(setInv)
       .catch((e) => setErr(serverError(e)))
   }, [props.folio])
@@ -1396,7 +1396,7 @@ function TransferInvoice(props: { acc: Account; item: OpenItem; onClose: () => v
   const [err, setErr] = useState<string | null>(null)
 
   useEffect(() => {
-    call<{ accounts: AccountRow[] }>("kamra.receivables.ar_accounts", { property: getCurrentProperty() })
+    call<{ accounts: AccountRow[] }>("pms_master.receivables.ar_accounts", { property: getCurrentProperty() })
       .then((r) => setAccounts(r.accounts.filter((a) => a.name !== props.acc.account && !a.restricted)))
       .catch((e) => setErr(serverError(e)))
   }, [props.acc.account])
@@ -1406,7 +1406,7 @@ function TransferInvoice(props: { acc: Account; item: OpenItem; onClose: () => v
     setBusy(true)
     setErr(null)
     try {
-      await call("kamra.receivables.transfer_ar_invoice", {
+      await call("pms_master.receivables.transfer_ar_invoice", {
         account: props.acc.account, folio: props.item.folio, to_account: to,
         reason: reason.trim() || undefined,
       })
@@ -1461,7 +1461,7 @@ type Withheld = {
 }
 
 /** Tax companies withheld from their payments (TDS and the like) that still
- *  waits for its certificate (kamra.receivables.withheld_tax, #521). */
+ *  waits for its certificate (pms_master.receivables.withheld_tax, #521). */
 function WithheldTax({ account }: { account?: string }) {
   useUILanguage()
   const { roles } = useAuth()
@@ -1472,7 +1472,7 @@ function WithheldTax({ account }: { account?: string }) {
   const [period, setPeriod] = useState("")
   const [err, setErr] = useState<string | null>(null)
   const load = useCallback(() => {
-    call<{ rows: Withheld[]; total: number }>("kamra.receivables.withheld_tax", { property: getCurrentProperty(), account })
+    call<{ rows: Withheld[]; total: number }>("pms_master.receivables.withheld_tax", { property: getCurrentProperty(), account })
       .then(setData)
       .catch(() => setData(null))
   }, [account])
@@ -1482,7 +1482,7 @@ function WithheldTax({ account }: { account?: string }) {
   const save = async (name: string) => {
     setErr(null)
     try {
-      await call("kamra.receivables.record_withholding_certificate", {
+      await call("pms_master.receivables.record_withholding_certificate", {
         tax_withheld: name, certificate_number: no.trim(), certificate_period: period.trim() || undefined,
       })
       setOpen(null); setNo(""); setPeriod("")

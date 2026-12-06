@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prune old ghcr.io/kamra-pms/kamra package versions — safely.
+"""Prune old ghcr.io/shibafoss/pms-master package versions — safely.
 
 Keeps the floating tags (``latest``, ``stable``, ``nightly``), the N most
 recent ``vX.Y.Z`` release tags (default 3), and **every manifest those tags
@@ -18,8 +18,8 @@ Standard library only, so it runs on a bare ``ubuntu-latest`` Python.
 
 Usage::
 
-    GH_TOKEN=... python .github/scripts/ghcr_retention.py --org Kamra-PMS --package kamra
-    GH_TOKEN=... python .github/scripts/ghcr_retention.py --org Kamra-PMS --package kamra --apply
+    GH_TOKEN=... python .github/scripts/ghcr_retention.py --org shibafoss --package pms-master
+    GH_TOKEN=... python .github/scripts/ghcr_retention.py --org shibafoss --package pms-master --apply
 """
 
 from __future__ import annotations
@@ -153,7 +153,7 @@ class GitHubPackages:
 			"Authorization": f"Bearer {token}",
 			"Accept": "application/vnd.github+json",
 			"X-GitHub-Api-Version": "2022-11-28",
-			"User-Agent": "kamra-ghcr-retention",
+			"User-Agent": "pms_master-ghcr-retention",
 		}
 
 	def versions(self) -> list[Version]:
@@ -180,12 +180,12 @@ class GitHubPackages:
 
 class Registry:
 	def __init__(self, image: str, username: str, token: str):
-		self.image = image  # e.g. kamra-pms/kamra (lowercase)
+		self.image = image  # e.g. shibafoss/pms-master (lowercase)
 		basic = base64.b64encode(f"{username}:{token}".encode()).decode()
 		scope = urllib.parse.quote(f"repository:{image}:pull", safe="")
 		status, _, body = _request(
 			f"{REGISTRY}/token?service=ghcr.io&scope={scope}",
-			{"Authorization": f"Basic {basic}", "User-Agent": "kamra-ghcr-retention"},
+			{"Authorization": f"Basic {basic}", "User-Agent": "pms_master-ghcr-retention"},
 		)
 		if status != 200:
 			raise RuntimeError(f"registry token failed: HTTP {status} {body[:200]!r}")
@@ -200,7 +200,7 @@ class Registry:
 			{
 				"Authorization": f"Bearer {self.bearer}",
 				"Accept": MANIFEST_ACCEPT,
-				"User-Agent": "kamra-ghcr-retention",
+				"User-Agent": "pms_master-ghcr-retention",
 			},
 		)
 		if status != 200:

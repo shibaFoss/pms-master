@@ -1,6 +1,6 @@
 name: GHCR retention
 
-# Weekly prune of ghcr.io/kamra-pms/kamra. Keeps `latest`, `stable`,
+# Weekly prune of ghcr.io/shibafoss/pms-master. Keeps `latest`, `stable`,
 # `nightly`, the 3 newest vX.Y.Z release tags AND every child manifest they
 # reference (each tag is an OCI index -> amd64 image + attestation, which
 # GitHub lists as separate untagged versions). Deletes everything else.
@@ -58,9 +58,9 @@ jobs:
       - run: python -m unittest discover -s .github/scripts -p 'test_*.py' -v
 
   prune:
-    name: Prune ghcr.io/kamra-pms/kamra
+    name: Prune ghcr.io/shibafoss/pms-master
     needs: test
-    if: github.event_name != 'pull_request' && github.repository == 'Kamra-PMS/kamra-pms'
+    if: github.event_name != 'pull_request' && github.repository == 'shibaFoss/pms-master'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -74,7 +74,7 @@ jobs:
           APPLY: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false) }}
           KEEP_RELEASES: ${{ inputs.keep_releases || '3' }}
         run: |
-          args=(--org Kamra-PMS --package kamra --keep-releases "$KEEP_RELEASES")
+          args=(--org shibafoss --package pms-master --keep-releases "$KEEP_RELEASES")
           if [ "$APPLY" = "true" ]; then
             args+=(--apply)
           fi

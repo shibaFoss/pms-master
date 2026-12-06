@@ -14,9 +14,9 @@ import { useSyncExternalStore } from "react"
 export type Pref = "notify" | "sound" | "pos"
 
 const KEYS: Record<Pref, string> = {
-  notify: "kamra.notify",
-  sound: "kamra.sound",
-  pos: "kamra.kds.chime",
+  notify: "pms_master.notify",
+  sound: "pms_master.sound",
+  pos: "pms_master.kds.chime",
 }
 
 const listeners = new Set<() => void>()
@@ -45,7 +45,7 @@ export function usePref(p: Pref): [boolean, (on: boolean) => void] {
   return [on, (v) => setPref(p, v)]
 }
 
-/** The same 32 bit djb2 hash as kamra/realtime.py `who()`, so a live-update
+/** The same 32 bit djb2 hash as pms_master/realtime.py `who()`, so a live-update
  *  event can be recognised as this user's own change. Keep the two identical. */
 export function who(user: string | null | undefined): string {
   let h = 5381

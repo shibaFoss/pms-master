@@ -42,7 +42,7 @@ const COLUMNS = [
 type ColId = (typeof COLUMNS)[number]["id"]
 
 // ponytail: per browser, like ResourceScreen's columns; move to Frappe user settings if desks share PCs
-const COLS_KEY = "kamra:cols:Guest"
+const COLS_KEY = "pms_master:cols:Guest"
 
 export default function Guests() {
   const { t } = useT()
@@ -76,7 +76,7 @@ export default function Guests() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      call<GuestRow[]>("kamra.api.guests_with_stats", {
+      call<GuestRow[]>("pms_master.api.guests_with_stats", {
         search: search || undefined,
       }).then((r) => {
         setRows(r)

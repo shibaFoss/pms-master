@@ -36,7 +36,7 @@ const PAGE_SIZES = [10, 25, 50, 100]
 
 function load(id: string): string[] | null {
   try {
-    const v = localStorage.getItem(`kamra.table.${id}`)
+    const v = localStorage.getItem(`pms_master.table.${id}`)
     return v ? JSON.parse(v) : null
   } catch {
     return null
@@ -45,7 +45,7 @@ function load(id: string): string[] | null {
 
 function save(id: string, hidden: string[]) {
   try {
-    localStorage.setItem(`kamra.table.${id}`, JSON.stringify(hidden))
+    localStorage.setItem(`pms_master.table.${id}`, JSON.stringify(hidden))
   } catch {
     // private window or blocked storage: the choice lasts this visit
   }

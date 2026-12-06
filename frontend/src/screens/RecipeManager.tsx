@@ -74,12 +74,12 @@ export default function RecipeManager({ onClose }: { onClose: () => void }) {
 
   const loadIngredients = useCallback(() => {
     // inactive ones too: a recipe may still hold one, and it still costs
-    call<IngredientRow[]>("kamra.inventory.ingredients", { property: getCurrentProperty(), active_only: 0 })
+    call<IngredientRow[]>("pms_master.inventory.ingredients", { property: getCurrentProperty(), active_only: 0 })
       .then(setIngs).catch(() => {})
   }, [])
 
   const loadDishes = useCallback(() => {
-    call<Dish[]>("kamra.inventory.recipe_overview", { property: getCurrentProperty() })
+    call<Dish[]>("pms_master.inventory.recipe_overview", { property: getCurrentProperty() })
       .then(setDishes).catch((e) => setErr(String(e)))
   }, [])
 
@@ -96,7 +96,7 @@ export default function RecipeManager({ onClose }: { onClose: () => void }) {
 
   const open = useCallback((d: Dish) => {
     setPicked(d); setSaved(false); setErr(null); setLines([]); setPrice(null); setOwn(null); setTracking(false)
-    call<MenuRecipe>("kamra.inventory.menu_recipe", { menu_item: d.name })
+    call<MenuRecipe>("pms_master.inventory.menu_recipe", { menu_item: d.name })
       .then((r) => { setOwn(r); setLines(r.recipe); setPrice(r.price ?? null) }).catch((e) => setErr(String(e)))
   }, [])
   const reopen = () => { if (picked) open(picked); loadDishes(); loadIngredients() }
@@ -109,7 +109,7 @@ export default function RecipeManager({ onClose }: { onClose: () => void }) {
     if (!picked) return
     setBusy(true); setErr(null)
     try {
-      await call("kamra.inventory.save_recipe", {
+      await call("pms_master.inventory.save_recipe", {
         menu_item: picked.name,
         rows: lines
           .filter((l) => l.ingredient && Number(l.qty) > 0)

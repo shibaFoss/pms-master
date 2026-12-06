@@ -21,7 +21,7 @@ export default function TripConfirmation() {
 
   useEffect(() => {
     if (name)
-      call<Itinerary>("kamra.crs.get_itinerary", { itinerary: name })
+      call<Itinerary>("pms_master.crs.get_itinerary", { itinerary: name })
         .then(setD).catch((e) => setError(serverError(e)))
   }, [name])
 

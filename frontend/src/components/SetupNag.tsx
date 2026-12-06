@@ -8,7 +8,7 @@ import type { Checklist } from "../screens/FinishSetup"
 
 const ADMIN_ROLES = ["Hotel Admin", "System Manager", "Administrator"]
 
-const key = (p: string) => `kamra.setupnag.${p}`
+const key = (p: string) => `pms_master.setupnag.${p}`
 
 /** A slim bar until the property's setup list is done. Admins only; the
  *  X hides it for a week on this browser. */
@@ -27,7 +27,7 @@ export default function SetupNag() {
     } catch {
       /* private window: just show it */
     }
-    call<Checklist>("kamra.onboarding.setup_checklist", { property })
+    call<Checklist>("pms_master.onboarding.setup_checklist", { property })
       .then((c) => setList(c.percent < 100 ? c : null))
       .catch(() => setList(null))
   }, [status, isAdmin, property])

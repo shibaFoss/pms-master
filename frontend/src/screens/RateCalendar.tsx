@@ -51,7 +51,7 @@ export default function RateCalendar() {
   const [pick, setPick] = useState<{ rt: string; i: number } | null>(null)
 
   const load = useCallback(() => {
-    call<Calendar>("kamra.rates.rate_calendar", { property: getCurrentProperty(), from_date: from, days })
+    call<Calendar>("pms_master.rates.rate_calendar", { property: getCurrentProperty(), from_date: from, days })
       .then((d) => {
         setData(d)
         setErr(null)

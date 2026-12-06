@@ -1,4 +1,4 @@
-/* Recipe cost and margin per portion: the same rule as kamra/inventory.py. */
+/* Recipe cost and margin per portion: the same rule as pms_master/inventory.py. */
 
 import { moneyDigits, moneyLocale } from "./money"
 

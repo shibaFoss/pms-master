@@ -1,0 +1,44 @@
+[pre_model_sync]
+# Patches added in this section will be executed before doctypes are migrated
+# Read docs to understand patches: https://frappeframework.com/docs/v14/user/en/database-migrations
+
+[post_model_sync]
+# Patches added in this section will be executed after doctypes are migrated
+pms_master.patches.v23.backfill_action_log_approval_status
+pms_master.patches.v24.split_actor_from_agent_name
+pms_master.patches.v25.backfill_property_country
+pms_master.patches.v26.set_site_favicon
+pms_master.patches.v27.backfill_sellable_units
+pms_master.patches.v28.backfill_property_kind
+pms_master.patches.v29.backfill_booking_mode
+pms_master.patches.v30.ensure_turnover_profiles
+pms_master.patches.v31.backfill_listing_slugs
+pms_master.patches.v32.seed_cashier_ledger
+pms_master.patches.v33.seed_banquet_checklists
+pms_master.patches.v34.keep_existing_privacy_settings
+pms_master.patches.v34.keep_access_logs_a_year
+pms_master.patches.v35.hosting_enquiry_system_manager_only
+pms_master.patches.v36.move_kitchen_ledger_off_stock_ledger_entry
+pms_master.patches.v37.move_corporate_clients_off_company
+pms_master.patches.v38.keep_existing_messages
+pms_master.patches.v39.backfill_company_credit_guest_ledger
+pms_master.patches.v40.backfill_charge_ledger
+pms_master.patches.v40.apply_city_ledger_payments
+pms_master.patches.v40.lock_confirmed_night_rates
+pms_master.patches.v41.move_advances_to_guest_ledger
+pms_master.patches.v42.outlet_kot_mode
+pms_master.patches.v42.credit_days_use_property_default
+pms_master.patches.v42.backfill_city_ledger_due_dates
+pms_master.patches.v43.seed_petty_cash_floats
+pms_master.patches.v43.backfill_checkin_record
+pms_master.patches.v44.grant_mcp_manage_to_connected_users
+pms_master.patches.v45.fix_folio_payment_currency
+pms_master.patches.v46.ledger_custom_perms_readonly
+pms_master.patches.v46.backfill_pos_order_business_date
+pms_master.patches.v46.backfill_property_short_code
+pms_master.patches.v47.report_duplicate_ota_refs
+pms_master.patches.v47.create_floors_from_rooms
+pms_master.patches.v47.move_policy_fee_advances_to_guest_ledger
+pms_master.patches.v48.date_the_stock_ledger
+pms_master.patches.v48.fill_paid_amounts
+pms_master.patches.v48.take_tax_out_of_meal_nights #2026-11-28

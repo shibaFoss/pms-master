@@ -114,10 +114,10 @@ export function CommandPalette() {
     }
     const onOpen = () => setOpen(true)
     window.addEventListener("keydown", onKey)
-    window.addEventListener("kamra:open-palette", onOpen)
+    window.addEventListener("pms_master:open-palette", onOpen)
     return () => {
       window.removeEventListener("keydown", onKey)
-      window.removeEventListener("kamra:open-palette", onOpen)
+      window.removeEventListener("pms_master:open-palette", onOpen)
     }
   }, [open])
 
@@ -144,7 +144,7 @@ export function CommandPalette() {
         sections: { title: string; settings: { key: string; label: string; hint?: string }[] }[]
       }[]
     }
-    call<Schema>("kamra.settings.settings_schema", { property: getCurrentProperty() })
+    call<Schema>("pms_master.settings.settings_schema", { property: getCurrentProperty() })
       .then((sc) => {
         const out: typeof settingsIdx = []
         for (const m of sc.modules ?? []) {
@@ -185,7 +185,7 @@ export function CommandPalette() {
       try {
         const [g, r, inv] = await Promise.all([
           call<{ name: string; full_name: string; phone?: string }[]>(
-            "kamra.api.guest_search",
+            "pms_master.api.guest_search",
             { q: searchQ },
           ).catch(() => []),
           call<{
@@ -195,7 +195,7 @@ export function CommandPalette() {
             check_in_date: string
             status: string
             room?: string | null
-          }[]>("kamra.api.find_reservations", {
+          }[]>("pms_master.api.find_reservations", {
             property: getCurrentProperty(),
             query: searchQ,
           }).catch(() => []),
@@ -207,7 +207,7 @@ export function CommandPalette() {
             guest_name?: string
             grand_total: number
             status: string
-          }[]>("kamra.api.find_invoices", {
+          }[]>("pms_master.api.find_invoices", {
             property: getCurrentProperty(),
             query: searchQ,
           }).catch(() => []),

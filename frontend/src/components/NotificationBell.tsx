@@ -1,5 +1,5 @@
 /** The bell in the top bar: what each department should know, kept for 30
- *  days. A person sees only the modules they work in (kamra.notifications
+ *  days. A person sees only the modules they work in (pms_master.notifications
  *  decides), and the count is what arrived since they last opened it. */
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Bell } from "lucide-react"
@@ -60,7 +60,7 @@ export default function NotificationBell({ property }: { property: string }) {
 
   const load = useCallback(() => {
     if (!property) return
-    call<BellData>("kamra.notifications.bell", { property })
+    call<BellData>("pms_master.notifications.bell", { property })
       .then((d) => {
         const known = heard.current
         if (known && d.items.some((i) => !known.has(i.name))) {
@@ -80,7 +80,7 @@ export default function NotificationBell({ property }: { property: string }) {
   useEffect(() => {
     load()
     return subscribeRealtime(load, {
-      filter: (e) => e.doctype === "Kamra Notification" && (!e.property || e.property === property),
+      filter: (e) => e.doctype === "PMS Master Notification" && (!e.property || e.property === property),
       fallbackMs: 60_000,
     })
   }, [load, property])
@@ -98,7 +98,7 @@ export default function NotificationBell({ property }: { property: string }) {
 
   const markRead = () => {
     setData((d) => d && { ...d, unread: 0, items: [] })
-    call("kamra.notifications.mark_read", { property }).catch(() => {})
+    call("pms_master.notifications.mark_read", { property }).catch(() => {})
   }
 
   // opening one takes it off this person's list
@@ -109,7 +109,7 @@ export default function NotificationBell({ property }: { property: string }) {
       unread: Math.max(d.unread - 1, 0),
       items: d.items.filter((x) => x.name !== i.name),
     })
-    call("kamra.notifications.open_one", { property, notification: i.name }).catch(() => {})
+    call("pms_master.notifications.open_one", { property, notification: i.name }).catch(() => {})
     if (i.route) navigate(i.route)
   }
 

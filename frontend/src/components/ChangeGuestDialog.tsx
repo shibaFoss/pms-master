@@ -97,7 +97,7 @@ export default function ChangeGuestDialog(props: {
     setBusy(true)
     setError(null)
     try {
-      const out = await call<{ guest_name: string; removed_occupants: number }>("kamra.api.change_booking_guest", {
+      const out = await call<{ guest_name: string; removed_occupants: number }>("pms_master.api.change_booking_guest", {
         reservation: props.reservation,
         ...(mode === "new" ? { guest_name: name.trim(), phone: phone.trim() } : { guest: picked!.name }),
         reason: reason.trim() || undefined,

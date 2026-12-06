@@ -29,8 +29,8 @@ export type Lang = string
 
 // Guest pages keep their own choice: a guest (or staff previewing /book)
 // picking Spanish there must not switch the desk, and the reverse.
-const GUEST_PAGE = /^(\/kamra)?\/(book|stay|checkin)(\/|$)/
-const key = () => (GUEST_PAGE.test(window.location.pathname) ? "kamra-guest-lang" : "kamra-lang")
+const GUEST_PAGE = /^(\/pms-master)?\/(book|stay|checkin)(\/|$)/
+const key = () => (GUEST_PAGE.test(window.location.pathname) ? "pms_master-guest-lang" : "pms_master-lang")
 const known = LANGS.map((l) => l.code)
 
 // null until the site answers: every known language stays offered, so a
@@ -53,7 +53,7 @@ export const getLang = (): Lang => {
   } catch {
     /* private mode */
   }
-  const fallbacks = key() === "kamra-guest-lang" ? [guestDefault] : []
+  const fallbacks = key() === "pms_master-guest-lang" ? [guestDefault] : []
   return effectiveLanguage(raw || null, enabledCodes, known, fallbacks)
 }
 
@@ -92,14 +92,14 @@ export function applyEnabledLanguages(codes: readonly string[]) {
   applyLang(code)
   void import("./locales").then(({ ensureDictionary }) =>
     ensureDictionary(code).then(() => {
-      window.dispatchEvent(new Event("kamra:lang"))
+      window.dispatchEvent(new Event("pms_master:lang"))
     }),
   )
 }
 
 async function fetchEnabled(): Promise<string[] | null> {
   try {
-    const res = await fetch("/api/method/kamra.languages.enabled_ui_languages", {
+    const res = await fetch("/api/method/pms_master.languages.enabled_ui_languages", {
       credentials: "omit",
     })
     if (!res.ok) return null
@@ -127,7 +127,7 @@ export function setLang(l: Lang) {
   // after a switch is already translated (see lib/locales.ts).
   void import("./locales").then(({ ensureDictionary }) =>
     ensureDictionary(code).then(() => {
-      window.dispatchEvent(new Event("kamra:lang"))
+      window.dispatchEvent(new Event("pms_master:lang"))
     }),
   )
 }
@@ -152,7 +152,7 @@ export function syncLang() {
   applyLang(code)
   void import("./locales").then(({ ensureDictionary }) =>
     ensureDictionary(code).then(() => {
-      window.dispatchEvent(new Event("kamra:lang"))
+      window.dispatchEvent(new Event("pms_master:lang"))
     }),
   )
 }

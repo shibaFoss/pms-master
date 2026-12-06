@@ -85,7 +85,7 @@ export default function AllProperties() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    call<string[]>("kamra.portfolio.owners").then(setOwners).catch((e) => setError(serverError(e)))
+    call<string[]>("pms_master.portfolio.owners").then(setOwners).catch((e) => setError(serverError(e)))
   }, [])
 
   useEffect(() => {
@@ -97,11 +97,11 @@ export default function AllProperties() {
     const fail = (e: unknown) => live && setError(serverError(e))
     const timer = setTimeout(() => {
       if (tab === "today") {
-        call<Board>("kamra.portfolio.today", { owner })
+        call<Board>("pms_master.portfolio.today", { owner })
           .then((b) => live && setBoard(b))
           .catch(fail)
       } else {
-        call<Row[]>("kamra.portfolio.reservations", { owner, query, status })
+        call<Row[]>("pms_master.portfolio.reservations", { owner, query, status })
           .then((r) => live && setList(r))
           .catch(fail)
       }

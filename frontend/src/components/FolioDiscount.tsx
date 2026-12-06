@@ -1,6 +1,6 @@
 /*  Give a discount on a folio: a percent, or an amount for the stay or per
     room night, or a promo code. It comes off the room nights already on the
-    bill and posts as an allowance (kamra.api.post_discount), so the
+    bill and posts as an allowance (pms_master.api.post_discount), so the
     property's allowance approval and voucher serials apply. */
 
 import { useEffect, useState } from "react"
@@ -34,7 +34,7 @@ export default function FolioDiscount({ folio, adjustCodes: given, act, onPosted
   const adjustCodes = given ?? fetched
   useEffect(() => {
     if (given) return
-    call<{ name: string; description: string }[]>("kamra.ledger.list_reason_codes", { category: "Adjust" })
+    call<{ name: string; description: string }[]>("pms_master.ledger.list_reason_codes", { category: "Adjust" })
       .then(setFetched).catch(() => setFetched([]))
   }, [given])
 
@@ -49,7 +49,7 @@ export default function FolioDiscount({ folio, adjustCodes: given, act, onPosted
     setHint(null)
     if (!promo && !(Number(d.value) > 0)) return
     const id = setTimeout(() => {
-      call<Preview>("kamra.api.post_discount", { ...params, preview: 1 })
+      call<Preview>("pms_master.api.post_discount", { ...params, preview: 1 })
         .then(setPreview)
         .catch((e) => setHint(serverError(e)))
     }, 350)
@@ -107,7 +107,7 @@ export default function FolioDiscount({ folio, adjustCodes: given, act, onPosted
         )}
         <Button variant="outline" disabled={!canGive}
           onClick={() => act(async () => {
-            const r = await call<{ pending?: boolean }>("kamra.api.post_discount", {
+            const r = await call<{ pending?: boolean }>("pms_master.api.post_discount", {
               ...params, reason: d.reason.trim(), reason_code: d.reason_code || undefined,
               pin: pin || undefined,
             }).catch((e) => {

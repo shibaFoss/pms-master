@@ -1,22 +1,22 @@
-# Kamra — run it in 5 minutes (local evaluation, prebuilt image).
+# PMS Master — run it in 5 minutes (local evaluation, prebuilt image).
 #
-# Needs pull access to ghcr.io/kamra-pms/kamra. The package is private for
+# Needs pull access to ghcr.io/shibafoss/pms-master. The package is private for
 # now: log in first with a GitHub token that has read:packages —
 #   echo "$GITHUB_TOKEN" | docker login ghcr.io -u <github-user> --password-stdin
 # (once the image is public, no login is needed). Without access, use
 # deploy/install.sh, which builds the image on your machine.
 #
-#   export KAMRA_ADMIN_PASSWORD='pick-a-password'      # Administrator login
-#   export KAMRA_DB_PASSWORD="$(openssl rand -hex 16)"  # MariaDB root
+#   export PMS_MASTER_ADMIN_PASSWORD='pick-a-password'      # Administrator login
+#   export PMS_MASTER_DB_PASSWORD="$(openssl rand -hex 16)"  # MariaDB root
 #   docker compose -f quickstart.yaml up -d
 #   # pull (~4 GB) + one-shot site creator (~1–3 min):
 #   docker compose -f quickstart.yaml logs -f create-site
-#   open http://localhost:8080/kamra   (user: Administrator)
+#   open http://localhost:8080/pms-master   (user: Administrator)
 #
-# Pulls ghcr.io/kamra-pms/kamra (Frappe + payments + kamra) with MariaDB and
+# Pulls ghcr.io/shibafoss/pms-master (Frappe + payments + pms_master) with MariaDB and
 # Valkey (Redis-compatible cache/queue), then a one-shot `configurator`
 # writes the bench config and `create-site` creates the site, installs the
-# apps and runs Kamra's first boot (home → /kamra, scheduler on). Same
+# apps and runs PMS Master's first boot (home → /pms-master, scheduler on). Same
 # pattern as frappe_docker's pwd.yml. Nothing secret is committed here:
 # both passwords come from your shell (or a .env file next to this one)
 # and compose refuses to start without them.
@@ -24,27 +24,27 @@
 # speaks RESP; Valkey is the default image (#392).
 #
 # Knobs (env or .env):
-#   KAMRA_TAG        stable (default) | vX.Y.Z | nightly
-#   KAMRA_HTTP_PORT  host port, default 8080
-#   KAMRA_BIND       host address, default 127.0.0.1 (this machine only)
-#   KAMRA_SITE       site name, default kamra.localhost
+#   PMS_MASTER_TAG        stable (default) | vX.Y.Z | nightly
+#   PMS_MASTER_HTTP_PORT  host port, default 8080
+#   PMS_MASTER_BIND       host address, default 127.0.0.1 (this machine only)
+#   PMS_MASTER_SITE       site name, default pms_master.localhost
 #
 # Stop: docker compose -f quickstart.yaml down      (keeps data)
 # Wipe: docker compose -f quickstart.yaml down -v   (deletes the site + DB)
 #
-# This is for trying Kamra. For a real server use deploy/install.sh (TLS
+# This is for trying PMS Master. For a real server use deploy/install.sh (TLS
 # notes, backups before every update, a pinned vX.Y.Z tag).
-name: kamra-quickstart
+name: pms_master-quickstart
 
-x-kamra-image: &kamra_image
-  image: ghcr.io/kamra-pms/kamra:${KAMRA_TAG:-stable}
+x-pms_master-image: &pms_master_image
+  image: ghcr.io/shibafoss/pms-master:${PMS_MASTER_TAG:-stable}
   # The published image is linux/amd64; Docker Desktop on Apple silicon
   # runs it under emulation.
   platform: linux/amd64
   pull_policy: missing
 
 x-bench: &bench
-  <<: *kamra_image
+  <<: *pms_master_image
   restart: unless-stopped
   volumes:
     - sites:/home/frappe/frappe-bench/sites
@@ -55,7 +55,7 @@ x-bench: &bench
 
 services:
   configurator:
-    <<: *kamra_image
+    <<: *pms_master_image
     restart: "no"
     entrypoint: ["bash", "-c"]
     command:
@@ -102,15 +102,15 @@ services:
         --db-root-username=root
         --db-root-password="$$DB_ROOT_PASSWORD"
         --admin-password="$$ADMIN_PASSWORD"
-        --install-app payments --install-app kamra
+        --install-app payments --install-app pms_master
         --set-default;
         fi;
-        bench --site "$$SITE" execute kamra.scripts.first_boot.execute;
-        echo "Kamra is ready: open /kamra and sign in as Administrator";
+        bench --site "$$SITE" execute pms_master.scripts.first_boot.execute;
+        echo "PMS Master is ready: open /pms-master and sign in as Administrator";
     environment:
-      SITE: ${KAMRA_SITE:-kamra.localhost}
-      ADMIN_PASSWORD: ${KAMRA_ADMIN_PASSWORD:?set KAMRA_ADMIN_PASSWORD (the Administrator password)}
-      DB_ROOT_PASSWORD: ${KAMRA_DB_PASSWORD:?set KAMRA_DB_PASSWORD (e.g. export KAMRA_DB_PASSWORD=$(openssl rand -hex 16))}
+      SITE: ${PMS_MASTER_SITE:-pms_master.localhost}
+      ADMIN_PASSWORD: ${PMS_MASTER_ADMIN_PASSWORD:?set PMS_MASTER_ADMIN_PASSWORD (the Administrator password)}
+      DB_ROOT_PASSWORD: ${PMS_MASTER_DB_PASSWORD:?set PMS_MASTER_DB_PASSWORD (e.g. export PMS_MASTER_DB_PASSWORD=$(openssl rand -hex 16))}
 
   backend:
     <<: *bench
@@ -132,13 +132,13 @@ services:
     command: ["bench", "schedule"]
 
   frontend:
-    <<: *kamra_image
+    <<: *pms_master_image
     restart: unless-stopped
     command: ["nginx-entrypoint.sh"]
     environment:
       BACKEND: backend:8000
       SOCKETIO: websocket:9000
-      FRAPPE_SITE_NAME_HEADER: ${KAMRA_SITE:-kamra.localhost}
+      FRAPPE_SITE_NAME_HEADER: ${PMS_MASTER_SITE:-pms_master.localhost}
       UPSTREAM_REAL_IP_ADDRESS: 127.0.0.1
       UPSTREAM_REAL_IP_HEADER: X-Forwarded-For
       UPSTREAM_REAL_IP_RECURSIVE: "off"
@@ -148,7 +148,7 @@ services:
       - sites:/home/frappe/frappe-bench/sites
       - logs:/home/frappe/frappe-bench/logs
     ports:
-      - "${KAMRA_BIND:-127.0.0.1}:${KAMRA_HTTP_PORT:-8080}:8080"
+      - "${PMS_MASTER_BIND:-127.0.0.1}:${PMS_MASTER_HTTP_PORT:-8080}:8080"
     depends_on:
       - backend
       - websocket
@@ -167,7 +167,7 @@ services:
       - --collation-server=utf8mb4_unicode_ci
       - --skip-character-set-client-handshake
     environment:
-      MARIADB_ROOT_PASSWORD: ${KAMRA_DB_PASSWORD:?set KAMRA_DB_PASSWORD (e.g. export KAMRA_DB_PASSWORD=$(openssl rand -hex 16))}
+      MARIADB_ROOT_PASSWORD: ${PMS_MASTER_DB_PASSWORD:?set PMS_MASTER_DB_PASSWORD (e.g. export PMS_MASTER_DB_PASSWORD=$(openssl rand -hex 16))}
       MARIADB_AUTO_UPGRADE: "1"
     volumes:
       - db-data:/var/lib/mysql

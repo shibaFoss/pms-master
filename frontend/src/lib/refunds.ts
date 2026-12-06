@@ -32,7 +32,7 @@ export function refundRequest(
  *  The right to approve comes first, then "Require cashier PIN": an approver
  *  types nothing, or their own PIN (setting one first if they have none);
  *  anyone else needs an approver to pick their name and type their PIN. The
- *  server decides again (kamra.pos_refunds._approve). */
+ *  server decides again (pms_master.pos_refunds._approve). */
 export function refundApproval(
   who: { can_approve: boolean; pin_required: boolean; has_pin: boolean }, supervisor: string, pin: string,
 ): {

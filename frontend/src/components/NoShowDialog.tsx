@@ -49,7 +49,7 @@ export default function NoShowDialog(props: {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    call<Preview>("kamra.night_audit.no_show_preview", { reservation: props.reservation })
+    call<Preview>("pms_master.night_audit.no_show_preview", { reservation: props.reservation })
       .then((p) => {
         setPre(p)
         setAction(p.credit_default)
@@ -71,7 +71,7 @@ export default function NoShowDialog(props: {
 
   const mark = () =>
     run(async () => {
-      const out = await call<{ credit: number }>("kamra.night_audit.eod_mark_no_show", {
+      const out = await call<{ credit: number }>("pms_master.night_audit.eod_mark_no_show", {
         reservation: props.reservation,
         reason: reason.trim() || undefined,
       })
@@ -82,7 +82,7 @@ export default function NoShowDialog(props: {
   const settle = () =>
     run(async () => {
       await withPin((pin) =>
-        call("kamra.night_audit.settle_no_show_credit", {
+        call("pms_master.night_audit.settle_no_show_credit", {
           reservation: props.reservation,
           action,
           reason: creditReason.trim(),

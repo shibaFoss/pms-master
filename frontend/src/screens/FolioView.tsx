@@ -258,7 +258,7 @@ function VerifyTaxId({ taxId, name }: { taxId: string; name: string }) {
           setBusy(true); setRes(null)
           try {
             const r = await call<{ valid: boolean; legal_name: string; status: string; charged: number }>(
-              "kamra.api.verify_tax_id",
+              "pms_master.api.verify_tax_id",
               { property: getCurrentProperty(), tax_id: taxId, business_name: name })
             setRes({
               ok: r.valid && (r.status || "").toLowerCase() === "active",
@@ -318,7 +318,7 @@ export default function FolioView() {
   } | null>(null)
   useEffect(() => {
     call<{ business_date: string; rates: { currency: string; buy_rate: number; rate_date: string }[] }>(
-      "kamra.ledger.list_exchange_rates", { property: getCurrentProperty() })
+      "pms_master.ledger.list_exchange_rates", { property: getCurrentProperty() })
       .then((r) => setFxRates(r.rates.filter((x) => x.rate_date === r.business_date)))
       .catch(() => setFxRates([]))
   }, [])
@@ -347,13 +347,13 @@ export default function FolioView() {
 
   const load = useCallback(() => {
     if (name)
-      call<InvoiceData>("kamra.api.folio_invoice", { folio: name })
+      call<InvoiceData>("pms_master.api.folio_invoice", { folio: name })
         .then((d) => {
           setData(d)
           // the balance prefill is home money; a foreign amount is typed in
           setPayment((p) => ({ ...p, amount: p.currency ? "" : String(d.folio.balance || "") }))
           return d.stay.reservation
-            ? call<SiblingFolio[]>("kamra.api.reservation_folios", {
+            ? call<SiblingFolio[]>("pms_master.api.reservation_folios", {
                 reservation: d.stay.reservation,
               })
             : []
@@ -364,14 +364,14 @@ export default function FolioView() {
 
   useEffect(load, [load])
   useEffect(() => {
-    call<{ name: string; description: string }[]>("kamra.ledger.list_reason_codes", { category: "Adjust" })
+    call<{ name: string; description: string }[]>("pms_master.ledger.list_reason_codes", { category: "Adjust" })
       .then(setAdjustCodes).catch(() => {})
   }, [])
 
   const balanceNow = data?.folio.balance
   useEffect(() => {
     if (!showIn || !name) return setShown(null)
-    call<NonNullable<typeof shown>>("kamra.ledger.folio_in_currency", { folio: name, currency: showIn })
+    call<NonNullable<typeof shown>>("pms_master.ledger.folio_in_currency", { folio: name, currency: showIn })
       .then(setShown)
       .catch((e) => { setShown(null); setError(serverError(e)) })
   }, [showIn, name, balanceNow])
@@ -381,7 +381,7 @@ export default function FolioView() {
   useEffect(() => {
     if (!canCorrect || !stayRes) return
     call<{ nights: { date: string; charged: number; new: number }[] }>(
-      "kamra.api.correct_charged_nights", { reservation: stayRes, dry_run: 1 })
+      "pms_master.api.correct_charged_nights", { reservation: stayRes, dry_run: 1 })
       .then((r) => setToCorrect(r.nights))
       .catch(() => setToCorrect([]))  // policy off or nothing charged
   }, [canCorrect, stayRes, grand])
@@ -393,7 +393,7 @@ export default function FolioView() {
   // a hotel that charges no tax (its only rate is 0%) gets no tax pickers
   const noTax = rates.length === 1 && Number(rates[0]) === 0
   // the rate the server will put on this charge when it is food & beverage
-  // (same words and rate as kamra.api._resolve_charge_gst); null = the
+  // (same words and rate as pms_master.api._resolve_charge_gst); null = the
   // picked rate applies
   const fnbWords = loc.fnb_charge_words ?? []
   const chargeText = `${charge.charge_type} ${charge.description}`.toLowerCase()
@@ -423,7 +423,7 @@ export default function FolioView() {
 
   function removeFolio(target: SiblingFolio) {
     act(async () => {
-      await call("kamra.api.delete_folio", { folio: target.name })
+      await call("pms_master.api.delete_folio", { folio: target.name })
       if (target.name === name) {
         const guest = siblings.find((s) => s.folio_type === "Guest")
         navigate(
@@ -441,7 +441,7 @@ export default function FolioView() {
   // a saved PDF is named after who the bill is made out to and its date
   const fileName = invoiceFileName(data.bill_to?.name ?? data.guest?.name ?? folio.guest_name, doc?.date)
   const printCopy = () => {
-    void call("kamra.ledger.record_folio_reprint", {
+    void call("pms_master.ledger.record_folio_reprint", {
       folio: folio.name,
       document: folio.invoice_number ? "Guest Folio" : "Proforma",
     }).finally(() => printAs(fileName))
@@ -523,7 +523,7 @@ export default function FolioView() {
               onClick={() =>
                 act(async () => {
                   const r = await call<{ url: string }>(
-                    "kamra.api.folio_payment_link",
+                    "pms_master.api.folio_payment_link",
                     { folio: folio.name },
                   )
                   navigator.clipboard.writeText(r.url)
@@ -546,7 +546,7 @@ export default function FolioView() {
               disabled={busy}
               onClick={() =>
                 act(() =>
-                  call("kamra.api.split_folio", {
+                  call("pms_master.api.split_folio", {
                     reservation: data.stay.reservation,
                     folio_type: siblings.some((s) => s.folio_type === "Company")
                       ? "Extra"
@@ -565,7 +565,7 @@ export default function FolioView() {
               title={t("A separate bill for each guest sharing the room, in their own name")}
               onClick={() =>
                 act(async () => {
-                  await call("kamra.api.open_guest_bills", { reservation: data.stay.reservation })
+                  await call("pms_master.api.open_guest_bills", { reservation: data.stay.reservation })
                   setPanel("share")
                 })
               }
@@ -588,7 +588,7 @@ export default function FolioView() {
                 title={t("One consolidated company bill across every room of the group")}
                 onClick={() =>
                   act(() =>
-                    call("kamra.api.group_master_folio", {
+                    call("pms_master.api.group_master_folio", {
                       group_booking: data.stay.group_booking,
                     }),
                   )
@@ -599,7 +599,7 @@ export default function FolioView() {
             )}
           <Button variant="outline" disabled={busy} onClick={() =>
               act(async () => {
-                await call("kamra.ledger.generate_proforma", { folio: folio.name })
+                await call("pms_master.ledger.generate_proforma", { folio: folio.name })
                 printAs(fileName)
               })
             }>
@@ -609,7 +609,7 @@ export default function FolioView() {
             <Button variant="outline" disabled={busy}
               title={t("Post future room & tax ahead of night audit")}
               onClick={() =>
-                act(() => call("kamra.ledger.force_advance_bill",
+                act(() => call("pms_master.ledger.force_advance_bill",
                   withPin({ reservation: stay.reservation, nights: "entire" })))
               }>
               {t("Advance bill")}
@@ -620,7 +620,7 @@ export default function FolioView() {
               const amt = window.prompt(t("Credit note amount"))
               const reason = window.prompt(t("Reason"))
               if (!amt || !reason) return
-              act(() => call("kamra.ledger.issue_credit_note",
+              act(() => call("pms_master.ledger.issue_credit_note",
                 withPin({ folio: folio.name, amount: Number(amt), reason })))
             }}>
               {t("Credit note")}
@@ -650,7 +650,7 @@ export default function FolioView() {
                 onClick={() =>
                   act(async () => {
                     const r = await call<{ new_folio: string }>(
-                      "kamra.api.part_settle_folio",
+                      "pms_master.api.part_settle_folio",
                       withPin({ folio: folio.name }),
                     )
                     navigate(`/billing/${encodeURIComponent(r.new_folio)}`)
@@ -673,7 +673,7 @@ export default function FolioView() {
             <Button
               disabled={busy}
               onClick={() =>
-                act(() => call("kamra.api.close_folio", withPin({ folio: folio.name })))
+                act(() => call("pms_master.api.close_folio", withPin({ folio: folio.name })))
               }
             >
               {t("Close & generate invoice")}
@@ -700,7 +700,7 @@ export default function FolioView() {
             disabled={busy || !cancelReason.trim()}
             onClick={() =>
               act(async () => {
-                await call("kamra.api.cancel_invoice", withPin({
+                await call("pms_master.api.cancel_invoice", withPin({
                   folio: folio.name,
                   reason: cancelReason.trim(),
                 }))
@@ -789,7 +789,7 @@ export default function FolioView() {
                   <Button variant="outline" disabled={busy || !rows.length || total >= 100}
                     onClick={() =>
                       act(async () => {
-                        await call("kamra.api.share_folio_charges", {
+                        await call("pms_master.api.share_folio_charges", {
                           from_folio: folio.name,
                           charge_rows: rows.map((c) => c.name),
                           to_folios: bills.map((b) => b.name),
@@ -1001,7 +1001,7 @@ export default function FolioView() {
                   const moveTo = (to: string) =>
                     act(async () => {
                       if (one && partOk) {
-                        await call("kamra.api.split_folio_charge", {
+                        await call("pms_master.api.split_folio_charge", {
                           from_folio: folio.name,
                           charge_row: one.name,
                           to_folio: to,
@@ -1009,7 +1009,7 @@ export default function FolioView() {
                           amount: isPct ? null : num,
                         })
                       } else {
-                        await call("kamra.api.transfer_folio_charges", {
+                        await call("pms_master.api.transfer_folio_charges", {
                           from_folio: folio.name,
                           charge_rows: [...selected],
                           to_folio: to,
@@ -1021,11 +1021,11 @@ export default function FolioView() {
                   const moveToNew = (type: "Extra" | "Company") =>
                     act(async () => {
                       const r = await call<{ folio: string }>(
-                        "kamra.api.split_folio",
+                        "pms_master.api.split_folio",
                         { reservation: data.stay.reservation, folio_type: type },
                       )
                       if (one && partOk) {
-                        await call("kamra.api.split_folio_charge", {
+                        await call("pms_master.api.split_folio_charge", {
                           from_folio: folio.name,
                           charge_row: one.name,
                           to_folio: r.folio,
@@ -1033,7 +1033,7 @@ export default function FolioView() {
                           amount: isPct ? null : num,
                         })
                       } else {
-                        await call("kamra.api.transfer_folio_charges", {
+                        await call("pms_master.api.transfer_folio_charges", {
                           from_folio: folio.name,
                           charge_rows: [...selected],
                           to_folio: r.folio,
@@ -1214,7 +1214,7 @@ export default function FolioView() {
                                       disabled={busy || !voidReason.trim()}
                                       onClick={() =>
                                         act(async () => {
-                                          await call("kamra.api.void_folio_charge",
+                                          await call("pms_master.api.void_folio_charge",
                                             withPin({
                                               folio: folio.name,
                                               charge_row: c.name,
@@ -1443,7 +1443,7 @@ export default function FolioView() {
                     value={refund.reason} onChange={(e) => setRefund({ ...refund, reason: e.target.value })} />
                   <Button variant="outline" className="text-rose-600" disabled={busy || !refund.amount || !refund.reason.trim()}
                     onClick={() => act(async () => {
-                      await call("kamra.api.refund_folio_payment", withPin({
+                      await call("pms_master.api.refund_folio_payment", withPin({
                         folio: folio.name, amount: Number(refund.amount),
                         mode: refund.mode, reason: refund.reason,
                       }))
@@ -1584,7 +1584,7 @@ export default function FolioView() {
                 disabled={busy || !charge.amount || (fixedRate === null && shownRate === "")}
                 onClick={() =>
                   act(() =>
-                    call("kamra.api.add_folio_charge", {
+                    call("pms_master.api.add_folio_charge", {
                       folio: folio.name,
                       ...charge,
                       amount: Number(charge.amount),
@@ -1675,7 +1675,7 @@ export default function FolioView() {
                       || allowancePin === ""}
                     onClick={() =>
                       act(async () => {
-                        const r = await call<{ pending?: boolean }>("kamra.api.post_allowance", withPin({
+                        const r = await call<{ pending?: boolean }>("pms_master.api.post_allowance", withPin({
                           folio: folio.name,
                           amount: Number(allowance.amount),
                           reason: allowance.reason.trim(),
@@ -1750,7 +1750,7 @@ export default function FolioView() {
                       disabled={busy || !correction.reason.trim() || !correction.pin.trim()}
                       onClick={() =>
                         act(async () => {
-                          await call("kamra.api.correct_charged_nights", {
+                          await call("pms_master.api.correct_charged_nights", {
                             reservation: stay.reservation,
                             reason: correction.reason.trim(),
                             pin: correction.pin.trim(),
@@ -1841,7 +1841,7 @@ export default function FolioView() {
                 disabled={busy || !payment.amount || !!cardProblem(payment.mode, payment.network, payment.last4)}
                 onClick={() =>
                   act(async () => {
-                    await call("kamra.api.add_folio_payment", withPin({
+                    await call("pms_master.api.add_folio_payment", withPin({
                       folio: folio.name,
                       mode: payment.mode,
                       kind: payment.kind,

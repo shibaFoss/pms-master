@@ -10,8 +10,8 @@ import { useAuth } from "../lib/auth"
 
 const VOID_REPORT_ROLES = ["Finance", "Hotel Admin", "System Manager", "Administrator"]
 const EDIT_ROLES = ["Finance", "Hotel Admin", "System Manager", "Administrator"]
-// kamra.reports.manager_flash: the hotel's figures, not the front desk's
-const FLASH_ROLES = ["Finance", "Revenue Manager", "Night Auditor", "Kamra Agent", "Hotel Admin",
+// pms_master.reports.manager_flash: the hotel's figures, not the front desk's
+const FLASH_ROLES = ["Finance", "Revenue Manager", "Night Auditor", "PMS Master Agent", "Hotel Admin",
   "System Manager", "Administrator"]
 
 type Tab = "saved" | "builder" | "packs" | "flash"
@@ -183,9 +183,9 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
     setError(null)
     try {
       const [ds, list, pk] = await Promise.all([
-        call<Dataset[]>("kamra.custom_reports.list_report_datasets", { property }),
-        call<SavedReport[]>("kamra.custom_reports.list_custom_reports", { property }),
-        call<Pack[]>("kamra.custom_reports.list_report_packs", { property }),
+        call<Dataset[]>("pms_master.custom_reports.list_report_datasets", { property }),
+        call<SavedReport[]>("pms_master.custom_reports.list_custom_reports", { property }),
+        call<Pack[]>("pms_master.custom_reports.list_report_packs", { property }),
       ])
       setDatasets(ds)
       setSaved(list)
@@ -208,7 +208,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
 
   useEffect(() => {
     if (tab !== "flash") return
-    call<Flash>("kamra.reports.manager_flash", {
+    call<Flash>("pms_master.reports.manager_flash", {
       property,
       date: flashDate,
       from_date: flashFrom && flashFrom < flashDate ? flashFrom : undefined,
@@ -251,7 +251,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
         schedule_time: string
         schedule_weekday: string
         recipients: string
-      }>("kamra.custom_reports.get_custom_report", { name: row.name, property })
+      }>("pms_master.custom_reports.get_custom_report", { name: row.name, property })
       setEditName(def.name)
       setTitle(def.title)
       setDatasetId(def.dataset)
@@ -303,7 +303,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
       // server would otherwise run the saved definition and ignore edits.
       const active = filters.filter((f) => f.field && f.value !== "")
       const res = await call<RunPayload & { format?: string; content?: string; filename?: string }>(
-        "kamra.custom_reports.run_custom_report",
+        "pms_master.custom_reports.run_custom_report",
         {
           property,
           dataset: datasetId,
@@ -348,7 +348,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
     setError(null)
     try {
       const res = await call<{ content: string }>(
-        name ? "kamra.custom_reports.run_custom_report" : "kamra.custom_reports.run_report_pack",
+        name ? "pms_master.custom_reports.run_custom_report" : "pms_master.custom_reports.run_report_pack",
         { property, pack, name, from_date: fromDate, to_date: toDate, format: "html", lang: serverLang(language) },
       )
       const w = window.open("", "_blank")
@@ -369,7 +369,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
     setBusy(true)
     setError(null)
     try {
-      await call("kamra.custom_reports.email_custom_report", {
+      await call("pms_master.custom_reports.email_custom_report", {
         property, recipients: to, dataset: pack.id,
         from_date: fromDate, to_date: toDate, lang: serverLang(language),
       })
@@ -387,7 +387,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
     setBusy(true)
     setError(null)
     try {
-      await call("kamra.custom_reports.save_custom_report", {
+      await call("pms_master.custom_reports.save_custom_report", {
         property, title: translate(pack.label), dataset: pack.id, is_shared: 1,
         schedule_frequency: "Weekly", schedule_weekday: "Mon", schedule_time: "07:00",
         recipients: to,
@@ -407,7 +407,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
     setBusy(true)
     setError(null)
     try {
-      const savedDef = await call<{ name: string }>("kamra.custom_reports.save_custom_report", {
+      const savedDef = await call<{ name: string }>("pms_master.custom_reports.save_custom_report", {
         property,
         name: editName || undefined,
         title: title.trim(),
@@ -436,7 +436,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
     if (!window.confirm(t("Delete this saved report?"))) return
     setBusy(true)
     try {
-      await call("kamra.custom_reports.delete_custom_report", { name, property })
+      await call("pms_master.custom_reports.delete_custom_report", { name, property })
       await reload()
     } catch (e) {
       setError((e as Error).message)
@@ -451,7 +451,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
     setBusy(true)
     setError(null)
     try {
-      await call("kamra.custom_reports.email_custom_report", {
+      await call("pms_master.custom_reports.email_custom_report", {
         property,
         recipients: to,
         name: name || editName || undefined,

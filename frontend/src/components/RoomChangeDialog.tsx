@@ -76,7 +76,7 @@ export default function RoomChangeDialog(props: {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    call<MovableRoom[]>("kamra.api.movable_rooms", { reservation: props.reservation })
+    call<MovableRoom[]>("pms_master.api.movable_rooms", { reservation: props.reservation })
       .then((list) => {
         setRooms(list)
         const want = props.initialRoom && list.find((r) => r.name === props.initialRoom)
@@ -93,7 +93,7 @@ export default function RoomChangeDialog(props: {
     setPreview(null)
     if (!pick || (rateMode === "custom" && !(Number(agreedRate) > 0))) return
     let live = true
-    call<Preview>("kamra.api.room_move_preview", {
+    call<Preview>("pms_master.api.room_move_preview", {
       reservation: props.reservation,
       new_room: pick.name,
       rate_mode: rateMode,
@@ -144,7 +144,7 @@ export default function RoomChangeDialog(props: {
     setBusy(true)
     setError(null)
     try {
-      const r = await call<{ room: string; room_type: string }>("kamra.api.move_reservation", {
+      const r = await call<{ room: string; room_type: string }>("pms_master.api.move_reservation", {
         reservation: props.reservation,
         new_room: pick.name,
         reason: note.trim() ? `${reason}: ${note.trim()}` : reason,

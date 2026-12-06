@@ -77,7 +77,7 @@ let cache: Locale = {
 const listeners = new Set<() => void>()
 
 try {
-  const saved = JSON.parse(localStorage.getItem("kamra_locale") || "")
+  const saved = JSON.parse(localStorage.getItem("pms_master_locale") || "")
   if (saved && saved.currency) cache = { ...cache, ...saved }
 } catch {
   /* first run - neutral defaults until the pack resolves */
@@ -86,14 +86,14 @@ try {
 function remember() {
   listeners.forEach((fn) => fn())
   try {
-    localStorage.setItem("kamra_locale", JSON.stringify(cache))
+    localStorage.setItem("pms_master_locale", JSON.stringify(cache))
   } catch {
     /* private mode */
   }
 }
 
 export function loadLocale(): Promise<Locale> {
-  return call<Locale>("kamra.api.property_locale", {
+  return call<Locale>("pms_master.api.property_locale", {
     property: getCurrentProperty(),
   })
     .then((l) => {

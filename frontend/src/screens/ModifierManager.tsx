@@ -58,13 +58,13 @@ export default function ModifierManager({ onClose, onChanged }: { onClose: () =>
   const [saved, setSaved] = useState(false)
 
   const load = useCallback(() => {
-    call<Overview>("kamra.menu_modifiers.modifier_overview", { property: getCurrentProperty() })
+    call<Overview>("pms_master.menu_modifiers.modifier_overview", { property: getCurrentProperty() })
       .then(setData).catch((e) => setErr(serverError(e)))
   }, [])
   useEffect(() => {
     load()
     // the ingredient list needs stock rights; without them a choice simply cannot take stock
-    call<IngredientRow[]>("kamra.inventory.ingredients", { property: getCurrentProperty() })
+    call<IngredientRow[]>("pms_master.inventory.ingredients", { property: getCurrentProperty() })
       .then(setIngs).catch(() => setIngs(null))
   }, [load])
   useEffect(() => {
@@ -101,7 +101,7 @@ export default function ModifierManager({ onClose, onChanged }: { onClose: () =>
     if (!form) return
     setBusy(true); setErr(null); setSaved(false)
     try {
-      const r = await call<{ name: string }>("kamra.menu_modifiers.save_modifier_group", {
+      const r = await call<{ name: string }>("pms_master.menu_modifiers.save_modifier_group", {
         name: form.name, outlet: form.outlet, group_name: form.group_name,
         required: form.required ? 1 : 0, multi: form.multi ? 1 : 0,
         max_choices: form.multi ? Number(form.max_choices) || 0 : 0,
@@ -131,7 +131,7 @@ export default function ModifierManager({ onClose, onChanged }: { onClose: () =>
       : translate("Delete {name}?", { name: form.group_name }))) return
     setBusy(true); setErr(null)
     try {
-      await call("kamra.menu_modifiers.delete_modifier_group", { name: form.name })
+      await call("pms_master.menu_modifiers.delete_modifier_group", { name: form.name })
       setForm(null); load(); onChanged?.()
     } catch (e) {
       setErr(serverError(e))

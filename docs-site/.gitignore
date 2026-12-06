@@ -1,6 +1,0 @@
-node_modules/
-.vitepress/dist/
-.vitepress/dist-archive/
-.vitepress/cache/
-.vitepress/version.override.json
-archives/

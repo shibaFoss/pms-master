@@ -9,7 +9,7 @@ import { Switch } from "./ModulePage"
 
 /** Settings → Usage reporting (#657): the anonymous daily heartbeat (on by
  *  default, one click off, shows exactly what it sends) and the separate,
- *  opt-in property registration. Backend: kamra.telemetry (admins only). */
+ *  opt-in property registration. Backend: pms_master.telemetry (admins only). */
 
 export interface Registration {
   property_name: string
@@ -28,7 +28,7 @@ interface Status {
   registration: Registration | null
 }
 
-const M = "kamra.telemetry."
+const M = "pms_master.telemetry."
 const EMPTY: Registration = {
   property_name: "", city: "", country: "", room_count: 0, contact_email: "", list_publicly: false,
 }
@@ -62,7 +62,7 @@ export function UsageReportingPage() {
         <CardContent className="space-y-3 text-sm">
           <div className="flex items-start justify-between gap-4">
             <p className="text-zinc-600">
-              {t("Once a day PMS Master tells kamrapms.com that this install exists, so we can count how many hotels run PMS Master. No guest data, hotel name, domain, revenue or emails are sent, and nothing is ever blocked if it fails.")}
+              {t("Once a day PMS Master tells pms-master.example.com that this install exists, so we can count how many hotels run PMS Master. No guest data, hotel name, domain, revenue or emails are sent, and nothing is ever blocked if it fails.")}
             </p>
             <Switch
               on={status.enabled}
@@ -73,7 +73,7 @@ export function UsageReportingPage() {
           </div>
           {status.disabled_by_config && (
             <p className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-zinc-600">
-              {t("Turned off by the server's configuration (KAMRA_TELEMETRY, DO_NOT_TRACK or kamra_telemetry in site config).")}
+              {t("Turned off by the server's configuration (PMS_MASTER_TELEMETRY, DO_NOT_TRACK or pms_master_telemetry in site config).")}
             </p>
           )}
           <details>
@@ -110,7 +110,7 @@ export function RegistrationForm({
     setNote(null)
     try {
       const out = await call<{ sent: boolean }>(`${M}${method}`, params)
-      if (!out.sent) setNote(t("Saved here, but kamrapms.com could not be reached. Try again later."))
+      if (!out.sent) setNote(t("Saved here, but pms-master.example.com could not be reached. Try again later."))
       done?.(out.sent)
     } catch (e) {
       setNote(serverError(e))
@@ -151,7 +151,7 @@ export function RegistrationForm({
       </div>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={reg.list_publicly} onChange={(e) => set("list_publicly", e.target.checked)} />
-        {t("List us on kamrapms.com as a PMS Master property")}
+        {t("List us on pms-master.example.com as a PMS Master property")}
       </label>
       {note && <p className="text-sm text-amber-700">{note}</p>}
       <div className="flex gap-2">
@@ -180,7 +180,7 @@ function RegistrationCard({ registration, onChanged }: { registration: Registrat
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         <p className="text-zinc-600">
-          {t("Separate from the heartbeat, and only if you want to: tell us who you are. We name your hotel on kamrapms.com only when you tick the box. You can change or remove this any time.")}
+          {t("Separate from the heartbeat, and only if you want to: tell us who you are. We name your hotel on pms-master.example.com only when you tick the box. You can change or remove this any time.")}
         </p>
         <RegistrationForm
           key={registration ? "registered" : "new"}
@@ -221,7 +221,7 @@ export function UsageSetupCard({ prefill }: { prefill: Partial<Registration> }) 
         <div>
           <p className="font-semibold text-zinc-800">{t("Anonymous usage heartbeat")}</p>
           <p className="mt-1 text-zinc-600">
-            {t("Once a day PMS Master tells kamrapms.com that this install exists, so we can count how many hotels run PMS Master. No guest data, hotel name, domain, revenue or emails are sent, and nothing is ever blocked if it fails.")}
+            {t("Once a day PMS Master tells pms-master.example.com that this install exists, so we can count how many hotels run PMS Master. No guest data, hotel name, domain, revenue or emails are sent, and nothing is ever blocked if it fails.")}
           </p>
         </div>
         <Switch on={status.enabled} onToggle={toggle} disabled={status.disabled_by_config} label="Anonymous usage heartbeat" />
@@ -236,7 +236,7 @@ export function UsageSetupCard({ prefill }: { prefill: Partial<Registration> }) 
         <details>
           <summary className="cursor-pointer font-medium text-brand-700">{t("Register your property (optional)")}</summary>
           <p className="mt-2 text-zinc-600">
-            {t("Separate from the heartbeat, and only if you want to: tell us who you are. We name your hotel on kamrapms.com only when you tick the box. You can change or remove this any time.")}
+            {t("Separate from the heartbeat, and only if you want to: tell us who you are. We name your hotel on pms-master.example.com only when you tick the box. You can change or remove this any time.")}
           </p>
           <div className="mt-2">
             <RegistrationForm initial={{ ...EMPTY, ...prefill }} onSaved={() => setDone(true)} />

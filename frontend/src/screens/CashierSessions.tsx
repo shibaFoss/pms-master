@@ -33,7 +33,7 @@ export default function CashierSessions() {
   const load = useCallback(async () => {
     try {
       const out = await call<{ sessions: Row[]; business_date: string }>(
-        "kamra.cashier.list_sessions",
+        "pms_master.cashier.list_sessions",
         {
           property: getCurrentProperty(),
           business_date: date || undefined,

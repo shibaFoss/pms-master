@@ -100,7 +100,7 @@ export interface AppNavItem {
   group?: string
   /** Other words search (Ctrl/Cmd+K) finds this page by. */
   keywords?: string[]
-  /** Drawn as a highlighted entry in the sidebar (Kamra Agent). */
+  /** Drawn as a highlighted entry in the sidebar (PMS Master Agent). */
   featured?: boolean
 }
 
@@ -134,7 +134,7 @@ export const APPS: AppDef[] = [
     roles: ["Front Desk", "Night Auditor", "Hotel Admin", "System Manager", "Administrator"],
     items: [
       { to: "/", label: "Today", icon: Home },
-      { to: "/assistant", label: "Kamra Agent", icon: Sparkles, featured: true,
+      { to: "/assistant", label: "PMS Master Agent", icon: Sparkles, featured: true,
         keywords: ["AI", "Assistant", "Copilot", "Ask"] },
       { to: "/in-house", label: "In House", icon: BedDouble,
         keywords: ["Arrivals", "Departures", "In-house guests", "Who is in", "Due out"] },
@@ -191,7 +191,7 @@ export const APPS: AppDef[] = [
       { to: "/laundry", label: "Laundry", icon: Shirt },
       { to: "/lost-found", label: "Lost & Found", icon: PackageSearch },
       { to: "/reports", label: "Reports", icon: ChartLine },
-      { href: "/kamra/hk", label: "Phone App", icon: Smartphone },
+      { href: "/pms-master/hk", label: "Phone App", icon: Smartphone },
       { to: "/settings/housekeeping", label: "Settings", icon: SettingsIcon,
         roles: ["Housekeeping Supervisor", "Hotel Admin", "System Manager", "Administrator"] },
     ],
@@ -502,7 +502,7 @@ export function itemVisible(item: AppNavItem, roles: string[], can: Can = null):
   return !item.roles || item.roles.some((r) => roles.includes(r))
 }
 
-/** A connected app from the App Registry (kamra.apps.my_apps): an add-on on
+/** A connected app from the App Registry (pms_master.apps.my_apps): an add-on on
  *  its own site, paired in Marketplace. The server already filtered it to
  *  the roles its manifest names. */
 export interface ConnectedApp {
@@ -518,7 +518,7 @@ export function useConnectedApps(): ConnectedApp[] {
   const [apps, setApps] = useState<ConnectedApp[]>([])
   useEffect(() => {
     let live = true
-    call<ConnectedApp[]>("kamra.apps.my_apps")
+    call<ConnectedApp[]>("pms_master.apps.my_apps")
       .then((rows) => live && setApps(rows ?? []))
       .catch(() => undefined)
     return () => {

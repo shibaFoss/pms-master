@@ -1,6 +1,6 @@
 /*  Room insights: which rooms work hardest, which rarely sell, what each
     earned, how long they were out of service and how long cleans take.
-    All numbers come from kamra.rooms.room_insights (server computed). */
+    All numbers come from pms_master.rooms.room_insights (server computed). */
 
 import { useEffect, useMemo, useState } from "react"
 import { BarChart3, BedDouble, Clock, Wallet, Wrench } from "lucide-react"

@@ -378,7 +378,7 @@ export default function CheckInDialog(props: {
 
   const load = useCallback(async () => {
     try {
-      const f = await call<Flow>("kamra.checkin.checkin_flow", { reservation: props.reservation })
+      const f = await call<Flow>("pms_master.checkin.checkin_flow", { reservation: props.reservation })
       adopt(f)
       setDetails({
         phone: f.guest.phone ?? "",
@@ -480,7 +480,7 @@ export default function CheckInDialog(props: {
 
   async function saveDetails() {
     if (!detailsDirty) return true
-    const f = await run<Flow>("kamra.checkin.save_guest_details", {
+    const f = await run<Flow>("pms_master.checkin.save_guest_details", {
       phone: details.phone,
       email: details.email,
       nationality: normalizeNationality(details.nationality),
@@ -517,70 +517,70 @@ export default function CheckInDialog(props: {
       case "guest_ids":
         if (!(await saveDetails())) return
         // complete when IDs are on file; otherwise soft-skip to finish later
-        if (!(await run("kamra.checkin.complete_checkin_step", { step: key }))) {
+        if (!(await run("pms_master.checkin.complete_checkin_step", { step: key }))) {
           setError(null)
-          await run("kamra.checkin.skip_checkin_step", {
+          await run("pms_master.checkin.skip_checkin_step", {
             step: key,
             reason: "Backfill after check-in",
           })
         }
         return
       case "billing_check":
-        await run("kamra.checkin.confirm_billing", { payer })
+        await run("pms_master.checkin.confirm_billing", { payer })
         return
       case "assign_room":
-        await run("kamra.checkin.assign_checkin_room", { room: room || undefined })
+        await run("pms_master.checkin.assign_checkin_room", { room: room || undefined })
         setChangeRoom(false)
         return
       case "registration_card":
         if (signature) {
-          await run("kamra.checkin.sign_registration_card", { signature })
+          await run("pms_master.checkin.sign_registration_card", { signature })
         } else if (onPaper) {
-          await run("kamra.checkin.sign_registration_card", { on_paper: 1 })
+          await run("pms_master.checkin.sign_registration_card", { on_paper: 1 })
         } else if (flow.grc.signed) {
-          await run("kamra.checkin.complete_checkin_step", { step: key, note: "Signed online" })
+          await run("pms_master.checkin.complete_checkin_step", { step: key, note: "Signed online" })
         } else {
-          await run("kamra.checkin.skip_checkin_step", {
+          await run("pms_master.checkin.skip_checkin_step", {
             step: key,
             reason: "Backfill after check-in",
           })
         }
         return
       case "keys":
-        await run("kamra.checkin.issue_keys", { key_count: keyCount, key_cards: keyCards || undefined })
+        await run("pms_master.checkin.issue_keys", { key_count: keyCount, key_cards: keyCards || undefined })
         return
       case "guest_requests":
-        await run("kamra.checkin.log_checkin_requests", {
+        await run("pms_master.checkin.log_checkin_requests", {
           requests, note,
           prices: Object.fromEntries(Object.entries(prices).filter(([k, v]) => requests.includes(k) && Number(v) > 0)),
         })
         return
       case "room_charges":
-        await run("kamra.checkin.set_room_charges", {
+        await run("pms_master.checkin.set_room_charges", {
           allowed: allowCharges === false ? 0 : 1,
           reason: chargesReason || undefined,
         })
         return
       case "security_deposit":
         if (flow.deposit.satisfied) {
-          await run("kamra.checkin.complete_checkin_step", { step: key })
+          await run("pms_master.checkin.complete_checkin_step", { step: key })
         } else {
-          await run("kamra.checkin.skip_checkin_step", {
+          await run("pms_master.checkin.skip_checkin_step", {
             step: key,
             reason: "Backfill after check-in",
           })
         }
         return
       case "stay_info":
-        await run("kamra.checkin.complete_checkin_step", { step: key, note: "Told the guest" })
+        await run("pms_master.checkin.complete_checkin_step", { step: key, note: "Told the guest" })
         return
       default:
-        await run("kamra.checkin.complete_checkin_step", { step: key })
+        await run("pms_master.checkin.complete_checkin_step", { step: key })
     }
   }
 
   async function onSkip() {
-    await run("kamra.checkin.skip_checkin_step", {
+    await run("pms_master.checkin.skip_checkin_step", {
       step: nav.current,
       reason: "Backfill after check-in",
     })
@@ -591,7 +591,7 @@ export default function CheckInDialog(props: {
     setError(null)
     try {
       const out = await call<{ room: string | null; keys?: { message: string } }>(
-        "kamra.api.check_in",
+        "pms_master.api.check_in",
         {
           reservation: props.reservation,
           ...(early ? { early_arrival: 1, confirm_price: early.needs_confirmation ? 1 : 0 } : {}),
@@ -874,7 +874,7 @@ export default function CheckInDialog(props: {
                 </label>
               </div>
               <IdDocumentField
-                method="kamra.api.upload_id_document"
+                method="pms_master.api.upload_id_document"
                 params={{ reservation: r.name }}
                 uploaded={flow.guest.id_on_file}
                 onUploaded={load}
@@ -953,7 +953,7 @@ export default function CheckInDialog(props: {
                   </div>
                   {flow.guest.name && flow.guest.keeps_id_images && (
                     <IdDocumentField
-                      method="kamra.guest_documents.save_guest_file"
+                      method="pms_master.guest_documents.save_guest_file"
                       params={{ guest: flow.guest.name, kind: "visa" }}
                       uploaded={flow.guest.visa_on_file}
                       onUploaded={load}

@@ -42,7 +42,7 @@ const MONEY_ROLES = ["Finance", "Hotel Admin", "System Manager", "Administrator"
 const BUILDER_ROLES = [...MONEY_ROLES, "Front Desk", "Revenue Manager", "Night Auditor",
   "Housekeeping", "Housekeeping Supervisor", "F&B Manager"]
 
-// who sees the hotel's figures (kamra.dashboards.owner_snapshot)
+// who sees the hotel's figures (pms_master.dashboards.owner_snapshot)
 const FIGURE_ROLES = [...MONEY_ROLES, "Revenue Manager", "Night Auditor"]
 
 const SECTIONS: { title: string; items: ReportLink[] }[] = [
@@ -81,7 +81,7 @@ const SECTIONS: { title: string; items: ReportLink[] }[] = [
       { to: "/voids-allowances", label: "Voids and allowances", blurb: "Every void and allowance, with who and why.", icon: FileX2, app: "finance",
         perm: ["Folio", "audit_voids"], roles: MONEY_ROLES },
       { to: "/accounting-export", label: "Accounting export", blurb: "Books for your accounting software.", icon: FileSpreadsheet, app: "finance",
-        perm: ["Folio Ledger Entry", "export_books"], roles: [...MONEY_ROLES, "Kamra Agent"] },
+        perm: ["Folio Ledger Entry", "export_books"], roles: [...MONEY_ROLES, "PMS Master Agent"] },
     ],
   },
   {

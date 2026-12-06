@@ -4,7 +4,7 @@
     phones, totals over everything the filters match (not only the page on
     screen), paging, and a CSV export of exactly what is filtered. Rows
     carry plain, labelled buttons rather than a hidden menu. From
-    kamra.pos (orders_list, orders_export); a bill opens in the same
+    pms_master.pos (orders_list, orders_export); a bill opens in the same
     OrderView the side panel uses, so reprint and "wrong payment mode"
     work from here too. */
 
@@ -124,7 +124,7 @@ export default function OrderHistory({ outlet, onClose, onOpenBill }: {
 
   const load = useCallback((offset: number) => {
     setLoading(true)
-    call<Out>("kamra.pos.orders_list", { ...args, limit: PAGE, offset })
+    call<Out>("pms_master.pos.orders_list", { ...args, limit: PAGE, offset })
       .then((d) => {
         setData(d)
         setRows((prev) => (offset === 0 ? d.rows : [...prev, ...d.rows]))
@@ -143,7 +143,7 @@ export default function OrderHistory({ outlet, onClose, onOpenBill }: {
   async function exportCsv() {
     setExporting(true)
     try {
-      const out = await call<{ filename: string; csv: string }>("kamra.pos.orders_export", {
+      const out = await call<{ filename: string; csv: string }>("pms_master.pos.orders_export", {
         outlet, date: from, to_date: to, q: qLive || null, state: only,
         mode: mode || null, order_type: orderType || null,
       })

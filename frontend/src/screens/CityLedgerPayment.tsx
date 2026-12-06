@@ -7,7 +7,7 @@ import { fmtMoney, locale } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
 
 // Record a company's payment against its city ledger (AR) balance. The
-// server (kamra.ledger.city_ledger_settle) decides what it clears; this
+// server (pms_master.ledger.city_ledger_settle) decides what it clears; this
 // screen previews the allocation and asks for a confirm first.
 
 type OpenItem = {
@@ -91,7 +91,7 @@ export default function CityLedgerPayment(props: {
   const [certPeriod, setCertPeriod] = useState("")
 
   useEffect(() => {
-    call<Account>("kamra.ledger.city_ledger_account", { account: props.account })
+    call<Account>("pms_master.ledger.city_ledger_account", { account: props.account })
       .then(setAcc)
       .catch((e) => setErr(serverError(e)))
   }, [props.account])
@@ -165,7 +165,7 @@ export default function CityLedgerPayment(props: {
     setBusy(true)
     setErr(null)
     try {
-      const out = await call<Result>("kamra.ledger.city_ledger_settle", {
+      const out = await call<Result>("pms_master.ledger.city_ledger_settle", {
         account: props.account,
         amount: amt,
         mode,

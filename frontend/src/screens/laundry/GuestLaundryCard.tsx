@@ -9,7 +9,7 @@ import { t as translate, useUILanguage } from "../../lib/i18n"
 /** In-stay guest self-service: request a laundry pickup from the check-in page.
  * Read-only price list + a request button. The guest never sees a folio or a
  * total - staff count and price the bag at the door. Written on the guest's
- * behalf by the governed agent (kamra.public_api.request_guest_laundry). */
+ * behalf by the governed agent (pms_master.public_api.request_guest_laundry). */
 
 interface LaundryInfo {
   room_no: string
@@ -29,7 +29,7 @@ export function GuestLaundryCard({ token }: Readonly<{ token: string }>) {
 
   useEffect(() => {
     if (!token) return
-    call<LaundryInfo>("kamra.public_api.laundry_info", { token })
+    call<LaundryInfo>("pms_master.public_api.laundry_info", { token })
       .then(setInfo)
       .catch(() => setInfo(null)) // not checked in / no rate card → hide
   }, [token])
@@ -41,7 +41,7 @@ export function GuestLaundryCard({ token }: Readonly<{ token: string }>) {
   async function submit() {
     setBusy(true)
     try {
-      await call("kamra.public_api.request_guest_laundry", {
+      await call("pms_master.public_api.request_guest_laundry", {
         token,
         notes: notes || "",
         express: express ? 1 : 0,

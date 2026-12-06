@@ -1,5 +1,5 @@
 /*  Undo a checkout made by mistake, the same business day
-    (kamra.api.reinstate_checkout). The invoice is cancelled into the
+    (pms_master.api.reinstate_checkout). The invoice is cancelled into the
     register, a company bill comes back off the company's account, and the
     guest is in house again in the same room. */
 
@@ -29,7 +29,7 @@ export default function ReinstatePanel({ reservation, onDone }: {
     setErr(null)
     try {
       await ensureUnlocked()
-      const out = await call<{ warnings?: string[] }>("kamra.api.reinstate_checkout", { reservation, reason })
+      const out = await call<{ warnings?: string[] }>("pms_master.api.reinstate_checkout", { reservation, reason })
       setOpen(false)
       onDone(out.warnings ?? [])
     } catch (e) {

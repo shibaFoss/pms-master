@@ -1,4 +1,4 @@
-/** Kamra Agent's guided desk tasks. A tap on "Check in" asks who, lists
+/** PMS Master Agent's guided desk tasks. A tap on "Check in" asks who, lists
  *  today's arrivals to tap, and so on step by step, so nobody has to know
  *  what to type. Lists come straight from the desk's own endpoints; the
  *  AI is only handed a finished, plain request at the end (or the normal
@@ -43,7 +43,7 @@ export type FlowId =
   | "audit"
   | "order"
 
-/** A food order the guide sends to the kitchen itself (kamra.pos.send_order),
+/** A food order the guide sends to the kitchen itself (pms_master.pos.send_order),
  *  the same call the POS till makes - no AI involved. */
 export interface OrderRequest {
   outlet: string

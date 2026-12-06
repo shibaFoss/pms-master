@@ -105,7 +105,7 @@ interface BlockDraft {
   block_rate: string
 }
 
-/** one room's outcome from a group action (kamra.api.group_* / group_checkout) */
+/** one room's outcome from a group action (pms_master.api.group_* / group_checkout) */
 interface RoomResult {
   reservation: string
   error?: string
@@ -187,7 +187,7 @@ export default function GroupControl({
   const namesDirty = useRef(false)
 
   const load = useCallback(() => {
-    call<Detail>("kamra.api.group_detail", { group_booking: name })
+    call<Detail>("pms_master.api.group_detail", { group_booking: name })
       .then((r) => {
         setD(r)
         // a live reload keeps names the desk is still typing
@@ -235,7 +235,7 @@ export default function GroupControl({
 
   const saveBlocks = (status?: string) =>
     act(async () => {
-      await call("kamra.api.save_group_blocks", {
+      await call("pms_master.api.save_group_blocks", {
         group_booking: name,
         blocks: blocks
           .filter((b) => b.room_type && Number(b.rooms_blocked) > 0)
@@ -255,8 +255,8 @@ export default function GroupControl({
   /** an advance for the whole group, paid into the group bill */
   const takeDeposit = (amount: number, mode: string, card?: { network?: string; last4?: string }) =>
     act(async () => {
-      const { folio } = await call<{ folio: string }>("kamra.api.group_master_folio", { group_booking: name })
-      await call("kamra.api.add_folio_payment", {
+      const { folio } = await call<{ folio: string }>("pms_master.api.group_master_folio", { group_booking: name })
+      await call("pms_master.api.add_folio_payment", {
         folio, mode, amount, kind: "Advance", idempotency_key: depositKey,
         ...cardArgs(mode, card?.network, card?.last4),
       })
@@ -322,7 +322,7 @@ export default function GroupControl({
     if (!confirm(translate("Check in {v0} room(s)? Rooms with no room number get a free one. Add each guest's ID afterwards from their check-in.", { v0: String(ciCount) }))) return
     act(async () => {
       const out = await call<{ results: RoomResult[]; checked_in: { reservation: string; pending: string[] }[] }>(
-        "kamra.api.group_check_in", { group_booking: name, reservations })
+        "pms_master.api.group_check_in", { group_booking: name, reservations })
       setSelected(new Set())
       setUnfinished(new Set(out.checked_in.filter((x) => x.pending.length).map((x) => x.reservation)))
       setNotice(summarize(out.results, translate("checked in")))
@@ -330,7 +330,7 @@ export default function GroupControl({
   }
   const giveRooms = () =>
     groupAction(
-      "kamra.api.group_assign_rooms", { group_booking: name },
+      "pms_master.api.group_assign_rooms", { group_booking: name },
       translate("Give {v0} room(s) a free room number?", { v0: String(noRoomCount) }),
       translate("got a room number"),
     )
@@ -348,7 +348,7 @@ export default function GroupControl({
 
   function saveNames() {
     act(async () => {
-      const out = await call<{ results: RoomResult[] }>("kamra.api.set_rooming_names", {
+      const out = await call<{ results: RoomResult[] }>("pms_master.api.set_rooming_names", {
         group_booking: name,
         names: changedNames.map((r) => ({
           reservation: r.name,
@@ -566,7 +566,7 @@ export default function GroupControl({
                 disabled={busy || coCount === 0}
                 onClick={() =>
                   groupAction(
-                    "kamra.ledger.group_checkout", { group: name },
+                    "pms_master.ledger.group_checkout", { group: name },
                     translate("Check out {v0} room(s)? Each guest must have paid their own bill first.", { v0: String(coCount) }),
                     translate("checked out"),
                   )
@@ -590,7 +590,7 @@ export default function GroupControl({
                 disabled={busy || ciCount === 0}
                 onClick={() =>
                   groupAction(
-                    "kamra.api.group_cancel", { group_booking: name },
+                    "pms_master.api.group_cancel", { group_booking: name },
                     translate("Cancel {v0} room(s)? The cancellation policy applies to each room.", { v0: String(ciCount) }),
                     translate("cancelled"),
                   )
@@ -615,7 +615,7 @@ export default function GroupControl({
                 onClick={() => {
                   setDatesOpen(false)
                   groupAction(
-                    "kamra.api.group_amend_dates", { group_booking: name, ...newDates, confirm_price: 1 },
+                    "pms_master.api.group_amend_dates", { group_booking: name, ...newDates, confirm_price: 1 },
                     translate("Move {v0} room(s) to {v1} → {v2}? Each room's price is worked out again for the new dates.", {
                       v0: String(amendCount), v1: newDates.check_in_date, v2: newDates.check_out_date,
                     }),
@@ -778,7 +778,7 @@ export default function GroupControl({
                   disabled={busy || !pick.guest_name.trim() || !pick.room_type}
                   onClick={() =>
                     act(async () => {
-                      await call("kamra.api.pickup_group_room", {
+                      await call("pms_master.api.pickup_group_room", {
                         group_booking: name, room_type: pick.room_type,
                         guest_name: pick.guest_name.trim(), phone: pick.phone || null,
                       })
@@ -908,7 +908,7 @@ export default function GroupControl({
                       className={inputSm}
                       value={main?.name ?? ""}
                       disabled={busy}
-                      onChange={(e) => e.target.value && act(() => call("kamra.api.set_group_master", { group_booking: name, reservation: e.target.value }))}
+                      onChange={(e) => e.target.value && act(() => call("pms_master.api.set_group_master", { group_booking: name, reservation: e.target.value }))}
                     >
                       <option value="">{translate("Choose…")}</option>
                       {list.filter((r) => active(r) || r.is_master).map((r) => <option key={r.name} value={r.name}>{r.guest_name}</option>)}
@@ -957,7 +957,7 @@ export default function GroupControl({
                               aria-label={translate("{v0} pays their own room", { v0: r.guest_name })}
                               checked={!!r.pays_own_charges}
                               disabled={busy}
-                              onChange={(e) => act(() => call("kamra.api.set_pays_own_charges", { reservation: r.name, value: e.target.checked ? 1 : 0 }))}
+                              onChange={(e) => act(() => call("pms_master.api.set_pays_own_charges", { reservation: r.name, value: e.target.checked ? 1 : 0 }))}
                             />
                           )}
                         </td>
@@ -1079,7 +1079,7 @@ export default function GroupControl({
                       onClick={() =>
                         act(async () => {
                           const out = await call<{ closed: boolean; invoice_number?: string; warning?: string }>(
-                            "kamra.api.settle_group_bill",
+                            "pms_master.api.settle_group_bill",
                             {
                               group_booking: name,
                               mode: settle.cityLedger ? null : settle.mode,

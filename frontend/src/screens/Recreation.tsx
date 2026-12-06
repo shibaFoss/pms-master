@@ -77,7 +77,7 @@ export default function Recreation() {
   const payModes = ["Cash", "Card", ...locale().instant_payment_modes]
 
   const load = useCallback(() => {
-    call<Desk>("kamra.recreation.desk", { property })
+    call<Desk>("pms_master.recreation.desk", { property })
       .then((d) => {
         setDesk(d)
         setFacility((cur) => cur || d.facilities[0]?.name || "")
@@ -172,7 +172,7 @@ export default function Recreation() {
         )}
         <button type="button" disabled={busy || !facility || !who}
           className="rounded-lg bg-zinc-900 px-3 py-2 text-sm text-white disabled:opacity-50"
-          onClick={() => act(() => call("kamra.recreation.check_in", {
+          onClick={() => act(() => call("pms_master.recreation.check_in", {
             facility,
             reservation: guest ? who.slice(4) : undefined,
             customer: guest ? undefined : who.slice(4),
@@ -188,7 +188,7 @@ export default function Recreation() {
             if (e.key !== "Enter" || !scan.trim() || !facility) return
             const code = scan.trim()
             setScan("")
-            void act(() => call("kamra.recreation.check_in_by_pass", { facility, code }))
+            void act(() => call("pms_master.recreation.check_in_by_pass", { facility, code }))
           }} />
       </div>
       <ul className="space-y-2">
@@ -199,7 +199,7 @@ export default function Recreation() {
               <div className="text-zinc-500">{v.facility_name} · {v.payment_mode}{v.amount ? ` · ${v.amount}` : ""}</div>
             </div>
             <button type="button" disabled={busy} className="text-sm underline"
-              onClick={() => act(() => call("kamra.recreation.check_out", { visit: v.name }))}>
+              onClick={() => act(() => call("pms_master.recreation.check_out", { visit: v.name }))}>
               {t("Check out")}
             </button>
           </li>
@@ -212,7 +212,7 @@ export default function Recreation() {
         <button type="button" disabled={busy || !customerName}
           className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
           onClick={() => act(async () => {
-            await call("kamra.recreation.register_customer", { property, full_name: customerName })
+            await call("pms_master.recreation.register_customer", { property, full_name: customerName })
             setCustomerName("")
           })}>
           {t("Add customer")}
@@ -235,7 +235,7 @@ export default function Recreation() {
         </select>
         <button type="button" disabled={busy || !customer || !plan}
           className="rounded-lg bg-zinc-900 px-3 py-2 text-sm text-white disabled:opacity-50"
-          onClick={() => act(() => call("kamra.recreation.sell_membership", { customer, plan, paid: 1, mode }))}>
+          onClick={() => act(() => call("pms_master.recreation.sell_membership", { customer, plan, paid: 1, mode }))}>
           {t("Sell membership")}
         </button>
       </div>
@@ -256,7 +256,7 @@ export default function Recreation() {
           <button type="button" disabled={busy || !facName}
             className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
             onClick={() => act(async () => {
-              await call("kamra.recreation.save_facility", {
+              await call("pms_master.recreation.save_facility", {
                 property, facility_name: facName, category: facCategory,
                 capacity: facCategory === "Spa" ? 1 : 20,
                 access: "Both", price: Number(facPrice) || 0, slot_minutes: Number(facSlot) || 0,
@@ -289,7 +289,7 @@ export default function Recreation() {
           <button type="button" disabled={busy || !planName}
             className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
             onClick={() => act(async () => {
-              await call("kamra.recreation.save_plan", {
+              await call("pms_master.recreation.save_plan", {
                 property, plan_name: planName, period: planPeriod, price: Number(planPrice) || 0,
                 facilities: JSON.stringify(planFacilities),
               })
@@ -343,10 +343,10 @@ function Bookings({ property, facilities, stays, customers, admin, onError, onRe
   const fac = facilities.find((f) => f.name === facility)
 
   const load = useCallback(() => {
-    call<Booking[]>("kamra.recreation.bookings", { property, day }).then(setRows).catch((e) => onError(serverError(e)))
-    call<Spa>("kamra.recreation.spa_setup", { property }).then(setSpa).catch(() => {})
+    call<Booking[]>("pms_master.recreation.bookings", { property, day }).then(setRows).catch((e) => onError(serverError(e)))
+    call<Spa>("pms_master.recreation.spa_setup", { property }).then(setSpa).catch(() => {})
     if (facility && fac?.slot_minutes)
-      call<Slot[]>("kamra.recreation.facility_slots", { facility, day }).then(setSlots).catch(() => setSlots([]))
+      call<Slot[]>("pms_master.recreation.facility_slots", { facility, day }).then(setSlots).catch(() => setSlots([]))
     else setSlots([])
   }, [property, day, facility, fac?.slot_minutes, onError])
   useEffect(load, [load])
@@ -362,7 +362,7 @@ function Bookings({ property, facilities, stays, customers, admin, onError, onRe
     }
   }
 
-  const book = (startsAt: string) => run(() => call("kamra.recreation.book", {
+  const book = (startsAt: string) => run(() => call("pms_master.recreation.book", {
     facility, starts_at: startsAt,
     reservation: who.startsWith("res:") ? who.slice(4) : undefined,
     customer: who.startsWith("cus:") ? who.slice(4) : undefined,
@@ -432,9 +432,9 @@ function Bookings({ property, facilities, stays, customers, admin, onError, onRe
             </div>
             {b.status === "Booked" && (
               <span className="flex gap-3">
-                <button type="button" className="underline" onClick={() => void run(() => call("kamra.recreation.arrive", { booking: b.name }))}>{t("Arrived")}</button>
-                <button type="button" className="underline" onClick={() => void run(() => call("kamra.recreation.cancel_booking", { booking: b.name, no_show: 1 }))}>{t("No show")}</button>
-                <button type="button" className="underline" onClick={() => void run(() => call("kamra.recreation.cancel_booking", { booking: b.name }))}>{t("Cancel")}</button>
+                <button type="button" className="underline" onClick={() => void run(() => call("pms_master.recreation.arrive", { booking: b.name }))}>{t("Arrived")}</button>
+                <button type="button" className="underline" onClick={() => void run(() => call("pms_master.recreation.cancel_booking", { booking: b.name, no_show: 1 }))}>{t("No show")}</button>
+                <button type="button" className="underline" onClick={() => void run(() => call("pms_master.recreation.cancel_booking", { booking: b.name }))}>{t("Cancel")}</button>
               </span>
             )}
           </li>
@@ -451,7 +451,7 @@ function Bookings({ property, facilities, stays, customers, admin, onError, onRe
           </div>
           <button type="button" disabled={!newTreatment} className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
             onClick={() => void run(async () => {
-              await call("kamra.recreation.save_treatment", {
+              await call("pms_master.recreation.save_treatment", {
                 property, treatment_name: newTreatment, duration: Number(newMinutes) || 60,
                 price: Number(newPrice) || 0, facility: facility || undefined,
               })
@@ -462,7 +462,7 @@ function Bookings({ property, facilities, stays, customers, admin, onError, onRe
           <input className={inputCls} placeholder={t("Therapist name")} value={newTherapist} onChange={(e) => setNewTherapist(e.target.value)} />
           <button type="button" disabled={!newTherapist} className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
             onClick={() => void run(async () => {
-              await call("kamra.recreation.save_therapist", { property, therapist_name: newTherapist })
+              await call("pms_master.recreation.save_therapist", { property, therapist_name: newTherapist })
               setNewTherapist("")
             })}>
             {t("Add therapist")}
@@ -493,7 +493,7 @@ function Members({ customers, onError, onReceipt }: {
   const load = useCallback(() => {
     setPass(null)
     if (!customer) { setLedger(null); return }
-    call<Ledger>("kamra.recreation.membership_ledger", { customer }).then(setLedger).catch((e) => onError(serverError(e)))
+    call<Ledger>("pms_master.recreation.membership_ledger", { customer }).then(setLedger).catch((e) => onError(serverError(e)))
   }, [customer, onError])
   useEffect(load, [load])
 
@@ -508,13 +508,13 @@ function Members({ customers, onError, onReceipt }: {
         <>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="rounded-lg border border-zinc-300 px-3 py-2"
-              onClick={() => call<{ code: string; qr: string }>("kamra.recreation.entry_pass", { customer })
+              onClick={() => call<{ code: string; qr: string }>("pms_master.recreation.entry_pass", { customer })
                 .then(setPass).catch((e) => onError(serverError(e)))}>
               {t("Show pass")}
             </button>
             {latest && (
               <button type="button" className="rounded-lg border border-zinc-300 px-3 py-2"
-                onClick={() => call<{ receipt?: string }>("kamra.recreation.renew_membership", { membership: latest.ref })
+                onClick={() => call<{ receipt?: string }>("pms_master.recreation.renew_membership", { membership: latest.ref })
                   .then((out) => { if (out.receipt) onReceipt(out.receipt); load() })
                   .catch((e) => onError(serverError(e)))}>
                 {t("Renew {v0}", { v0: latest.detail })}
@@ -576,7 +576,7 @@ function Report({ property, onError }: { property: string; onError: (e: string) 
   const [to, setTo] = useState(today)
   const [data, setData] = useState<ReportData | null>(null)
   useEffect(() => {
-    call<ReportData>("kamra.recreation.report", { property, from_date: from, to_date: to })
+    call<ReportData>("pms_master.recreation.report", { property, from_date: from, to_date: to })
       .then(setData).catch((e) => onError(serverError(e)))
   }, [property, from, to, onError])
   return (
@@ -648,7 +648,7 @@ interface ReceiptData {
 function Receipt({ name, onClose }: { name: string; onClose: () => void }) {
   const { t } = useT()
   const [r, setR] = useState<ReceiptData | null>(null)
-  useEffect(() => { call<ReceiptData>("kamra.recreation.receipt", { name }).then(setR).catch(() => setR(null)) }, [name])
+  useEffect(() => { call<ReceiptData>("pms_master.recreation.receipt", { name }).then(setR).catch(() => setR(null)) }, [name])
   if (!r) return null
   return (
     <div className="rounded-2xl border border-zinc-300 bg-white p-4 text-sm print:border-0">

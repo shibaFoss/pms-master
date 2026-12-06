@@ -15,8 +15,8 @@ import { useT, t as translate } from "../lib/i18n"
 import { useAuth } from "../lib/auth"
 
 
-// kamra.booking_requests.booking_requests: Front Desk, plus the admins
-const INBOX_ROLES = ["Front Desk", "Hotel Admin", "System Manager", "Administrator", "Kamra Agent"]
+// pms_master.booking_requests.booking_requests: Front Desk, plus the admins
+const INBOX_ROLES = ["Front Desk", "Hotel Admin", "System Manager", "Administrator", "PMS Master Agent"]
 
 type BookingRequest = {
   name: string
@@ -66,7 +66,7 @@ export default function BookingRequests({
   const load = useCallback(async () => {
     try {
       setData(
-        await call<InboxData>("kamra.booking_requests.booking_requests", {
+        await call<InboxData>("pms_master.booking_requests.booking_requests", {
           property: getCurrentProperty(),
         }),
       )

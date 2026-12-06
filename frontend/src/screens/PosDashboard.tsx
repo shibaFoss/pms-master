@@ -121,14 +121,14 @@ export default function PosDashboard() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    call<Outlet[]>("kamra.pos.outlets", { property: getCurrentProperty() })
+    call<Outlet[]>("pms_master.pos.outlets", { property: getCurrentProperty() })
       .then((o) => { setOutlets(o); if (o[0]) setOutlet(o[0].name) })
       .catch((e) => setError(serverError(e)))
   }, [])
 
   const load = useCallback(() => {
     if (!outlet) return
-    call<Dash>("kamra.pos.outlet_dashboard", { outlet, date, to_date: toDate || undefined })
+    call<Dash>("pms_master.pos.outlet_dashboard", { outlet, date, to_date: toDate || undefined })
       .then((d) => { setData(d); setError(null) })
       .catch((e) => setError(serverError(e)))
   }, [outlet, date, toDate])

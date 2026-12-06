@@ -12,8 +12,8 @@ import { useT, t as translate, useUILanguage } from "../lib/i18n"
 
 
 /** Go-live import: move a hotel off its old system on one night, from
- *  PMS Master's own CSV templates. Bookings (kamra.migrate), companies and
- *  opening balances (kamra.golive) each preview before anything is written,
+ *  PMS Master's own CSV templates. Bookings (pms_master.migrate), companies and
+ *  opening balances (pms_master.golive) each preview before anything is written,
  *  then Reconcile ties every file to what is now in PMS Master. All amounts are
  *  posted by the server's ledger writers; this screen only sends the files. */
 
@@ -74,11 +74,11 @@ interface ReconCategory {
   label: string
   file_count: number
   file_total: number | null
-  kamra_count: number
-  kamra_total: number | null
+  pms_master_count: number
+  pms_master_total: number | null
   matched: boolean
   problems: string[]
-  by_company?: { company: string; file: number; kamra: number; balance: number; matched: boolean }[]
+  by_company?: { company: string; file: number; pms_master: number; balance: number; matched: boolean }[]
 }
 
 interface Reconciliation {
@@ -98,9 +98,9 @@ const TABS: { id: Tab; label: string; hint: string }[] = [
 ]
 
 const ENDPOINTS: Record<FileKind, { preview: string; run: string }> = {
-  bookings: { preview: "kamra.migrate.preview_import", run: "kamra.migrate.run_import" },
-  companies: { preview: "kamra.golive.preview_companies", run: "kamra.golive.run_companies" },
-  opening: { preview: "kamra.golive.preview_opening", run: "kamra.golive.run_opening" },
+  bookings: { preview: "pms_master.migrate.preview_import", run: "pms_master.migrate.run_import" },
+  companies: { preview: "pms_master.golive.preview_companies", run: "pms_master.golive.run_companies" },
+  opening: { preview: "pms_master.golive.preview_opening", run: "pms_master.golive.run_opening" },
 }
 
 const PLACEHOLDER: Record<FileKind, string> = {
@@ -157,7 +157,7 @@ export default function GoLiveImport({
   async function downloadTemplate(kind: FileKind) {
     setError(null)
     try {
-      const tpl = await call<{ filename: string; csv: string }>("kamra.golive.csv_template", { kind })
+      const tpl = await call<{ filename: string; csv: string }>("pms_master.golive.csv_template", { kind })
       const a = document.createElement("a")
       a.href = URL.createObjectURL(new Blob([tpl.csv], { type: "text/csv" }))
       a.download = tpl.filename
@@ -230,7 +230,7 @@ export default function GoLiveImport({
     setError(null)
     try {
       setRecon(
-        await call<Reconciliation>("kamra.golive.reconcile", {
+        await call<Reconciliation>("pms_master.golive.reconcile", {
           property,
           bookings_csv: files.bookings,
           companies_csv: files.companies,
@@ -537,8 +537,8 @@ function ReconView({ recon }: { recon: Reconciliation }) {
                 <td className="py-1.5">{t(c.label)}</td>
                 <td className="py-1.5 text-right">{c.file_count}</td>
                 <td className="py-1.5 text-right">{c.category === "companies" ? "-" : money(c.file_total)}</td>
-                <td className="py-1.5 text-right">{c.kamra_count}</td>
-                <td className="py-1.5 text-right">{money(c.kamra_total)}</td>
+                <td className="py-1.5 text-right">{c.pms_master_count}</td>
+                <td className="py-1.5 text-right">{money(c.pms_master_total)}</td>
                 <td className="py-1.5 text-right">
                   <Badge tone={c.matched ? "green" : "rose"}>{c.matched ? t("Matches") : t("Differs")}</Badge>
                 </td>
@@ -567,7 +567,7 @@ function ReconView({ recon }: { recon: Reconciliation }) {
                   <tr key={b.company} className="border-t border-zinc-200">
                     <td className={cn("py-1", !b.matched && "text-rose-600")}>{b.company}</td>
                     <td className="py-1 text-right">{fmtMoney(b.file)}</td>
-                    <td className="py-1 text-right">{fmtMoney(b.kamra)}</td>
+                    <td className="py-1 text-right">{fmtMoney(b.pms_master)}</td>
                     <td className="py-1 text-right">{fmtMoney(b.balance)}</td>
                   </tr>
                 ))}

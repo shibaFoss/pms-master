@@ -62,4 +62,4 @@ jobs:
         with:
           python-version: "3.13"
       - name: Offline FC install checks
-        run: python kamra/scripts/marketplace_install_check.py
+        run: python pms_master/scripts/marketplace_install_check.py

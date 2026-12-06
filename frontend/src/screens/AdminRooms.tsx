@@ -45,7 +45,7 @@ export function AddRooms({ onClose, onDone }: { onClose: () => void; onDone: () 
     setBusy(true)
     setErr(null)
     try {
-      const r = await call<Plan>("kamra.floors.add_rooms", { property, ...f, preview })
+      const r = await call<Plan>("pms_master.floors.add_rooms", { property, ...f, preview })
       if (preview) setPlan(r)
       else onDone()
     } catch (e) {

@@ -314,13 +314,13 @@ function StaffSheet({
             <span className="mb-1 block text-sm font-medium text-zinc-700">{t("Job title")}</span>
             <input
               className={inputCls}
-              list="kamra-job-titles"
+              list="pms_master-job-titles"
               value={f.job_title}
               disabled={row?.is_self}
               placeholder={t("e.g. Duty Manager")}
               onChange={(e) => setF({ ...f, job_title: e.target.value })}
             />
-            <datalist id="kamra-job-titles">
+            <datalist id="pms_master-job-titles">
               {JOB_TITLES.map((j) => <option key={j} value={j}>{t(j)}</option>)}
             </datalist>
             <span className="mt-1 block text-xs text-zinc-500">{t("Printed on allowance vouchers they approve.")}</span>
@@ -503,7 +503,7 @@ export function ModulesPage({
                 setErr(null)
                 try {
                   await setModuleEnabled(m.id, !m.enabled)
-                  window.dispatchEvent(new Event("kamra:modules-changed"))
+                  window.dispatchEvent(new Event("pms_master:modules-changed"))
                   onChanged()
                 } catch (e) {
                   setErr(serverError(e))

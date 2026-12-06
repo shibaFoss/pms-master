@@ -204,9 +204,9 @@ export default function Assistant() {
     snapshot: () => (cache.current.snap ??= getSnapshot()),
     options: () => (cache.current.opts ??= getBookingOptions()),
     outlets: () =>
-      (cache.current.outlets ??= call<GuideOutlet[]>("kamra.pos.outlets", { property: getCurrentProperty() })),
+      (cache.current.outlets ??= call<GuideOutlet[]>("pms_master.pos.outlets", { property: getCurrentProperty() })),
     menu: (outlet) =>
-      ((cache.current.menus ??= {})[outlet] ??= call<GuideMenu>("kamra.pos.pos_menu", { outlet })),
+      ((cache.current.menus ??= {})[outlet] ??= call<GuideMenu>("pms_master.pos.pos_menu", { outlet })),
   }
 
   async function runStep(f: FlowState) {
@@ -273,7 +273,7 @@ export default function Assistant() {
     push({ role: "user", content: c.label })
     setStepping(true)
     try {
-      const r = await call<{ order: string; order_total: number }>("kamra.pos.send_order", {
+      const r = await call<{ order: string; order_total: number }>("pms_master.pos.send_order", {
         ...c.order,
         allow_zero: c.order.allow_zero ? 1 : 0,
         property: getCurrentProperty(),
@@ -412,7 +412,7 @@ export default function Assistant() {
   }, [handoff])
 
   useEffect(() => {
-    call<{ enabled: boolean }>("kamra.assistant.assistant_status", {
+    call<{ enabled: boolean }>("pms_master.assistant.assistant_status", {
       property: chatProperty,
     })
       .then((s) => setAiEnabled(s.enabled))
@@ -493,7 +493,7 @@ export default function Assistant() {
         ])
       }
 
-      const res = await postRaw("/api/method/kamra.assistant.ask_stream", {
+      const res = await postRaw("/api/method/pms_master.assistant.ask_stream", {
         property: chatProperty,
         messages: history.map(({ role, content }) => ({ role, content })),
         lang: agentLang(),

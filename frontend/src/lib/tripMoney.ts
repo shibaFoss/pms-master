@@ -2,7 +2,7 @@
  *  trip's money figures take their symbol and currency code from.
  *
  *  The backend adds the trip's total, advance paid and advance due over the live stays only
- *  (kamra.reservation_state.LIVE_STATUSES), and the advance still held over the cancelled
+ *  (pms_master.reservation_state.LIVE_STATUSES), and the advance still held over the cancelled
  *  stays only. So the first stay in date order is not always the right one: a cancelled first
  *  stay in another currency would label a rupiah total with its own symbol and decimals. */
 import { fmtAmount, locale } from "./money"

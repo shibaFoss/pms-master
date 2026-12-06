@@ -1,7 +1,7 @@
 /*  The choices a dish asks for (milk, ice, extras) - a sheet on the till.
 
     The server owns the rules and the prices: it judges what is sent against the
-    dish's own groups (kamra.menu_modifiers.resolve). This sheet only makes the
+    dish's own groups (pms_master.menu_modifiers.resolve). This sheet only makes the
     right picks easy and says what is still missing, so a captain is never sent
     back by an error after tapping Send. */
 

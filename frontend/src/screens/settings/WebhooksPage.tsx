@@ -12,7 +12,7 @@ import { Switch } from "./ModulePage"
 
 
 /** Outbound webhooks: per-property endpoints that receive signed event
- *  notifications, and the delivery log. Backend: kamra.webhooks (Hotel
+ *  notifications, and the delivery log. Backend: pms_master.webhooks (Hotel
  *  Admin / System Manager only). Secrets are shown once, never listed. */
 
 interface EventDef {
@@ -53,7 +53,7 @@ const STATUS_TONE: Record<Delivery["status"], "green" | "amber" | "rose" | "zinc
   Pending: "zinc",
 }
 
-const M = "kamra.webhooks."
+const M = "pms_master.webhooks."
 
 /** A message meant for the user as-is (serverError would hide it behind a
  *  generic "something went wrong"). */
@@ -460,7 +460,7 @@ valid = constant_time_equal(expected, X-PMS Master-Signature)
           <p className="text-xs text-zinc-500">
             {t("Answer 2xx within 10 seconds. Retries keep the same event id, so ignore ids you've already processed.")}{" "}
             <a
-              href="https://kamrapms.com/docs/integrations"
+              href="https://pms-master.example.com/docs/integrations"
               target="_blank"
               rel="noreferrer"
               className="font-medium text-brand-700 hover:underline"

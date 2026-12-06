@@ -83,7 +83,7 @@ export default function StayRates({ reservation, onSaved }: { reservation: strin
 
   const load = useCallback(async () => {
     try {
-      setData(await call<StayRatesData>("kamra.api.stay_rates", { reservation }))
+      setData(await call<StayRatesData>("pms_master.api.stay_rates", { reservation }))
       setTyped({})
       setDrafts({})
       setPreview(null)
@@ -116,7 +116,7 @@ export default function StayRates({ reservation, onSaved }: { reservation: strin
     }
     let live = true
     const timer = setTimeout(() => {
-      call<Preview>("kamra.api.stay_prices_preview", { reservation, night_prices: changes })
+      call<Preview>("pms_master.api.stay_prices_preview", { reservation, night_prices: changes })
         .then((p) => live && setPreview({ ...p, key: changesKey }))
         .catch((e) => {
           if (!live) return
@@ -230,7 +230,7 @@ export default function StayRates({ reservation, onSaved }: { reservation: strin
     setBusy(true)
     setSaveError(null)
     try {
-      await call("kamra.api.set_stay_prices", {
+      await call("pms_master.api.set_stay_prices", {
         reservation,
         night_prices: changes,
         expected_total: preview.new_amount,

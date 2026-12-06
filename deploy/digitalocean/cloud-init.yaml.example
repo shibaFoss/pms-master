@@ -1,10 +1,10 @@
 #cloud-config
-# DigitalOcean Marketplace 1-Click — Kamra hotel PMS
+# DigitalOcean Marketplace 1-Click — PMS Master hotel PMS
 # User-data fields from the create-droplet form (Vendor Portal UDF):
 #   site_name, admin_email, admin_password
 #
 # Build: see packer.json.example — the snapshot already contains the
-# kamra:local image, so first boot only creates the site (a few minutes).
+# pms_master:local image, so first boot only creates the site (a few minutes).
 
 package_update: true
 packages:
@@ -22,7 +22,7 @@ runcmd:
     # DigitalOcean Marketplace writes UDF values into /root/.digitalocean_password
     # and /etc/digitalocean-marketplace/ (vendor-specific). Prefer env files
     # written by the 1-Click image build scripts:
-    ENV_UDF=/root/kamra-udf.env
+    ENV_UDF=/root/pms_master-udf.env
     if [ -f "$ENV_UDF" ]; then
       # shellcheck disable=SC1090
       . "$ENV_UDF"
@@ -31,18 +31,18 @@ runcmd:
     export ADMIN_EMAIL="${ADMIN_EMAIL:-}"
     export ADMIN_PASSWORD="${ADMIN_PASSWORD:-}"
     if [ -z "$SITE_NAME" ] || [ -z "$ADMIN_EMAIL" ] || [ -z "$ADMIN_PASSWORD" ]; then
-      echo "Kamra: missing SITE_NAME / ADMIN_EMAIL / ADMIN_PASSWORD — see /var/log/kamra-firstboot.log"
+      echo "PMS Master: missing SITE_NAME / ADMIN_EMAIL / ADMIN_PASSWORD — see /var/log/pms_master-firstboot.log"
       exit 0
     fi
-    INSTALLER=/opt/kamra/install.sh
+    INSTALLER=/opt/pms-master/install.sh
     if [ ! -x "$INSTALLER" ]; then
-      mkdir -p /opt/kamra
-      curl -fsSL https://raw.githubusercontent.com/Kamra-PMS/kamra-pms/main/deploy/install.sh \
+      mkdir -p /opt/pms-master
+      curl -fsSL https://raw.githubusercontent.com/shibaFoss/pms-master/main/deploy/install.sh \
         -o "$INSTALLER"
       chmod +x "$INSTALLER"
     fi
     # Non-interactive: vars already exported
-    bash "$INSTALLER" >> /var/log/kamra-firstboot.log 2>&1
+    bash "$INSTALLER" >> /var/log/pms_master-firstboot.log 2>&1
     # Wipe UDF password file if present
     rm -f "$ENV_UDF"
     unset ADMIN_PASSWORD

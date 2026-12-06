@@ -527,9 +527,9 @@ export default function Kitchen() {
   const now = useNow()
 
   useEffect(() => {
-    call<{ name: string; outlet_name: string }[]>("kamra.pos.outlets", { property: getCurrentProperty() })
+    call<{ name: string; outlet_name: string }[]>("pms_master.pos.outlets", { property: getCurrentProperty() })
       .then(setOutlets).catch(() => {})
-    call<{ prep_stations: string[]; courses: string[] }>("kamra.settings.menu_masters", {
+    call<{ prep_stations: string[]; courses: string[] }>("pms_master.settings.menu_masters", {
       property: getCurrentProperty(),
     }).then((m) => {
       if (m.prep_stations?.length) setStations(m.prep_stations)
@@ -542,13 +542,13 @@ export default function Kitchen() {
   const [stationPrinters, setStationPrinters] = useState<StationPrinter[]>([])
   const printStation = usePrintStation()
   useEffect(() => {
-    call<StationPrinter[]>("kamra.printing.printers", { property: getCurrentProperty() })
+    call<StationPrinter[]>("pms_master.printing.printers", { property: getCurrentProperty() })
       .then((ps) => setStationPrinters(ps.filter((p) => p.connection === "Print station" && !p.disabled)))
       .catch(() => {})
   }, [])
 
   const load = useCallback(() => {
-    call<KotOrder[]>("kamra.pos.kitchen_queue", {
+    call<KotOrder[]>("pms_master.pos.kitchen_queue", {
       property: getCurrentProperty(),
       outlet: outlet || null,
       station: station || null,
@@ -592,7 +592,7 @@ export default function Kitchen() {
     setBusy(order + (params.item_row ?? params.course ?? ""))
     setError(null)
     try {
-      await call(`kamra.pos.${fn}`, { order, ...params })
+      await call(`pms_master.pos.${fn}`, { order, ...params })
     } catch (e) {
       // e.g. an undo on a ticket whose ready minutes have just run out
       setError(serverError(e))

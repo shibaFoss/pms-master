@@ -1,6 +1,6 @@
 /*  The batch recipe of an ingredient made here, in the ingredient form: what one
     batch is made from, and what that makes a unit cost. Only bought ingredients
-    are offered; the server checks the same (kamra Ingredient). */
+    are offered; the server checks the same (pms_master Ingredient). */
 
 import { useEffect, useState } from "react"
 import { Plus, X } from "lucide-react"
@@ -28,7 +28,7 @@ export default function MadeRecipe({ value, onChange, draft, recordName }: {
   const [parts, setParts] = useState<Part[]>([])
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
-    call<Part[]>("kamra.inventory.ingredients", { property: getCurrentProperty(), active_only: 0 })
+    call<Part[]>("pms_master.inventory.ingredients", { property: getCurrentProperty(), active_only: 0 })
       .then(setParts).catch((e) => setError(serverError(e)))
   }, [])
   const lines = (Array.isArray(value) ? value : []) as Line[]

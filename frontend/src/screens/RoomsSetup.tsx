@@ -12,8 +12,8 @@ import { roomsConfig } from "./configs"
 import { AddRooms } from "./AdminRooms"
 
 /** Admin → Rooms: the generic room list, a numbered run on one floor
- *  (kamra.floors.add_rooms), and a spreadsheet import for a property that
- *  already has its rooms in a file (kamra.golive.*_rooms). Room types come
+ *  (pms_master.floors.add_rooms), and a spreadsheet import for a property that
+ *  already has its rooms in a file (pms_master.golive.*_rooms). Room types come
  *  first: they carry rates and capacity. */
 
 interface Issue { row: number; room: string; error: string }
@@ -89,7 +89,7 @@ function RoomImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
     const text = "Room Number,Room Type,Floor,Notes\n101,DLX,1,Sea view\n102,DLX,1,\n201,STD,2,\n"
     const a = document.createElement("a")
     a.href = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv;charset=utf-8" }))
-    a.download = "kamra-rooms.csv"
+    a.download = "pms_master-rooms.csv"
     a.click()
     URL.revokeObjectURL(a.href)
   }
@@ -113,14 +113,14 @@ function RoomImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
         ) : preview ? (
           <div className="flex gap-2">
             <Button className="flex-1" disabled={busy || preview.ok === 0}
-              onClick={() => run<Report>("kamra.golive.run_rooms", (r) => { setReport(r); setPreview(null); onDone() })}>
+              onClick={() => run<Report>("pms_master.golive.run_rooms", (r) => { setReport(r); setPreview(null); onDone() })}>
               {translate("Import {n} rooms ({a} new, {b} updated)", { n: preview.ok, a: preview.new, b: preview.existing })}
             </Button>
             <Button variant="outline" onClick={() => setPreview(null)}>{translate("Back")}</Button>
           </div>
         ) : (
           <Button className="w-full" disabled={busy || !csv.trim()}
-            onClick={() => run<Preview>("kamra.golive.preview_rooms", setPreview)}>
+            onClick={() => run<Preview>("pms_master.golive.preview_rooms", setPreview)}>
             {translate("Preview changes")}
           </Button>
         )

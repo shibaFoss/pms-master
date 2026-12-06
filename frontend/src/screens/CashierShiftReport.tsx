@@ -60,7 +60,7 @@ export default function CashierShiftReport() {
         business_date: string
         sessions: SessionRow[]
         journal: { kind: string; mode: string; txns: number; total: number }[]
-      }>("kamra.cashier.shift_report", {
+      }>("pms_master.cashier.shift_report", {
         property: getCurrentProperty(),
         business_date: date || undefined,
         to_date: toDate || undefined,
@@ -77,7 +77,7 @@ export default function CashierShiftReport() {
       }
       if (pick) {
         const d = await call<NonNullable<typeof sessionDetail>>(
-          "kamra.cashier.session_report",
+          "pms_master.cashier.session_report",
           { session: pick },
         )
         setSessionDetail(d)

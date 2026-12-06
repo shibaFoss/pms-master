@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail on a breaking change to Kamra's public contract (#580).
+"""Fail on a breaking change to PMS Master's public contract (#580).
 
     python3 scripts/contract_check.py base.json head.json \
         [--deprecations contract-deprecations.json]
@@ -129,7 +129,7 @@ def check(base: dict, head: dict, deprecations: list[dict]) -> tuple[bool, list[
 
 
 def main(argv: list[str] | None = None) -> int:
-	ap = argparse.ArgumentParser(description="Compare two Kamra contract files.")
+	ap = argparse.ArgumentParser(description="Compare two PMS Master contract files.")
 	ap.add_argument("base")
 	ap.add_argument("head")
 	ap.add_argument("--deprecations")
@@ -148,7 +148,7 @@ def main(argv: list[str] | None = None) -> int:
 	print("\n".join(lines) if lines else "  no contract changes")
 	if not ok:
 		print("\nKeep the old name working, or list it in contract-deprecations.json "
-		      "with a replacement and remove_in (see docs-site/api-stability.md).")
+		      "with a replacement and remove_in (see README.md).")
 	return 0 if ok else 1
 
 

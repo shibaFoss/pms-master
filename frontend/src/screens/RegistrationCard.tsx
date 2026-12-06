@@ -187,7 +187,7 @@ function OccupantsEditor(props: {
     setBusy(true)
     try {
       const out = await call<{ rows: Occupant[] }>(
-        "kamra.api.update_occupants",
+        "pms_master.api.update_occupants",
         {
           reservation: props.reservation,
           occupants: rows.filter((r) => r.full_name.trim()),
@@ -284,7 +284,7 @@ function OccupantsEditor(props: {
                     const f = e.target.files?.[0]
                     if (!f || !o.row) return
                     const r = await call<{ file: string }>(
-                      "kamra.api.upload_occupant_id",
+                      "pms_master.api.upload_occupant_id",
                       {
                         reservation: props.reservation,
                         row: o.row,
@@ -401,7 +401,7 @@ function ActualTimeRow(props: {
                 const payload = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(local)
                   ? `${local}:00`
                   : local
-                await call("kamra.api.set_actual_times", {
+                await call("pms_master.api.set_actual_times", {
                   reservation: props.reservation,
                   [props.field]: payload,
                 })
@@ -501,7 +501,7 @@ function ReadIdButton({ guest, idType, idTypes, onDone }: {
           setBusy(true); setMsg(null)
           try {
             const r = await call<{ filled: Record<string, string>; charged: number }>(
-              "kamra.api.verify_guest_id",
+              "pms_master.api.verify_guest_id",
               { property: getCurrentProperty(), guest, id_type: type, consent: 1 })
             const n = Object.keys(r.filled).length
             setMsg({
@@ -535,7 +535,7 @@ export default function RegistrationCard() {
 
   const load = useCallback(() => {
     if (name)
-      call<Grc>("kamra.api.registration_card", { reservation: name })
+      call<Grc>("pms_master.api.registration_card", { reservation: name })
         .then((g) => {
           setD(g)
           setError(null)
@@ -579,7 +579,7 @@ export default function RegistrationCard() {
     if (!d?.guest.guest_id) return
     setUploading(kind)
     try {
-      await call("kamra.api.upload_guest_document", {
+      await call("pms_master.api.upload_guest_document", {
         guest: d.guest.guest_id,
         kind,
         image: await fileToDataUrl(f),

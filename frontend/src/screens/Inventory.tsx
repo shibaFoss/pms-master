@@ -128,7 +128,7 @@ function DateField({ value, onChange }: { value: string; onChange: (v: string) =
   // the hotel may limit how far back an entry can be dated; the server decides
   const [earliest, setEarliest] = useState<string | null>(null)
   useEffect(() => {
-    call<{ earliest: string | null }>("kamra.inventory.entry_limit", { property: getCurrentProperty() })
+    call<{ earliest: string | null }>("pms_master.inventory.entry_limit", { property: getCurrentProperty() })
       .then((r) => setEarliest(r.earliest)).catch(() => {})
   }, [])
   return (
@@ -210,7 +210,7 @@ export default function Inventory() {
   const [parOf, setParOf] = useState<StockRow | null>(null)
 
   useEffect(() => {
-    call<{ name: string; outlet_name: string }[]>("kamra.pos.outlets", { property: getCurrentProperty() })
+    call<{ name: string; outlet_name: string }[]>("pms_master.pos.outlets", { property: getCurrentProperty() })
       .then((o) => { setOutlets(o); if (o.length && !outlet) setOutlet(o[0].name) })
       .catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -219,9 +219,9 @@ export default function Inventory() {
   const load = useCallback(() => {
     if (!outlet) return
     const property = getCurrentProperty()
-    call<StockRow[]>("kamra.inventory.stock_list", { property, outlet, include_unstocked: 1 })
+    call<StockRow[]>("pms_master.inventory.stock_list", { property, outlet, include_unstocked: 1 })
       .then(setShelf).catch((e) => setErr(String(e)))
-    call<LowRow[]>("kamra.inventory.low_stock", { property, outlet })
+    call<LowRow[]>("pms_master.inventory.low_stock", { property, outlet })
       .then(setLow).catch(() => {})
   }, [outlet])
 
@@ -230,7 +230,7 @@ export default function Inventory() {
   const act = useCallback(async (method: string, params: Record<string, unknown>) => {
     setBusy(true); setErr(null)
     try {
-      await call(`kamra.inventory.${method}`, { property: getCurrentProperty(), outlet, ...params })
+      await call(`pms_master.inventory.${method}`, { property: getCurrentProperty(), outlet, ...params })
       setModal(null)
       setProducing(null)
       setParOf(null)
@@ -338,7 +338,7 @@ export default function Inventory() {
                   <Button key={d.name} variant="outline"
                     className="h-8 border-amber-400 px-2 text-xs text-amber-800"
                     onClick={async () => {
-                      await call("kamra.inventory.set_menu_availability", {
+                      await call("pms_master.inventory.set_menu_availability", {
                         menu_item: d.name, available: 0,
                       })
                       load()
@@ -567,7 +567,7 @@ function CountModal({ rows, outlet, busy, error, onClose, onSubmit }: {
   useEffect(() => {
     if (!at) return
     let live = true
-    call<Record<string, number>>("kamra.inventory.stock_at", { property: getCurrentProperty(), outlet, at })
+    call<Record<string, number>>("pms_master.inventory.stock_at", { property: getCurrentProperty(), outlet, at })
       .then((held) => { if (live) setPast({ at, held }) })
       .catch(() => {})
     return () => { live = false }
@@ -719,7 +719,7 @@ function ProduceModal({ rows, outlet, outletName, initial, busy, error, onClose,
   const [failed, setFailed] = useState<string | null>(null)
   useEffect(() => {
     call<{ name: string; ingredient_name: string; uom: string }[]>(
-      "kamra.inventory.ingredients", { property: getCurrentProperty(), active_only: 0 })
+      "pms_master.inventory.ingredients", { property: getCurrentProperty(), active_only: 0 })
       .then((list) => setNames(Object.fromEntries(list.map((i) => [i.name, i]))))
       .catch((e) => setFailed(serverError(e)))
   }, [])
@@ -738,7 +738,7 @@ function ProduceModal({ rows, outlet, outletName, initial, busy, error, onClose,
   useEffect(() => {
     if (!at) return
     let live = true
-    call<Record<string, number>>("kamra.inventory.stock_at", { property: getCurrentProperty(), outlet, at })
+    call<Record<string, number>>("pms_master.inventory.stock_at", { property: getCurrentProperty(), outlet, at })
       .then((held) => { if (live) setPast({ at, held }) })
       .catch(() => {})
     return () => { live = false }
@@ -924,7 +924,7 @@ function LedgerModal({ row, outlet, period, canCancel, onChanged, onClose }: His
   const [kept, setKept] = useState<string[]>([])
   useEffect(() => {
     let live = true
-    call<LedgerRow[]>("kamra.inventory.ingredient_ledger", {
+    call<LedgerRow[]>("pms_master.inventory.ingredient_ledger", {
       property: getCurrentProperty(), outlet, ingredient: row.ingredient, limit: period ? 500 : 50,
       purchases_only: tab === "purchases" ? 1 : 0,
       from_date: period?.from, to_date: period?.to,
@@ -1043,7 +1043,7 @@ function CancelAsk({ entry, onKeep, onDone }: {
   const go = async () => {
     setBusy(true); setError(null)
     try {
-      const r = await call<{ cost_unchanged: string[] }>("kamra.inventory.cancel_stock_entry", {
+      const r = await call<{ cost_unchanged: string[] }>("pms_master.inventory.cancel_stock_entry", {
         property: getCurrentProperty(), entry: entry.name, reason: why,
       })
       onDone(r.cost_unchanged)

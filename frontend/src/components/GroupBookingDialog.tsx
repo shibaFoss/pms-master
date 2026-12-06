@@ -17,7 +17,7 @@ import PhoneInput from "./PhoneInput"
 
 /** New group booking (corporate, wedding, event), in the order the desk
  *  works a group: the group, its room blocks, the rooming list, then
- *  billing. One call to kamra.api.create_group_with_rooming_list books the
+ *  billing. One call to pms_master.api.create_group_with_rooming_list books the
  *  named guests against the block; blocked rooms nobody is named for stay
  *  held until the cutoff and are picked up later from the group. */
 
@@ -181,7 +181,7 @@ export default function GroupBookingDialog(props: {
   useEffect(() => {
     if (!blockPayload.length || g.check_out_date <= g.check_in_date) { setPrices(null); return }
     const timer = setTimeout(() => {
-      call<Prices>("kamra.api.group_price_preview", {
+      call<Prices>("pms_master.api.group_price_preview", {
         property: getCurrentProperty(),
         check_in_date: g.check_in_date,
         check_out_date: g.check_out_date,
@@ -198,7 +198,7 @@ export default function GroupBookingDialog(props: {
     setFree({})
     if (g.check_out_date <= g.check_in_date) return
     let live = true
-    call<RoomSales>("kamra.api.rooms_to_sell", {
+    call<RoomSales>("pms_master.api.rooms_to_sell", {
       property: getCurrentProperty(),
       check_in_date: g.check_in_date,
       check_out_date: g.check_out_date,
@@ -356,7 +356,7 @@ export default function GroupBookingDialog(props: {
     }))
     const masterIndex = named.findIndex((s) => s.key === masterKey)
     try {
-      const out = await call<Result>("kamra.api.create_group_with_rooming_list", {
+      const out = await call<Result>("pms_master.api.create_group_with_rooming_list", {
         property: getCurrentProperty(),
         group_name: g.group_name.trim(),
         group_type: g.group_type,
@@ -606,7 +606,7 @@ export default function GroupBookingDialog(props: {
                 <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden"
                   onChange={(e) => onFile(e.target.files?.[0])} />
                 <a
-                  href={`/api/method/kamra.api.rooming_list_template?property=${encodeURIComponent(getCurrentProperty() ?? "")}`}
+                  href={`/api/method/pms_master.api.rooming_list_template?property=${encodeURIComponent(getCurrentProperty() ?? "")}`}
                   download
                   className="inline-flex items-center gap-1.5 self-center px-2 text-sm font-medium text-brand-700 hover:underline"
                 >

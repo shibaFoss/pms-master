@@ -69,7 +69,7 @@ export function GuestRequests({ d, onChanged }: { d: RoomDetail; onChanged: () =
   const [form, setForm] = useState({ subject: "", category: "Housekeeping", priority: "Medium" })
 
   const load = useCallback(() => {
-    call<Ticket[]>("kamra.api.tickets_list", { property: d.room.property })
+    call<Ticket[]>("pms_master.api.tickets_list", { property: d.room.property })
       .then((all) => setRows(all.filter((x) => x.room === d.room.name)))
       .catch((e) => setError(serverError(e)))
   }, [d.room.property, d.room.name])
@@ -116,7 +116,7 @@ export function GuestRequests({ d, onChanged }: { d: RoomDetail; onChanged: () =
                     className="min-h-11"
                     disabled={busy}
                     onClick={() =>
-                      act(() => call("kamra.api.advance_ticket", { ticket: x.name, status: "In Progress" }))
+                      act(() => call("pms_master.api.advance_ticket", { ticket: x.name, status: "In Progress" }))
                     }
                   >
                     {t("Start")}
@@ -126,7 +126,7 @@ export function GuestRequests({ d, onChanged }: { d: RoomDetail; onChanged: () =
                   className="min-h-11"
                   disabled={busy}
                   onClick={() =>
-                    act(() => call("kamra.api.advance_ticket", { ticket: x.name, status: "Resolved" }))
+                    act(() => call("pms_master.api.advance_ticket", { ticket: x.name, status: "Resolved" }))
                   }
                 >
                   {t("Done")}
@@ -136,7 +136,7 @@ export function GuestRequests({ d, onChanged }: { d: RoomDetail; onChanged: () =
                   className="min-h-11"
                   disabled={busy}
                   onClick={() =>
-                    act(() => call("kamra.api.advance_ticket", { ticket: x.name, status: "Cancelled" }))
+                    act(() => call("pms_master.api.advance_ticket", { ticket: x.name, status: "Cancelled" }))
                   }
                 >
                   {t("Cancel request")}
@@ -193,7 +193,7 @@ export function GuestRequests({ d, onChanged }: { d: RoomDetail; onChanged: () =
           disabled={busy || !form.subject.trim()}
           onClick={() =>
             act(async () => {
-              await call("kamra.api.create_ticket", {
+              await call("pms_master.api.create_ticket", {
                 property: d.room.property,
                 subject: form.subject.trim(),
                 category: form.category,
@@ -265,8 +265,8 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
 
   const load = useCallback(() => {
     Promise.all([
-      call<FolioRow[]>("kamra.api.reservation_folios", { reservation: stay.name }),
-      call<FolioDoc | null>("kamra.api.get_folio", { reservation: stay.name }),
+      call<FolioRow[]>("pms_master.api.reservation_folios", { reservation: stay.name }),
+      call<FolioDoc | null>("pms_master.api.get_folio", { reservation: stay.name }),
     ])
       .then(([rows, g]) => {
         setFolios(rows)
@@ -479,7 +479,7 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
           disabled={busy || !(Number(charge.amount) > 0) || !charge.description.trim()}
           onClick={() =>
             act(async () => {
-              await call("kamra.api.post_stay_charge", {
+              await call("pms_master.api.post_stay_charge", {
                 reservation: stay.name,
                 charge_type: charge.charge_type,
                 description: charge.description.trim(),
@@ -557,7 +557,7 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
           disabled={busy || !pay.folio || !(Number(pay.amount) > 0) || !!cardProblem(pay.mode, pay.network, pay.last4)}
           onClick={() =>
             act(async () => {
-              await call("kamra.api.add_folio_payment", {
+              await call("pms_master.api.add_folio_payment", {
                 folio: pay.folio,
                 mode: pay.mode,
                 kind: "Payment",

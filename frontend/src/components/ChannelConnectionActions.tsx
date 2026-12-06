@@ -48,7 +48,7 @@ export default function ChannelConnectionActions({ row, reload }: { row: Row; re
   const [error, setError] = useState<string | null>(null)
 
   const refresh = useCallback(() => {
-    call<OutboxStatus>("kamra.channel_ari.outbox_status", { connection }).then(setStatus)
+    call<OutboxStatus>("pms_master.channel_ari.outbox_status", { connection }).then(setStatus)
       .catch((e) => setError(serverError(e)))
   }, [connection])
   useEffect(refresh, [refresh])
@@ -68,7 +68,7 @@ export default function ChannelConnectionActions({ row, reload }: { row: Row; re
   }
 
   async function importMappings(dry_run: number) {
-    const out = await run(() => call<ImportPreview>("kamra.channel_manager.import_room_mappings", { connection, dry_run }))
+    const out = await run(() => call<ImportPreview>("pms_master.channel_manager.import_room_mappings", { connection, dry_run }))
     if (!out) return
     if (dry_run) {
       setPreview(out)
@@ -81,7 +81,7 @@ export default function ChannelConnectionActions({ row, reload }: { row: Row; re
   }
 
   async function fullSync(confirm: number) {
-    const out = await run(() => call<FullSync>("kamra.channel_ari.request_full_sync", { connection, confirm }))
+    const out = await run(() => call<FullSync>("pms_master.channel_ari.request_full_sync", { connection, confirm }))
     if (!out) return
     if (out.needs_confirm) {
       setConfirmSince(out.last_full_sync || "")

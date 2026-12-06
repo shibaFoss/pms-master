@@ -10,7 +10,7 @@ import { useAuth } from "../lib/auth"
 import { t as translate, useUILanguage } from "../lib/i18n"
 
 // Accounts payable: suppliers and the bills the hotel owes them. Every
-// figure (tax, total, still owed, aging) comes from kamra.payables.
+// figure (tax, total, still owed, aging) comes from pms_master.payables.
 // Finance and Hotel Admin enter and pay approved bills; only Hotel Admin approves.
 
 const ENTER = ["Finance", "Hotel Admin", "System Manager", "Administrator"]
@@ -77,11 +77,11 @@ export default function Payables() {
   const load = useCallback(() => {
     const property = getCurrentProperty()
     Promise.all([
-      call<{ bills: Bill[] }>("kamra.payables.vendor_bills", { property, status }),
-      call<{ vendors: Vendor[]; categories: string[] }>("kamra.payables.vendors", {
+      call<{ bills: Bill[] }>("pms_master.payables.vendor_bills", { property, status }),
+      call<{ vendors: Vendor[]; categories: string[] }>("pms_master.payables.vendors", {
         property, include_disabled: 1,
       }),
-      call<{ totals: Aging }>("kamra.payables.payables_aging", { property }),
+      call<{ totals: Aging }>("pms_master.payables.payables_aging", { property }),
     ])
       .then(([b, v, a]) => {
         setBills(b.bills)
@@ -102,7 +102,7 @@ export default function Payables() {
 
   const approve = async (b: Bill) => {
     try {
-      await call("kamra.payables.approve_vendor_bill", { bill: b.name })
+      await call("pms_master.payables.approve_vendor_bill", { bill: b.name })
       done(translate("Bill {v0} approved.", { v0: b.name }))
     } catch (e) {
       setErr(serverError(e))
@@ -377,7 +377,7 @@ function NewBill(props: { vendors: Vendor[]; categories: string[]; onClose: () =
     return a + Math.round(a * (Number(rate) || 0)) / 100
   }, [amount, rate])
   const { busy, err, run } = useSave(async () => {
-    const out = await call<{ name: string }>("kamra.payables.create_vendor_bill", {
+    const out = await call<{ name: string }>("pms_master.payables.create_vendor_bill", {
       property: getCurrentProperty(), vendor, bill_date: billDate, amount: Number(amount),
       tax_rate: Number(rate) || 0, expense_category: category,
       bill_number: number.trim() || undefined, due_date: due || undefined,
@@ -434,7 +434,7 @@ function VendorSheet(props: { vendor?: Vendor; categories: string[]; onClose: ()
   const [notes, setNotes] = useState(v?.notes ?? "")
   const [disabled, setDisabled] = useState(!!v?.disabled)
   const { busy, err, run } = useSave(async () => {
-    await call("kamra.payables.save_vendor", {
+    await call("pms_master.payables.save_vendor", {
       property: getCurrentProperty(), vendor: v?.name, vendor_name: name,
       expense_category: category, payment_terms_days: Number(terms) || 0,
       tax_id: taxId, contact_name: contact, phone, email, notes, disabled: disabled ? 1 : 0,
@@ -481,7 +481,7 @@ function PayBill(props: { bill: Bill; onClose: () => void; onPaid: () => void })
   const [date, setDate] = useState(today())
   const modes = Array.from(new Set(["Bank Transfer", "Cheque", ...loc.payment_modes]))
   const { busy, err, run } = useSave(async () => {
-    await call("kamra.payables.pay_vendor_bill", {
+    await call("pms_master.payables.pay_vendor_bill", {
       bill: b.name, amount: Number(amount), mode, reference: reference.trim() || undefined, payment_date: date,
     })
     props.onPaid()
@@ -513,7 +513,7 @@ function CancelBill(props: { bill: Bill; onClose: () => void; onDone: () => void
   useUILanguage()
   const [reason, setReason] = useState("")
   const { busy, err, run } = useSave(async () => {
-    await call("kamra.payables.cancel_vendor_bill", { bill: props.bill.name, reason })
+    await call("pms_master.payables.cancel_vendor_bill", { bill: props.bill.name, reason })
     props.onDone()
   })
   return (

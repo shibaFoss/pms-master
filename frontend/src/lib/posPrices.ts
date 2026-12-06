@@ -2,7 +2,7 @@
 
     The till shows menu prices; a bill is read the way a room bill is: lines before tax and
     levy, then levy, tax and total. These are the figures for a bill still in the cart, worked
-    the same way the server works the saved one (kamra/pos_prices.py). */
+    the same way the server works the saved one (pms_master/pos_prices.py). */
 
 export interface PriceOutlet {
   gst_rate?: number | null

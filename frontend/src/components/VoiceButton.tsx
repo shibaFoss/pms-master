@@ -55,7 +55,7 @@ export const VOICE_LANGS: [string, string][] = [
   ["sw-TZ", "Kiswahili"],
 ]
 
-const KEY = "kamra_voice_lang"
+const KEY = "pms_master_voice_lang"
 
 /** the picked language: the mic listens in it and the agent replies in it */
 export function agentLang(): string {

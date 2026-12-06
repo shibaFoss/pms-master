@@ -57,7 +57,7 @@ export default function PettyCash() {
   const [imprestAmt, setImprestAmt] = useState("")
 
   const load = useCallback(() => {
-    call<Report>("kamra.cashier.petty_cash_report", {
+    call<Report>("pms_master.cashier.petty_cash_report", {
       property: getCurrentProperty(),
     })
       .then((r) => {
@@ -76,7 +76,7 @@ export default function PettyCash() {
     setErr(null)
     try {
       await withPin(async (pin) => {
-        await call("kamra.cashier.post_petty_cash", {
+        await call("pms_master.cashier.post_petty_cash", {
           property: getCurrentProperty(),
           amount: Number(amount),
           payee,
@@ -100,7 +100,7 @@ export default function PettyCash() {
     setBusy(true)
     setErr(null)
     try {
-      await call("kamra.cashier.set_petty_cash_float", {
+      await call("pms_master.cashier.set_petty_cash_float", {
         property: getCurrentProperty(),
         amount: Number(imprestAmt || 0),
       })

@@ -36,7 +36,7 @@ export default function FolioHistory() {
   const load = useCallback(async () => {
     try {
       const out = await call<{ folios: FolioRow[] }>(
-        "kamra.ledger.folio_history",
+        "pms_master.ledger.folio_history",
         {
           property: getCurrentProperty(),
           query: q || undefined,
@@ -63,7 +63,7 @@ export default function FolioHistory() {
   const batchPrint = async () => {
     setBusy(true)
     try {
-      await call("kamra.ledger.batch_print_folios", {
+      await call("pms_master.ledger.batch_print_folios", {
         folios: JSON.stringify(selected),
       })
       await load()

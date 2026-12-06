@@ -3,7 +3,7 @@
  *  One entry per bill, so two tabs cannot overwrite each other's bills. A store
  *  that is blocked or full never stops the till. */
 
-const PREFIX = "kamra.pos.waiting."
+const PREFIX = "pms_master.pos.waiting."
 
 export type Store = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">
 

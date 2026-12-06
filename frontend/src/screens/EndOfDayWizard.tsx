@@ -313,7 +313,7 @@ function FixHelp({ check, date }: { check: Check; date: string }) {
           onClick={() => navigate("/assistant", { state: { prompt: translate(fix.ask(check.count, date)), property } })}
         >
           <Sparkles className="me-1.5 size-3.5" aria-hidden />
-          {t("Ask Kamra Agent to help")}
+          {t("Ask PMS Master Agent to help")}
         </Button>
         <span className="text-xs text-zinc-400">{t("It opens the agent with this check described. You approve what it changes.")}</span>
       </div>
@@ -554,7 +554,7 @@ export default function EndOfDayWizard() {
                     act("bulk", () =>
                       withPin(async (pin) => {
                         for (const r of zero)
-                          await call("kamra.ledger.quick_checkout", { reservation: r.reservation, pin })
+                          await call("pms_master.ledger.quick_checkout", { reservation: r.reservation, pin })
                       }),
                     )
                   }>
@@ -758,7 +758,7 @@ export default function EndOfDayWizard() {
                     onClick={() =>
                       act("close", () =>
                         withPin((pin) =>
-                          call("kamra.cashier.close_session", {
+                          call("pms_master.cashier.close_session", {
                             session: r.session,
                             counted_cash: cash(counted[String(r.session)]),
                             notes: "Closed at Night Audit",

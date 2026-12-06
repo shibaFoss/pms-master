@@ -49,7 +49,7 @@ export default function ChoiceGroupsField({
 
   useEffect(() => {
     let live = true
-    call<Overview>("kamra.menu_modifiers.modifier_overview", { property: getCurrentProperty() })
+    call<Overview>("pms_master.menu_modifiers.modifier_overview", { property: getCurrentProperty() })
       .then((o) => { if (live) setGroups(o.groups) })
       // a user without the menu right gets nothing to tick here, and nothing is sent for it
       .catch(() => { if (live) setDenied(true) })

@@ -1,6 +1,6 @@
 /*  Giving money back on a paid bill: the whole of what is left, chosen items
     or an amount, with a reason and an approval (see refundApproval). The figures come from
-    kamra.pos_refunds (refund_options, refund_quote), so the screen never
+    pms_master.pos_refunds (refund_options, refund_quote), so the screen never
     works money out itself; refund_bill pays an attempt's key only once. */
 
 import { useEffect, useState } from "react"
@@ -61,7 +61,7 @@ export default function RefundDialog({ order, onClose, onDone }: {
   const [key] = useState(newAttemptKey)
 
   useEffect(() => {
-    call<Options>("kamra.pos_refunds.refund_options", { order }).then((o) => {
+    call<Options>("pms_master.pos_refunds.refund_options", { order }).then((o) => {
       setOpts(o)
       setMode((m) => m || (o.modes[0] ?? ""))
       setReason((r) => r || (o.reasons[0]?.code ?? ""))
@@ -75,7 +75,7 @@ export default function RefundDialog({ order, onClose, onDone }: {
     if (!ask) return
     let live = true
     const wait = setTimeout(() => {
-      call<Quote>("kamra.pos_refunds.refund_quote", { order, ...JSON.parse(ask) })
+      call<Quote>("pms_master.pos_refunds.refund_quote", { order, ...JSON.parse(ask) })
         .then((got) => { if (live) { setQuote({ ask, got }); setError(null) } })
         .catch((e) => { if (live) { setQuote(null); setError(serverError(e)) } })
     }, 250)
@@ -110,7 +110,7 @@ export default function RefundDialog({ order, onClose, onDone }: {
     if (!current || !approval) return
     setBusy(true); setError(null); setRefused(null)
     try {
-      await call("kamra.pos_refunds.refund_bill", {
+      await call("pms_master.pos_refunds.refund_bill", {
         order, ...request, mode, reason_code: reason, note: note.trim() || null,
         ...approval.args, idempotency_key: key, expected_amount: current.amount,
         // after a lost answer this tells "send it again" from "refund more"

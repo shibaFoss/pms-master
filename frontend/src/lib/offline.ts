@@ -32,22 +32,22 @@ export interface Failed extends Queued {
   error: string
 }
 
-const PREFIX = "kamra.offline.v1:"
+const PREFIX = "pms_master.offline.v1:"
 const QUEUE = `${PREFIX}queue`
 const FAILED = `${PREFIX}failed`
 
 /** read-only endpoints whose last answer is kept for an outage */
 export const CACHED = new Set([
-  "kamra.api.front_desk_snapshot",
-  "kamra.dashboards.property_dashboard",
-  "kamra.api.room_board",
-  "kamra.api.hk_queue",
+  "pms_master.api.front_desk_snapshot",
+  "pms_master.dashboards.property_dashboard",
+  "pms_master.api.room_board",
+  "pms_master.api.hk_queue",
 ])
 
 /** safe writes queued offline, and the field of the record they change */
 export const QUEUED: Record<string, { key: string; label: (p: Record<string, unknown>) => string }> = {
-  "kamra.api.set_housekeeping_status": { key: "room", label: (p) => `${p.room} → ${p.status}` },
-  "kamra.api.hk_update_task": { key: "task", label: (p) => `${p.task} → ${p.status}` },
+  "pms_master.api.set_housekeeping_status": { key: "room", label: (p) => `${p.room} → ${p.status}` },
+  "pms_master.api.hk_update_task": { key: "task", label: (p) => `${p.task} → ${p.status}` },
 }
 
 const readKey = (user: string, method: string, params: Record<string, unknown>) =>
@@ -81,15 +81,15 @@ export function loadRead<T>(store: Store, user: string, method: string,
  *  the cached reads: the conflict check on replay compares against it. */
 export function seenStatus(store: Store, user: string, method: string,
                            params: Record<string, unknown>): string | undefined {
-  const id = method === "kamra.api.set_housekeeping_status" ? params.room : params.task
+  const id = method === "pms_master.api.set_housekeeping_status" ? params.room : params.task
   for (let i = 0; i < store.length; i++) {
     const k = store.key(i)
     if (!k?.startsWith(`${PREFIX}read:${user}:`)) continue
     const data = parse<{ data?: { rooms?: unknown[]; tasks?: unknown[] } } | null>(store.getItem(k), null)?.data
-    const rows = (method === "kamra.api.set_housekeeping_status" ? data?.rooms : data?.tasks) ?? []
+    const rows = (method === "pms_master.api.set_housekeeping_status" ? data?.rooms : data?.tasks) ?? []
     for (const r of rows as Record<string, unknown>[]) {
       if (r?.name === id) {
-        const s = method === "kamra.api.set_housekeeping_status" ? r.housekeeping_status : r.status
+        const s = method === "pms_master.api.set_housekeeping_status" ? r.housekeeping_status : r.status
         if (typeof s === "string") return s
       }
     }

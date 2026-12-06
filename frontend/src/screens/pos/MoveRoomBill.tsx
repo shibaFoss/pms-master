@@ -1,5 +1,5 @@
 /*  A bill charged to the wrong room, moved to the right one the same
-    business day (kamra.pos.move_room_bill). The charge leaves the first
+    business day (pms_master.pos.move_room_bill). The charge leaves the first
     guest's folio and lands on the right guest's, by the room-service
     billing rules. */
 
@@ -30,7 +30,7 @@ export default function MoveRoomBill({ order, currentRoom, rooms, onMoved }: {
     setErr(null)
     try {
       await ensureUnlocked()
-      await call("kamra.pos.move_room_bill", { order, room, reason })
+      await call("pms_master.pos.move_room_bill", { order, room, reason })
       setOpen(false)
       onMoved()
     } catch (e) {

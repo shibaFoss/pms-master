@@ -1,5 +1,5 @@
 /*  Kitchen stock over a period: what each ingredient started with, what came
-    in and went out by kind, and what was left (kamra.inventory.stock_summary).
+    in and went out by kind, and what was left (pms_master.inventory.stock_summary).
     One row per ingredient per outlet - never a merged total. */
 
 import { useEffect, useState } from "react"
@@ -54,7 +54,7 @@ export default function StockSummary({ outlets, outlet, onOpen }: {
   useEffect(() => {
     let live = true
     const wait = setTimeout(() => {
-      call<{ rows: SummaryRow[] }>("kamra.inventory.stock_summary", {
+      call<{ rows: SummaryRow[] }>("pms_master.inventory.stock_summary", {
         property: getCurrentProperty(), from_date: from, to_date: to,
         outlet: where || null, search: search.trim() || null, low_only: lowOnly ? 1 : 0,
       }).then((r) => { if (live) { setRows(r.rows); setError(null) } })

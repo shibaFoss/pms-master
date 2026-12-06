@@ -53,7 +53,7 @@ export function CashierAuthProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      const s = await call<PinStatus>("kamra.api.cashier_pin_status", {
+      const s = await call<PinStatus>("pms_master.api.cashier_pin_status", {
         property: getCurrentProperty(),
       })
       setStatus(s)
@@ -80,13 +80,13 @@ export function CashierAuthProvider({ children }: { children: ReactNode }) {
       setPadError(null)
       try {
         if (padMode === "enroll") {
-          await call("kamra.api.set_cashier_pin", { pin })
-          await call("kamra.api.verify_cashier_pin", {
+          await call("pms_master.api.set_cashier_pin", { pin })
+          await call("pms_master.api.verify_cashier_pin", {
             property: getCurrentProperty(),
             pin,
           })
         } else {
-          await call("kamra.api.verify_cashier_pin", {
+          await call("pms_master.api.verify_cashier_pin", {
             property: getCurrentProperty(),
             pin,
           })
@@ -107,7 +107,7 @@ export function CashierAuthProvider({ children }: { children: ReactNode }) {
       void (async () => {
         const s =
           status ??
-          (await call<PinStatus>("kamra.api.cashier_pin_status", {
+          (await call<PinStatus>("pms_master.api.cashier_pin_status", {
             property: getCurrentProperty(),
           }).catch(() => null))
         if (s) setStatus(s)

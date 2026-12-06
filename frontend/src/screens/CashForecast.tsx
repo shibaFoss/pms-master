@@ -8,7 +8,7 @@ import { fmtMoney, useLocale } from "../lib/money"
 import { t as translate, uiDateLocale, useUILanguage } from "../lib/i18n"
 
 // Cash outlook: the next 5, 15 or 30 days of money in and out
-// (kamra.books.cash_forecast). Draft supplier bills count, flagged.
+// (pms_master.books.cash_forecast). Draft supplier bills count, flagged.
 // Read-only: every figure is the server's.
 
 type Item = { kind: string; date: string; label: string; amount: number; overdue: boolean; draft?: boolean }
@@ -56,7 +56,7 @@ export default function CashForecast() {
   const [err, setErr] = useState<string | null>(null)
 
   const load = useCallback((start: string, days: number) => {
-    call<Forecast>("kamra.books.cash_forecast", {
+    call<Forecast>("pms_master.books.cash_forecast", {
       property: getCurrentProperty(),
       days,
       opening: start === "" ? undefined : Number(start),

@@ -2,13 +2,13 @@
   "name": "PMS Master",
   "short_name": "PMS Master",
   "description": "PMS Master - front desk, housekeeping and billing.",
-  "start_url": "/kamra",
-  "scope": "/kamra",
+  "start_url": "/pms-master",
+  "scope": "/pms-master",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#ffffff",
   "icons": [
-    { "src": "/assets/kamra/frontend/pms-master.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "/assets/kamra/frontend/apple-touch-180.png", "sizes": "180x180", "type": "image/png" }
+    { "src": "/assets/pms_master/frontend/pms-master.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/assets/pms_master/frontend/apple-touch-180.png", "sizes": "180x180", "type": "image/png" }
   ]
 }

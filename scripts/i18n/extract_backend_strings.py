@@ -25,7 +25,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-APP = ROOT / "kamra"
+APP = ROOT / "pms_master"
 OUT = HERE / "backend-strings.csv"
 ZH_CSV = APP / "translations" / "zh.csv"
 
@@ -41,7 +41,7 @@ def py_files():
 
 
 def doctype_label_files():
-	for path in (APP / "kamra" / "doctype").rglob("*.json"):
+	for path in (APP / "pms_master" / "doctype").rglob("*.json"):
 		if path.name == "modules.txt":
 			continue
 		yield path

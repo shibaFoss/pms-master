@@ -43,7 +43,7 @@ await build({
 })
 const configs = Object.values(await import(pathToFileURL(path.join(dir, "configs.mjs")).href))
   .filter((c) => c?.doctype && Array.isArray(c.form))
-const doctypes = new URL("../../kamra/kamra/doctype/", import.meta.url)
+const doctypes = new URL("../../pms_master/pms_master/doctype/", import.meta.url)
 const off = []
 let seen = 0
 for (const config of configs) {

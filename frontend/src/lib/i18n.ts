@@ -43,8 +43,8 @@ export function tn(n: number, one: string, other: string, vars?: Vars): string {
 }
 
 const subscribe = (onChange: () => void) => {
-  window.addEventListener("kamra:lang", onChange)
-  return () => window.removeEventListener("kamra:lang", onChange)
+  window.addEventListener("pms_master:lang", onChange)
+  return () => window.removeEventListener("pms_master:lang", onChange)
 }
 
 /** Subscribe presentation components to the same language as t()/tn(). */
@@ -85,7 +85,7 @@ export function useT() {
 }
 
 /** The language code the server knows. Frappe ships Simplified Chinese as
- * "zh" (its translation catalogue is `kamra/translations/zh.csv`), while the
+ * "zh" (its translation catalogue is `pms_master/translations/zh.csv`), while the
  * UI and Intl use "zh-CN". Report, statement, WhatsApp and printed pages pass
  * this through `_(text, lang=...)`, so send the server's code or the lookup
  * misses and the page comes back in English. */

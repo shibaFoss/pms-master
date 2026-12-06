@@ -291,7 +291,7 @@ export default function PublicListing() {
 
   useEffect(() => {
     if (!slug) return
-    callGuest<Resolved>("kamra.public_api.resolve_slug", { slug })
+    callGuest<Resolved>("pms_master.public_api.resolve_slug", { slug })
       .then((r) => {
         if (r.kind === "property") {
           // a whole property: its own /book page (sites, listings or rooms),
@@ -308,7 +308,7 @@ export default function PublicListing() {
         const args: Record<string, string> = { property: r.property }
         if (r.listing_slug) args.listing_slug = r.listing_slug
         if (r.location_slug) args.location_slug = r.location_slug
-        return callGuest<Showcase>("kamra.public_api.showcase", args).then((d) => ({
+        return callGuest<Showcase>("pms_master.public_api.showcase", args).then((d) => ({
           d,
           r,
         }))
@@ -343,7 +343,7 @@ export default function PublicListing() {
 
   function fetchResults() {
     if (!resolved) return
-    callGuest<StayResult[]>("kamra.public_api.search_stay", {
+    callGuest<StayResult[]>("pms_master.public_api.search_stay", {
       property: resolved.property,
       check_in_date: search.check_in_date,
       check_out_date: checkOut,
@@ -373,7 +373,7 @@ export default function PublicListing() {
     setBusy(true)
     setError(null)
     try {
-      const res = await callGuest<{ reservation: string; amount_after_tax: number; status?: string }>("kamra.public_api.book",
+      const res = await callGuest<{ reservation: string; amount_after_tax: number; status?: string }>("pms_master.public_api.book",
         {
           property: resolved.property,
           room_type: booking,

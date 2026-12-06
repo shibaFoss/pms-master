@@ -37,7 +37,7 @@ export default function StayInstructions({
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(() => {
-    call<Instruction[]>("kamra.api.stay_instructions", { reservation })
+    call<Instruction[]>("pms_master.api.stay_instructions", { reservation })
       .then((r) => {
         setRows(r)
         setError(null)
@@ -101,7 +101,7 @@ export default function StayInstructions({
                 type="button"
                 disabled={busy}
                 onClick={() =>
-                  act("kamra.api.set_stay_instruction_status", {
+                  act("pms_master.api.set_stay_instruction_status", {
                     row: r.name,
                     status: r.status === "Done" ? "Open" : "Done",
                   })
@@ -143,7 +143,7 @@ export default function StayInstructions({
             variant="outline"
             disabled={busy || !text.trim()}
             onClick={async () => {
-              if (await act("kamra.api.add_stay_instruction", { department: dept, instruction: text.trim() }))
+              if (await act("pms_master.api.add_stay_instruction", { department: dept, instruction: text.trim() }))
                 setText("")
             }}
           >{translate("Add")}</Button>

@@ -77,7 +77,7 @@ const inr0 = (n: number) =>
 /** Group rooms held but not picked up: a lighter step of the brand ramp. */
 const HELD_SHADE = "color-mix(in oklab, var(--color-brand-600) 35%, var(--color-brand-50))"
 
-/** One night on the books: kamra.dashboards.occupancy_forecast. */
+/** One night on the books: pms_master.dashboards.occupancy_forecast. */
 interface ForecastDay {
   date: string
   booked: number
@@ -341,7 +341,7 @@ type BulkResult = { reservation: string; done?: number; error?: string }
 
 /** A ReservationList whose stays can be picked and checked in, checked out
  *  or cancelled together. Each stay goes through the same server call as
- *  one at a time (kamra.api.bulk_stays); one that fails is listed with why
+ *  one at a time (pms_master.api.bulk_stays); one that fails is listed with why
  *  and the rest still go through. */
 function BulkStays(props: Omit<React.ComponentProps<typeof ReservationList>, "selected" | "onToggle"> & {
   actions: { key: BulkAction; label: string; confirm?: string }[]
@@ -362,7 +362,7 @@ function BulkStays(props: Omit<React.ComponentProps<typeof ReservationList>, "se
     setBusy(true)
     setError(null)
     try {
-      const out = await call<{ results: BulkResult[] }>("kamra.api.bulk_stays", {
+      const out = await call<{ results: BulkResult[] }>("pms_master.api.bulk_stays", {
         action, reservations: live,
       })
       setResults(out.results.map((r) => ({ ...r, guest: guests[r.reservation] ?? r.reservation })))
@@ -588,7 +588,7 @@ export default function Today() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [kpi, setKpi] = useState<any>(null)
   // revenue and occupancy only when the server sent them (it leaves them
-  // out for the front desk: kamra.dashboards.FIGURE_ROLES)
+  // out for the front desk: pms_master.dashboards.FIGURE_ROLES)
   const figures = !!kpi && !kpi.figures_hidden
   const [busy, setBusy] = useState<string | null>(null)
   const [checkingIn, setCheckingIn] = useState<string | null>(null)
@@ -618,7 +618,7 @@ export default function Today() {
     try {
       const [s, k] = await Promise.all([
         getSnapshot(),
-        call("kamra.dashboards.property_dashboard", {
+        call("pms_master.dashboards.property_dashboard", {
           property: getCurrentProperty(),
         }).catch(() => null),
       ])

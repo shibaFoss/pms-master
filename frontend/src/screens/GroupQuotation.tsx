@@ -65,7 +65,7 @@ export default function GroupQuotation() {
 
   useEffect(() => {
     if (name)
-      call<Quote>("kamra.api.group_quotation", { group_booking: name })
+      call<Quote>("pms_master.api.group_quotation", { group_booking: name })
         .then(setD)
         .catch((e) => setError(serverError(e)))
   }, [name])

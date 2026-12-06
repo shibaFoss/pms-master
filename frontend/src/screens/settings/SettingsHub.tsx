@@ -43,7 +43,7 @@ import {
   CheckInStepsCard,
   NightAuditScheduleCard,
   HurdleRatesCard,
-  KamraVerifyCard,
+  PMSMasterVerifyCard,
   LaundryRatesCard,
   PaymentsSection,
   SpeedCheckCard,
@@ -99,8 +99,8 @@ const CUSTOM_PAGES: CustomPage[] = [
     description: "The payment-link gateway for advances and folio settlement.",
     keywords: "razorpay cashfree gateway payment link keys webhook" },
   { id: "ai", title: "AI assistant", group: "integrations", icon: Bot,
-    description: "Bring your own AI key for Kamra Agent in the console.",
-    keywords: "openai gemini groq openrouter key model llm kamra agent chat" },
+    description: "Bring your own AI key for PMS Master Agent in the console.",
+    keywords: "openai gemini groq openrouter key model llm pms_master agent chat" },
   { id: "claude", title: "AI access (MCP)", group: "access", icon: LayoutGrid,
     description: "Who may connect Claude or another AI client, what it may do here, and the live connections.",
     keywords: "mcp claude chatgpt n8n desktop connector oauth agent ai access read manage permissions roles block tools disconnect" },
@@ -114,7 +114,7 @@ const CUSTOM_PAGES: CustomPage[] = [
     description: "Saudi Arabia (FATOORA): seller details for every invoice XML.",
     keywords: "saudi vat fatoora e-invoice qr xml" },
   { id: "usage", title: "Usage reporting", group: "organisation", icon: Activity,
-    description: "The anonymous daily heartbeat to kamrapms.com, and an optional property registration.",
+    description: "The anonymous daily heartbeat to pms-master.example.com, and an optional property registration.",
     keywords: "telemetry heartbeat analytics privacy anonymous usage statistics register showcase opt out do not track" },
   { id: "appearance", title: "Appearance", group: "personal", icon: Palette,
     description: "Theme and language for this browser.",
@@ -168,7 +168,7 @@ export default function SettingsHub() {
   }, [])
   useEffect(() => {
     load()
-    call<{ country: string }[]>("kamra.api.localization_countries")
+    call<{ country: string }[]>("pms_master.api.localization_countries")
       .then((cs) => setCountries(cs.map((c) => c.country)))
       .catch(() => setCountries([]))
   }, [load, property])
@@ -409,7 +409,7 @@ export default function SettingsHub() {
             setToggleBusy(true)
             try {
               await setModuleEnabled(mod.id, on)
-              window.dispatchEvent(new Event("kamra:modules-changed"))
+              window.dispatchEvent(new Event("pms_master:modules-changed"))
               load()
             } catch (e) {
               setError(serverError(e))
@@ -543,7 +543,7 @@ function CustomPageBody({
     case "usage":
       return <UsageReportingPage />
     case "verify":
-      return <KamraVerifyCard />
+      return <PMSMasterVerifyCard />
     case "zatca":
       return <ZatcaCard property={property} />
     case "languages":

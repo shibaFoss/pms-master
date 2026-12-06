@@ -29,7 +29,7 @@ import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
      -> Guest moment (the property's SOP, optional)
      -> Check out
      -> Invoice (close each folio and issue its invoice, print links).
-   Every number and refusal comes from kamra.api.checkout_context, which
+   Every number and refusal comes from pms_master.api.checkout_context, which
    writes nothing; each button calls the one existing endpoint for that
    action, and check_out stays the only write that departs the guest.
    The invoice comes after check-out on purpose: check-out may still post
@@ -322,7 +322,7 @@ export default function CheckOutDialog(props: {
 
   const load = useCallback(async () => {
     try {
-      const c = await call<CheckoutContext>("kamra.api.checkout_context", {
+      const c = await call<CheckoutContext>("pms_master.api.checkout_context", {
         reservation: props.reservation,
       })
       setCtx(c)
@@ -517,7 +517,7 @@ export default function CheckOutDialog(props: {
   function collect() {
     return run(async () => {
       // every line is posted in one request: all of them or none
-      await call("kamra.api.add_folio_payments", {
+      await call("pms_master.api.add_folio_payments", {
         payments: allocate(payLines, ctx?.collect ?? []),
       })
       // a fresh single line for whatever is owed next
@@ -531,11 +531,11 @@ export default function CheckOutDialog(props: {
       for (const r of ctx?.refunds ?? []) {
         const mode = refundModes[r.kind + r.folio] || r.mode
         if (r.kind === "deposit") {
-          await call("kamra.api.refund_security_deposit", {
+          await call("pms_master.api.refund_security_deposit", {
             reservation: props.reservation, amount: r.amount, mode, note: reason,
           })
         } else {
-          await call("kamra.api.refund_folio_payment", {
+          await call("pms_master.api.refund_folio_payment", {
             folio: r.folio, amount: r.amount, mode, reason,
           })
         }
@@ -545,7 +545,7 @@ export default function CheckOutDialog(props: {
 
   function withhold() {
     return run(async () => {
-      await call("kamra.api.withhold_security_deposit", {
+      await call("pms_master.api.withhold_security_deposit", {
         reservation: props.reservation, amount: Number(withholdAmt), reason: withholdReason.trim(),
       })
       setWithholdAmt("")
@@ -556,7 +556,7 @@ export default function CheckOutDialog(props: {
   function shortenStay() {
     if (!early || early.applied) return
     return run(async () => {
-      await call("kamra.api.early_departure", {
+      await call("pms_master.api.early_departure", {
         reservation: props.reservation, reason: earlyReason.trim(),
         fee: earlyFee && earlyFee !== early.policy ? earlyFee : undefined,
       })
@@ -567,7 +567,7 @@ export default function CheckOutDialog(props: {
     const lc = ctx?.late_checkout
     if (!lc?.folio) return
     return run(async () => {
-      await call("kamra.api.add_folio_charge", {
+      await call("pms_master.api.add_folio_charge", {
         folio: lc.folio, charge_type: "Late Checkout",
         description: lateDesc.trim() || t("Late check-out"),
         amount: Number(lateAmt), gst_rate: Number(lateRate || 0),
@@ -580,31 +580,31 @@ export default function CheckOutDialog(props: {
   function postToRoom(b: PendingBill) {
     return run(async () => {
       if (b.kind === "pos") {
-        await call("kamra.pos.deliver_order", { order: b.name })
+        await call("pms_master.pos.deliver_order", { order: b.name })
         return
       }
       // handing the bag back: every piece is back, then it bills the stay
       if ((b.pieces_missing ?? 0) > 0 && b.items?.length)
-        await call("kamra.laundry.return_items", {
+        await call("pms_master.laundry.return_items", {
           order: b.name,
           rows: Object.fromEntries(b.items.map((i) => [i.row, i.qty])),
         })
-      await call("kamra.laundry.deliver_laundry", { order: b.name })
+      await call("pms_master.laundry.deliver_laundry", { order: b.name })
     }, false)
   }
 
   function markReady(b: PendingBill) {
     return run(async () => {
       if (b.status === "Collected")
-        await call("kamra.laundry.laundry_status", { order: b.name, status: "In Process" })
-      await call("kamra.laundry.laundry_status", { order: b.name, status: "Ready" })
+        await call("pms_master.laundry.laundry_status", { order: b.name, status: "In Process" })
+      await call("pms_master.laundry.laundry_status", { order: b.name, status: "Ready" })
     }, false)
   }
 
   function payAtOutlet(b: PendingBill) {
     return run(async () => {
       const m = outletModes[b.name] || b.pay_modes[0]
-      await call("kamra.pos.pay_order", { order: b.name, mode: m, ...cardArgs(m, outletCards[b.name]?.network, outletCards[b.name]?.last4) })
+      await call("pms_master.pos.pay_order", { order: b.name, mode: m, ...cardArgs(m, outletCards[b.name]?.network, outletCards[b.name]?.last4) })
     })
   }
 
@@ -620,7 +620,7 @@ export default function CheckOutDialog(props: {
     setError(null)
     try {
       if (ctx?.pin_required) await ensureUnlocked()
-      for (const f of folios) await call("kamra.api.close_folio", { folio: f })
+      for (const f of folios) await call("pms_master.api.close_folio", { folio: f })
       await load()
       return true
     } catch (e) {
@@ -652,7 +652,7 @@ export default function CheckOutDialog(props: {
         const ready = readyToInvoice(fresh)
         if (fresh?.till.open && ready.length) {
           if (fresh.pin_required) await ensureUnlocked()
-          for (const f of ready) await call("kamra.api.close_folio", { folio: f.folio })
+          for (const f of ready) await call("pms_master.api.close_folio", { folio: f.folio })
           await load()
         }
       } catch (invErr) {

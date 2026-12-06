@@ -78,7 +78,7 @@ export default function KitchenPrinters() {
       setPrinters([])
       return
     }
-    call<KitchenPrinter[]>("kamra.printing.printers", { property })
+    call<KitchenPrinter[]>("pms_master.printing.printers", { property })
       .then((rows) => {
         setPrinters(rows)
         setErr(null)
@@ -89,7 +89,7 @@ export default function KitchenPrinters() {
   useEffect(() => {
     load()
     if (!property) return
-    call<{ name: string; outlet_name: string }[]>("kamra.pos.outlets", { property })
+    call<{ name: string; outlet_name: string }[]>("pms_master.pos.outlets", { property })
       .then(setOutlets)
       .catch((e) => setErr(serverError(e)))
     const tm = setInterval(load, 15_000)
@@ -123,7 +123,7 @@ export default function KitchenPrinters() {
     setErr(null)
     try {
       const { name, ...printer } = form
-      await call("kamra.printing.save_printer", {
+      await call("pms_master.printing.save_printer", {
         property,
         name: name || null,
         printer: JSON.stringify(printer),
@@ -142,7 +142,7 @@ export default function KitchenPrinters() {
     if (!canEdit) return
     setErr(null)
     try {
-      await call("kamra.printing.delete_printer", { name: p.name })
+      await call("pms_master.printing.delete_printer", { name: p.name })
       setNote(t("Printer removed."))
       load()
     } catch (e) {
@@ -154,7 +154,7 @@ export default function KitchenPrinters() {
     if (!canEdit) return
     setErr(null)
     try {
-      await call("kamra.printing.test_print", { name: p.name })
+      await call("pms_master.printing.test_print", { name: p.name })
       setNote(
         p.connection === "Print station"
           ? t("Test page sent. It prints on the kitchen screen set to print for {printer}.", {

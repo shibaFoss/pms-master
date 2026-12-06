@@ -4,7 +4,7 @@
     text into the box; we read it once the typing stops. Where the browser
     can read codes itself (Chrome on Android and Mac, Safari), "Use camera"
     reads the QR on the card instead. The server turns the text into guest
-    fields (kamra.id_scan.read_id_scan); nothing is saved from here. */
+    fields (pms_master.id_scan.read_id_scan); nothing is saved from here. */
 
 import { useEffect, useRef, useState } from "react"
 import { Camera, Loader2, ScanLine, X } from "lucide-react"
@@ -52,7 +52,7 @@ export default function IdScan({ onRead, onClose }: {
     setBusy(true)
     setErr(null)
     try {
-      onRead(await call<IdRead>("kamra.id_scan.read_id_scan", { property: getCurrentProperty(), text: raw }))
+      onRead(await call<IdRead>("pms_master.id_scan.read_id_scan", { property: getCurrentProperty(), text: raw }))
     } catch (e) {
       setErr(serverError(e))
       setText("")

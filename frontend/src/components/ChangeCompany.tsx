@@ -1,5 +1,5 @@
 /*  Change (or remove) the company a stay bills to, mid-stay or at
-    check-out. The server (kamra.api.change_stay_company) moves the posted
+    check-out. The server (pms_master.api.change_stay_company) moves the posted
     charges, runs credit control for the new company and logs who and why;
     this panel only collects the choice. */
 
@@ -33,7 +33,7 @@ export default function ChangeCompany({ reservation, current, onDone, onCancel }
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    call<{ companies: Company[] }>("kamra.api.booking_options", { property: getCurrentProperty() })
+    call<{ companies: Company[] }>("pms_master.api.booking_options", { property: getCurrentProperty() })
       .then((o) => setCompanies(o.companies.filter((c) => c.name !== current)))
       .catch((e) => setError(serverError(e)))
   }, [current])
@@ -42,7 +42,7 @@ export default function ChangeCompany({ reservation, current, onDone, onCancel }
     setBusy(true)
     setError(null)
     try {
-      await call("kamra.api.change_stay_company", {
+      await call("pms_master.api.change_stay_company", {
         reservation, company: company || null, move, reason: reason.trim(),
         override_reason: override.trim() || undefined,
       })

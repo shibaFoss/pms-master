@@ -54,7 +54,7 @@ export default function LinkedRecords({
   const navigate = useNavigate()
 
   useEffect(() => {
-    call<Links>("kamra.api.linked_records", { doctype, name })
+    call<Links>("pms_master.api.linked_records", { doctype, name })
       .then(setLinks)
       .catch(() => setLinks(null))
   }, [doctype, name])

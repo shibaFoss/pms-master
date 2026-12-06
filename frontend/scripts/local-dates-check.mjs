@@ -57,17 +57,17 @@ assert.equal(t(ask, dates.momentParts(synced, language, { now })),
   "A última sincronização completa saiu no dia 17-11 às 09:15. O gerenciador de canais aceita uma por dia: enviar outra mesmo assim?")
 assert.equal(t("{date} at {time}", dates.momentParts(synced, language, { now })), "17-11 às 09:15")
 
-// English keeps the format Kamra already uses (RoomDrawer's useDates): day and short month, and hh:mm.
+// English keeps the format PMS Master already uses (RoomDrawer's useDates): day and short month, and hh:mm.
 language = "en"
 assert.deepEqual(dates.momentParts(synced, language, { locale: "en-GB", now }), { date: "17 Nov", time: "09:15" })
 assert.equal(t(ask, dates.momentParts(synced, language, { locale: "en-GB", now })),
   "The last full sync went out on 17 Nov at 09:15. The channel manager admits one a day: send another anyway?")
 // A moment outside the current year carries the year.
 assert.deepEqual(dates.momentParts(lastYear, language, { locale: "en-GB", now }), { date: "30 Dec 2025", time: "23:05" })
-const kamra = new Date(2026, 10, 17, 9, 15)
+const pms_master = new Date(2026, 10, 17, 9, 15)
 assert.deepEqual(dates.momentParts(synced, language, { now }), {
-  date: kamra.toLocaleDateString(undefined, { day: "numeric", month: "short" }),
-  time: kamra.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }),
+  date: pms_master.toLocaleDateString(undefined, { day: "numeric", month: "short" }),
+  time: pms_master.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }),
 })
 
 // The screens show these formats, not the raw server value.

@@ -154,9 +154,9 @@ export async function ticketAssetsReady(doc: Document) {
 
 /** Print without a popup. Popups get blocked on a till; an iframe does not. */
 export function printThermal(title: string, body: string): boolean {
-  document.querySelectorAll("iframe[data-kamra-print]").forEach((n) => n.remove())
+  document.querySelectorAll("iframe[data-pms_master-print]").forEach((n) => n.remove())
   const iframe = document.createElement("iframe")
-  iframe.setAttribute("data-kamra-print", "1")
+  iframe.setAttribute("data-pms_master-print", "1")
   iframe.setAttribute("title", translate(title))
   iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0"
   document.body.appendChild(iframe)
@@ -189,7 +189,7 @@ export function printThermal(title: string, body: string): boolean {
 
 /** Fired when a print looked like it waited on a dialog: the till can tell
  *  staff how to print silently (Chrome --kiosk-printing). */
-export const PRINT_DIALOG_EVENT = "kamra:print-dialog"
+export const PRINT_DIALOG_EVENT = "pms_master:print-dialog"
 
 export interface KotLine {
   item_name: string

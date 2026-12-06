@@ -48,15 +48,15 @@ assert.equal(store.data.size, 1, "the other bill is untouched")
 
 // rubbish, other apps' keys and half lines are ignored, never thrown
 store.setItem("pos_print_kot", "1")
-store.setItem("kamra.pos.waiting.BAD", "{not json")
-store.setItem("kamra.pos.waiting.SHAPE", JSON.stringify({ outlet: "Cafe", lines: "x" }))
-store.setItem("kamra.pos.waiting.HALF", JSON.stringify({ outlet: "Cafe", lines: [line("ok"), { key: "x" }, null, line("zero", 0)] }))
+store.setItem("pms_master.pos.waiting.BAD", "{not json")
+store.setItem("pms_master.pos.waiting.SHAPE", JSON.stringify({ outlet: "Cafe", lines: "x" }))
+store.setItem("pms_master.pos.waiting.HALF", JSON.stringify({ outlet: "Cafe", lines: [line("ok"), { key: "x" }, null, line("zero", 0)] }))
 const all = readAllWaiting(store)
 assert.deepEqual(Object.keys(all).sort(), ["HALF", "ORD-2"])
 assert.deepEqual(all.HALF.lines, [line("ok")])
 
 // whatever is stored, a line handed to the till has everything the screen reads
-store.setItem("kamra.pos.waiting.OLD", JSON.stringify({ outlet: "Cafe", lines: [
+store.setItem("pms_master.pos.waiting.OLD", JSON.stringify({ outlet: "Cafe", lines: [
   { key: "k1", menu_item: "dish-1", qty: 2 },
   { key: "k2", menu_item: "dish-2", qty: "2" },
   { key: "k3", menu_item: "dish-3", qty: 1.5 },
@@ -67,7 +67,7 @@ assert.deepEqual(readWaiting(store, "OLD").lines, [
   { key: "k1", menu_item: "dish-1", item_name: "dish-1", price: 0, is_veg: 0, qty: 2, instructions: "", options: [], group_ids: [] },
   { key: "k5", menu_item: "dish-5", item_name: "dish-5", price: 0, is_veg: 0, qty: 1, instructions: "", options: ["a"], group_ids: [] },
 ], "missing or mistyped fields are made safe; no whole quantity or a repeated id drops the line")
-store.removeItem("kamra.pos.waiting.OLD")
+store.removeItem("pms_master.pos.waiting.OLD")
 
 // a blocked or full store leaves the till working
 const broken = {
@@ -99,7 +99,7 @@ assert.deepEqual(putBack([line("c"), line("a", 1)], [line("a", 2), line("b")]), 
 assert.deepEqual(putBack([], [line("a")]), [line("a")])
 
 // which bill another tab's change is about
-assert.equal(waitingOrder("kamra.pos.waiting.ORD-1"), "ORD-1")
+assert.equal(waitingOrder("pms_master.pos.waiting.ORD-1"), "ORD-1")
 assert.equal(waitingOrder("pos_print_kot"), null)
 assert.equal(waitingOrder(null), null)
 

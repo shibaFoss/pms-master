@@ -3,7 +3,7 @@
     already on file, still valid, and have been used on earlier stays, so
     the desk reuses them instead of asking again. Edits go to the Guest
     record. Everything here is a warning or a record: it never blocks a
-    check-in. Data from kamra.api.guest_journey (documents). */
+    check-in. Data from pms_master.api.guest_journey (documents). */
 
 import { useEffect, useRef, useState } from "react"
 import { Camera, FileX2, ImageOff, ShieldCheck, Trash2, Upload, UserRound } from "lucide-react"

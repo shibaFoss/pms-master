@@ -86,7 +86,7 @@ for (const file of walk(src)) {
 
 // Finish setup receives its labels and help text from this server endpoint.
 // Include those literals so new checklist copy appears in the catalog too.
-const checklistFile = path.join(root, "../kamra/onboarding.py")
+const checklistFile = path.join(root, "../pms_master/onboarding.py")
 const serverCall = /\b_\(\s*(["'])((?:\\.|(?!\1)[^\\])*)\1\s*\)/g
 for (const match of fs.readFileSync(checklistFile, "utf8").matchAll(serverCall)) {
   add(
@@ -96,7 +96,7 @@ for (const match of fs.readFileSync(checklistFile, "utf8").matchAll(serverCall))
 }
 
 // These server defaults are displayed as menu categories, courses, stations and tags.
-const settingsFile = path.join(root, "../kamra/settings.py")
+const settingsFile = path.join(root, "../pms_master/settings.py")
 const menuDefaults = /\bS\("menu_(?:categories|courses|prep_stations|allergen_tags)",\s*"[^"\n]*",\s*"textarea",\s*"((?:\\.|[^"\\])*)"/g
 for (const match of fs.readFileSync(settingsFile, "utf8").matchAll(menuDefaults)) {
   for (const option of match[1].replace(/\\n/g, "\n").split("\n")) {

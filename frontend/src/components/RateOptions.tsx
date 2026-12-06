@@ -110,7 +110,7 @@ export function RateOptions({
     if (!roomType || !checkIn || !checkOut) return
     let live = true
     const h = setTimeout(() => {
-      call<Options>("kamra.rates.rate_options", {
+      call<Options>("pms_master.rates.rate_options", {
         property: getCurrentProperty(),
         room_type: roomType,
         check_in_date: checkIn,

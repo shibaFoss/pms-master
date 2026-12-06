@@ -16,7 +16,7 @@ export default function TrackingConsent({ property, ga4, pixel }: {
 }) {
   const { t } = useT()
   const { status } = useAuth()
-  const key = `kamra_tracking_consent:${property}`
+  const key = `pms_master_tracking_consent:${property}`
   const [choice, setChoice] = useState(() => {
     try { return localStorage.getItem(key) } catch { return null }
   })

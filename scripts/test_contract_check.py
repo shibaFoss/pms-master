@@ -17,11 +17,11 @@ from contract_check import check
 BASE = {
 	"version": "2.7.8",
 	"tools": {
-		"get_folio": {"target": "kamra.api.get_folio", "inputs": {"reservation": "string"},
+		"get_folio": {"target": "pms_master.api.get_folio", "inputs": {"reservation": "string"},
 		              "required": ["reservation"], "mutating": False},
 	},
 	"methods": {
-		"kamra.api.get_folio": {"params": {"reservation": {"default": False}},
+		"pms_master.api.get_folio": {"params": {"reservation": {"default": False}},
 		                        "response_keys": ["balance", "charges", "name"]},
 	},
 	"scopes": {"cashier.read": {"tools": ["get_folio"], "rest": []}},
@@ -67,7 +67,7 @@ class ContractCheckTest(unittest.TestCase):
 	def test_new_optional_input_passes(self):
 		def add(h):
 			h["tools"]["get_folio"]["inputs"]["folio"] = "string"
-			h["methods"]["kamra.api.get_folio"]["params"]["folio"] = {"default": True}
+			h["methods"]["pms_master.api.get_folio"]["params"]["folio"] = {"default": True}
 		self.assertTrue(check(BASE, head(a=add), [])[0])
 
 	def test_new_required_input_fails(self):
@@ -78,24 +78,24 @@ class ContractCheckTest(unittest.TestCase):
 
 	def test_new_required_parameter_fails(self):
 		def add(h):
-			h["methods"]["kamra.api.get_folio"]["params"]["folio"] = {"default": False}
+			h["methods"]["pms_master.api.get_folio"]["params"]["folio"] = {"default": False}
 		self.assertFalse(check(BASE, head(a=add), [])[0])
 
 	def test_removed_parameter_fails(self):
 		def drop(h):
-			h["methods"]["kamra.api.get_folio"]["params"].clear()
+			h["methods"]["pms_master.api.get_folio"]["params"].clear()
 		self.assertFalse(check(BASE, head(d=drop), [])[0])
 
 	def test_removed_response_key_fails(self):
 		def drop(h):
-			h["methods"]["kamra.api.get_folio"]["response_keys"].remove("balance")
+			h["methods"]["pms_master.api.get_folio"]["response_keys"].remove("balance")
 		ok, lines = check(BASE, head(d=drop), [])
 		self.assertFalse(ok)
-		self.assertIn("method:kamra.api.get_folio:response:balance", "\n".join(lines))
+		self.assertIn("method:pms_master.api.get_folio:response:balance", "\n".join(lines))
 
 	def test_new_response_key_passes(self):
 		def add(h):
-			h["methods"]["kamra.api.get_folio"]["response_keys"].append("currency")
+			h["methods"]["pms_master.api.get_folio"]["response_keys"].append("currency")
 		self.assertTrue(check(BASE, head(a=add), [])[0])
 
 	def test_removed_payload_key_event_and_scope_fail(self):

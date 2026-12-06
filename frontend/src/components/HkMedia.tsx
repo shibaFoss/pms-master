@@ -97,7 +97,7 @@ export function HkTaskMediaPanel({ row }: { row: Row; reload: () => void }) {
   const [urls, setUrls] = useState<string[] | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const loadMedia = useCallback(() => {
-    call<string[]>("kamra.api.hk_task_media", { task: row.name })
+    call<string[]>("pms_master.api.hk_task_media", { task: row.name })
       .then(setUrls)
       .catch((e) => setErr(serverError(e)))
   }, [row.name])
@@ -106,7 +106,7 @@ export function HkTaskMediaPanel({ row }: { row: Row; reload: () => void }) {
   async function del(url: string) {
     if (!confirm(translate("Remove this photo/video?"))) return
     try {
-      await call("kamra.api.hk_delete_media", { task: row.name, file_url: url })
+      await call("pms_master.api.hk_delete_media", { task: row.name, file_url: url })
       loadMedia()
     } catch (e) {
       setErr(serverError(e))
@@ -143,7 +143,7 @@ export function RoomMediaButton({ room }: { room: string }) {
     setOpen(true)
     if (urls === null) {
       try {
-        setUrls(await call<string[]>("kamra.api.hk_room_media", { room }))
+        setUrls(await call<string[]>("pms_master.api.hk_room_media", { room }))
       } catch {
         setUrls([])
       }

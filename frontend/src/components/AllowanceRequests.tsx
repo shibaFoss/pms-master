@@ -2,7 +2,7 @@
     (a rejection says why); at the desk, a manager can approve on the spot
     by picking their name and typing their own PIN. A signed-in manager
     types their PIN too: it is the signature on the allowance voucher.
-    Nothing is on the bill until it is approved. The server (kamra.api.decide_allowance) checks who
+    Nothing is on the bill until it is approved. The server (pms_master.api.decide_allowance) checks who
     may approve; agents never can. */
 
 import { useCallback, useEffect, useState } from "react"
@@ -69,7 +69,7 @@ export default function AllowanceRequests({ property, folio, cityLedgerAccount, 
   const [pin, setPin] = useState("")
 
   const load = useCallback(() => {
-    call<{ requests: Req[]; can_decide: boolean }>("kamra.api.allowance_requests", {
+    call<{ requests: Req[]; can_decide: boolean }>("pms_master.api.allowance_requests", {
       property, status, folio, city_ledger_account: cityLedgerAccount,
     })
       .then((r) => { setRows(r.requests); setCanDecide(r.can_decide) })
@@ -82,7 +82,7 @@ export default function AllowanceRequests({ property, folio, cityLedgerAccount, 
     setError(null)
     try {
       if (ownPin && pinStatus?.required) await ensureUnlocked()
-      await call("kamra.api.decide_allowance", { allowance_request: req, ...params })
+      await call("pms_master.api.decide_allowance", { allowance_request: req, ...params })
       setRejecting(null); setOnSpot(null); setNote(""); setPin("")
       load()
       onChanged?.()
@@ -96,7 +96,7 @@ export default function AllowanceRequests({ property, folio, cityLedgerAccount, 
   function startOnSpot(req: string) {
     setOnSpot(req)
     if (approvers === null)
-      call<Approver[]>("kamra.api.allowance_approvers", { property })
+      call<Approver[]>("pms_master.api.allowance_approvers", { property })
         .then((a) => { setApprovers(a); if (a.length === 1) setSup(a[0].user) })
         .catch(() => setApprovers([]))
   }

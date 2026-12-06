@@ -90,7 +90,7 @@ assert.ok(!("cost_per_unit" in receiveRow(cups, { ...box, price: "" })))
 assert.deepEqual(receiveRow(cups, { qty: "10", unit: "stock", size: "", price: "2500" }),
   { ingredient: "ING-1", uom: "pc", qty: 10, cost_per_unit: 2500 })
 
-// a recipe's cost per portion and margin: the same rule as kamra/inventory.py
+// a recipe's cost per portion and margin: the same rule as pms_master/inventory.py
 const ings = [
   { name: "M", ingredient_name: "Milk", cost_per_unit: 20 },
   { name: "B", ingredient_name: "Beans", cost_per_unit: 220 },

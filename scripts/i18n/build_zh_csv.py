@@ -1,7 +1,7 @@
-"""Build kamra/translations/zh.csv from the extracted backend strings.
+"""Build pms_master/translations/zh.csv from the extracted backend strings.
 
 Frappe translates `_()` text and doctype labels from an app-level CSV:
-`kamra/translations/<language>.csv`, one `source,translation` row each. That
+`pms_master/translations/<language>.csv`, one `source,translation` row each. That
 file is the source of truth for the Chinese catalogue; this script only helps
 maintain it.
 
@@ -28,7 +28,7 @@ ROOT = HERE.parents[1]
 STRINGS = HERE / "backend-strings.csv"
 TODO = HERE / "backend-strings-todo.csv"
 UI_DICT = ROOT / "frontend" / "src" / "i18n" / "locales" / "zh-CN.json"
-ZH_CSV = ROOT / "kamra" / "translations" / "zh.csv"
+ZH_CSV = ROOT / "pms_master" / "translations" / "zh.csv"
 
 
 def placeholders(text: str) -> set[str]:

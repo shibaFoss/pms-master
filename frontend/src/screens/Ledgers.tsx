@@ -61,7 +61,7 @@ type Ledger = {
 }
 
 /** Guest + Deposit ledger postings per folio against each folio's balance
- *  (kamra.ledger.folio_reconciliation). */
+ *  (pms_master.ledger.folio_reconciliation). */
 type Recon = {
   in_balance: boolean
   ledger_net: number
@@ -91,7 +91,7 @@ export default function Ledgers() {
     if (!open) { setDetail(null); return }
     let stale = false
     setDetail(null)
-    call<{ rows: DetailRow[]; truncated?: boolean }>("kamra.ledger.ledger_detail", {
+    call<{ rows: DetailRow[]; truncated?: boolean }>("pms_master.ledger.ledger_detail", {
       property: getCurrentProperty(), ledger: open, business_date: date || undefined,
     }).then((r) => { if (!stale) { setDetail(r.rows); setCapped(!!r.truncated) } })
       .catch(() => { if (!stale) setDetail([]) })
@@ -107,7 +107,7 @@ export default function Ledgers() {
         ledgers: Ledger[]
         in_balance: boolean | null
         reconciliation: Recon | null
-      }>("kamra.ledger.ledger_balances", {
+      }>("pms_master.ledger.ledger_balances", {
         property: getCurrentProperty(),
         business_date: date || undefined,
       })
@@ -120,7 +120,7 @@ export default function Ledgers() {
         setFrom(String(bal.business_date).slice(0, 8) + "01")
         return
       }
-      const j = await call<{ rows: JournalRow[] }>("kamra.ledger.journal_by_transaction_code", {
+      const j = await call<{ rows: JournalRow[] }>("pms_master.ledger.journal_by_transaction_code", {
         property: getCurrentProperty(), business_date: date, from_date: from || date, to_date: date,
       })
       if (mine !== seq.current) return
