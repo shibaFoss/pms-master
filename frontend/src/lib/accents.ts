@@ -4,7 +4,7 @@
  * resolve for backward compatibility. */
 
 export const PRESETS: { name: string; hex: string }[] = [
-  { name: "Emerald", hex: "#0f6b54" },
+  { name: "Emerald", hex: "#078E89" },
   { name: "Ocean", hex: "#0369a1" },
   { name: "Royal", hex: "#4f46e5" },
   { name: "Sunset", hex: "#c2410c" },
@@ -15,7 +15,7 @@ const PRESET_HEX: Record<string, string> = Object.fromEntries(
   PRESETS.map((p) => [p.name, p.hex]),
 )
 
-const DEFAULT = "#0f6b54"
+const DEFAULT = "#078E89"
 
 function toRgb(hex: string): [number, number, number] {
   const h = hex.replace("#", "")

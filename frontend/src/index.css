@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@fontsource-variable/outfit";
 
 /* Theme toggle uses <html class="dark"> (see lib/theme.ts). Without this,
    Tailwind v4's dark: variants follow prefers-color-scheme — or worse, paint
@@ -6,28 +7,35 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* PMS Master brand: deep hotel green, warm neutrals */
-  --color-brand-50: #ecf7f2;
-  --color-brand-100: #d2ece0;
-  --color-brand-600: #0f6b54;
-  --color-brand-700: #0b5442;
-  --color-brand-900: #073527;
+  /* PMS Master brand: dark ink, cyan accent, warm stone neutrals */
+  --color-brand-50: #eef8f7;
+  --color-brand-100: #d7efec;
+  --color-brand-500: #08a7a1;
+  --color-brand-600: #078e89;
+  --color-brand-700: #06746f;
+  --color-brand-800: #045d59;
+  --color-brand-900: #064b48;
+  --color-ink: #111827;
 
-  /* CJK fallbacks. Tailwind's default sans stack stops at system-ui, which on
-     some Linux/distro images resolves to a face without Han glyphs. Naming the
-     common Simplified Chinese faces keeps 简体中文 identical across Windows,
-     macOS and the Docker image that renders print/PDF output. Latin text still
-     resolves first, so English typography is unchanged. */
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, "Noto Sans", "Noto Sans SC", "PingFang SC",
-    "Microsoft YaHei", "Hiragino Sans GB", "Source Han Sans SC",
-    "WenQuanYi Micro Hei", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  /* Outfit first; CJK fallbacks keep Chinese and other scripts readable on
+     Linux, Windows, macOS, and the Docker image used for print/PDF output. */
+  --font-sans: "Outfit", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, "Noto Sans", "Noto Sans SC",
+    "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB",
+    "Source Han Sans SC", "WenQuanYi Micro Hei", sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji";
 
-  /* Neutrals carry a faint warm bias so the greys read as chosen, not the
-     stock cool zinc. Dark mode + print remap these below. */
-  --color-zinc-50: #f8f7f5;
-  --color-zinc-100: #f1efec;
-  --color-zinc-200: #e6e3de;
+  /* Warm neutrals, not stock cool zinc. Dark mode + print remap these below. */
+  --color-zinc-50: #fbfaf7;
+  --color-zinc-100: #f3f1ed;
+  --color-zinc-200: #e8e5df;
+  --color-zinc-300: #d7d2c9;
+  --color-zinc-400: #a9a39a;
+  --color-zinc-500: #777168;
+  --color-zinc-600: #57524b;
+  --color-zinc-700: #423e38;
+  --color-zinc-800: #2c2925;
+  --color-zinc-900: #171512;
 }
 
 html {
@@ -39,23 +47,26 @@ html {
    use bg-black so they stay dark in both themes. */
 .dark {
   color-scheme: dark;
-  --color-white: #1c1c1f;
-  --color-zinc-50: #151517;
-  --color-zinc-100: #232326;
-  --color-zinc-200: #2f2f34;
-  --color-zinc-300: #43434a;
-  --color-zinc-400: #8a8a93;
-  --color-zinc-500: #a7a7b0;
-  --color-zinc-600: #c6c6cd;
-  --color-zinc-700: #dadade;
-  --color-zinc-800: #ebebee;
-  --color-zinc-900: #f6f6f7;
+  --color-white: #1c1a17;
+  --color-ink: #fbfaf7;
+  --color-zinc-50: #151412;
+  --color-zinc-100: #23211e;
+  --color-zinc-200: #2f2c28;
+  --color-zinc-300: #444039;
+  --color-zinc-400: #8a8378;
+  --color-zinc-500: #a9a39a;
+  --color-zinc-600: #d1cdc5;
+  --color-zinc-700: #e2ded6;
+  --color-zinc-800: #efece5;
+  --color-zinc-900: #fbfaf7;
   --color-zinc-950: #ffffff;
-  --color-brand-50: #10312a;
-  --color-brand-100: #154438;
-  --color-brand-600: #189776;
-  --color-brand-700: #41c39e;
-  --color-brand-900: #cdeee0;
+  --color-brand-50: #0d2f2d;
+  --color-brand-100: #144743;
+  --color-brand-500: #35c2ba;
+  --color-brand-600: #4ed3cb;
+  --color-brand-700: #7ee7e0;
+  --color-brand-800: #a9f0eb;
+  --color-brand-900: #d2f8f4;
   --color-rose-50: #391521;
   --color-rose-200: #5c2537;
   --color-rose-500: #fb7185;
@@ -87,22 +98,25 @@ html {
   .dark {
     color-scheme: light;
     --color-white: #ffffff;
-    --color-zinc-50: #fafafa;
-    --color-zinc-100: #f4f4f5;
-    --color-zinc-200: #e4e4e7;
-    --color-zinc-300: #d4d4d8;
-    --color-zinc-400: #a1a1aa;
-    --color-zinc-500: #71717a;
-    --color-zinc-600: #52525b;
-    --color-zinc-700: #3f3f46;
-    --color-zinc-800: #27272a;
-    --color-zinc-900: #18181b;
+    --color-ink: #111827;
+    --color-zinc-50: #fbfaf7;
+    --color-zinc-100: #f3f1ed;
+    --color-zinc-200: #e8e5df;
+    --color-zinc-300: #d7d2c9;
+    --color-zinc-400: #a9a39a;
+    --color-zinc-500: #777168;
+    --color-zinc-600: #57524b;
+    --color-zinc-700: #423e38;
+    --color-zinc-800: #2c2925;
+    --color-zinc-900: #171512;
     --color-zinc-950: #09090b;
-    --color-brand-50: #ecf7f2;
-    --color-brand-100: #d2ece0;
-    --color-brand-600: #0f6b54;
-    --color-brand-700: #0b5442;
-    --color-brand-900: #073527;
+    --color-brand-50: #eef8f7;
+    --color-brand-100: #d7efec;
+    --color-brand-500: #08a7a1;
+    --color-brand-600: #078e89;
+    --color-brand-700: #06746f;
+    --color-brand-800: #045d59;
+    --color-brand-900: #064b48;
     --color-rose-50: #fff1f2;
     --color-rose-200: #fecdd3;
     --color-rose-500: #f43f5e;
@@ -131,7 +145,7 @@ html {
 }
 
 body {
-  @apply bg-zinc-50 text-zinc-900 antialiased;
+  @apply bg-zinc-50 text-ink antialiased;
 }
 
 /* Dropdowns: the browser's own arrow sits flush against the border. Draw

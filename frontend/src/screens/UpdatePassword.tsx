@@ -10,9 +10,9 @@ import { useT, t as translate } from "../lib/i18n"
 import { Button } from "../components/ui/button"
 
 const inputCls =
-  "w-full rounded border border-[#E2E8F0] bg-[#ffffff] px-3 py-2 text-sm " +
-  "text-[#191c1e] placeholder:text-[#6f7a71] " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-[#1E7B4F]"
+  "w-full rounded border border-[#E8E5DF] bg-[#ffffff] px-3 py-2 text-sm " +
+  "text-[#111827] placeholder:text-[#57524B] " +
+  "focus:outline-2 focus:outline-offset-1 focus:outline-[#08A7A1]"
 
 export default function UpdatePassword() {
   const { t } = useT()
@@ -39,12 +39,12 @@ export default function UpdatePassword() {
   if (!byKey && status === "anon") {
     return (
       <Shell>
-        <p className="text-sm text-[#3f4941]">
+        <p className="text-sm text-[#423E38]">
           {t("To reset your password, ask for a link from the sign-in screen.")}
         </p>
         <Link
           to="/login"
-          className="mt-4 inline-block text-sm font-medium text-[#1E7B4F] hover:underline"
+          className="mt-4 inline-block text-sm font-medium text-[#08A7A1] hover:underline"
         >
           {t("Back to sign in")}
         </Link>
@@ -55,7 +55,7 @@ export default function UpdatePassword() {
   if (status === "loading" && !byKey) {
     return (
       <Shell>
-        <p className="text-sm text-[#6f7a71]">{t("Loading…")}</p>
+        <p className="text-sm text-[#57524B]">{t("Loading…")}</p>
       </Shell>
     )
   }
@@ -86,14 +86,14 @@ export default function UpdatePassword() {
 
   return (
     <Shell>
-      <h1 className="mb-1 text-lg font-semibold text-[#1C3F38]">
+      <h1 className="mb-1 text-lg font-semibold text-[#111827]">
         {expired
           ? t("Your password has expired")
           : byKey
             ? t("Choose a new password")
             : t("Change password")}
       </h1>
-      <p className="mb-4 text-sm text-[#6f7a71]">
+      <p className="mb-4 text-sm text-[#57524B]">
         {byKey
           ? t("Pick a password you have not used on this hotel before.")
           : t("Enter your current password, then the new one twice.")}
@@ -108,7 +108,7 @@ export default function UpdatePassword() {
       >
         {!byKey && (
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-[#3f4941]">
+            <span className="mb-1 block text-xs font-medium text-[#423E38]">
               {t("Current password")}
             </span>
             <input
@@ -122,7 +122,7 @@ export default function UpdatePassword() {
           </label>
         )}
         <label className="block">
-          <span className="mb-1 block text-xs font-medium text-[#3f4941]">
+          <span className="mb-1 block text-xs font-medium text-[#423E38]">
             {t("New password")}
           </span>
           <input
@@ -135,7 +135,7 @@ export default function UpdatePassword() {
           />
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs font-medium text-[#3f4941]">
+          <span className="mb-1 block text-xs font-medium text-[#423E38]">
             {t("Confirm new password")}
           </span>
           <input
@@ -157,11 +157,11 @@ export default function UpdatePassword() {
           </div>
         )}
         {done && (
-          <p className="text-sm text-[#1E7B4F]">{t("Password updated. Signing you in…")}</p>
+          <p className="text-sm text-[#08A7A1]">{t("Password updated. Signing you in…")}</p>
         )}
 
         <Button
-          className="w-full justify-center rounded bg-[#1E7B4F] py-2 text-white hover:bg-[#00613a]"
+          className="w-full justify-center rounded bg-[#08A7A1] py-2 text-white hover:bg-[#06746F]"
           disabled={
             busy ||
             mismatch ||
@@ -178,7 +178,7 @@ export default function UpdatePassword() {
       {!byKey && (
         <Link
           to="/"
-          className="mt-4 inline-block text-sm text-[#6f7a71] hover:text-[#1E7B4F]"
+          className="mt-4 inline-block text-sm text-[#57524B] hover:text-[#08A7A1]"
         >
           {t("Cancel")}
         </Link>
@@ -190,21 +190,21 @@ export default function UpdatePassword() {
 function Shell(props: { children: ReactNode }) {
   return (
     <div
-      className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#f7f9fb] px-4"
+      className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#FBFAF7] px-4"
       style={{ colorScheme: "light" }}
     >
-      <div className="fixed inset-x-0 top-0 h-[5px] bg-[#1C3F38]" aria-hidden />
+      <div className="fixed inset-x-0 top-0 h-[5px] bg-[#111827]" aria-hidden />
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-2">
           <img src={asset("pms-master.svg")} alt="PMS Master" className="size-16" />
           <span
-            className="text-2xl font-semibold tracking-[0.02em] text-[#1C3F38]"
-            style={{ fontFamily: "Montserrat, ui-sans-serif, system-ui, sans-serif" }}
+            className="text-2xl font-semibold tracking-[0.02em] text-[#111827]"
+            style={{ fontFamily: "Outfit, ui-sans-serif, system-ui, sans-serif" }}
           >
             PMS Master
           </span>
         </div>
-        <div className="rounded border border-[#E2E8F0] bg-white p-6">{props.children}</div>
+        <div className="rounded border border-[#E8E5DF] bg-white p-6">{props.children}</div>
       </div>
     </div>
   )

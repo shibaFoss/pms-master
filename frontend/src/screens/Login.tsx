@@ -9,9 +9,9 @@ import { useOfferedLanguages, useT, t as translate } from "../lib/i18n"
 
 
 const inputCls =
-  "w-full rounded border border-[#E2E8F0] bg-[#ffffff] px-3 py-2 text-sm " +
-  "text-[#191c1e] placeholder:text-[#6f7a71] " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-[#1E7B4F]"
+  "w-full rounded border border-[#E8E5DF] bg-[#ffffff] px-3 py-2 text-sm " +
+  "text-[#111827] placeholder:text-[#57524B] " +
+  "focus:outline-2 focus:outline-offset-1 focus:outline-[#08A7A1]"
 
 const DEMO_ACCOUNTS = [
   { label: "System Admin", usr: "admin@pms_master.local", pwd: "PMSMasterAdmin1!" },
@@ -81,10 +81,10 @@ export default function Login(props: { onSuccess: () => void }) {
 
   return (
     <div
-      className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#f7f9fb] px-4"
+      className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#FBFAF7] px-4"
       style={{ colorScheme: "light" }}
     >
-      <div className="fixed inset-x-0 top-0 h-[5px] bg-[#1C3F38]" aria-hidden />
+      <div className="fixed inset-x-0 top-0 h-[5px] bg-[#111827]" aria-hidden />
       <div className="w-full max-w-sm">
         {sessionEnded && mode === "sign-in" && (
           <p className="mb-4 rounded border border-[#fde68a] bg-[#fffbeb] px-4 py-2.5 text-center text-sm text-[#92400e]">
@@ -94,15 +94,15 @@ export default function Login(props: { onSuccess: () => void }) {
         <div className="mb-6 flex flex-col items-center gap-2">
           <img src={asset("pms-master.svg")} alt="PMS Master" className="size-16" />
           <span
-            className="text-2xl font-semibold tracking-[0.02em] text-[#1C3F38]"
-            style={{ fontFamily: "Montserrat, ui-sans-serif, system-ui, sans-serif" }}
+            className="text-2xl font-semibold tracking-[0.02em] text-[#111827]"
+            style={{ fontFamily: "Outfit, ui-sans-serif, system-ui, sans-serif" }}
           >
             PMS Master
           </span>
-          <label className="mt-1 flex items-center gap-2 text-xs text-[#6f7a71]">
+          <label className="mt-1 flex items-center gap-2 text-xs text-[#57524B]">
             <span>{t("Language")}</span>
             <select
-              className="rounded border border-[#E2E8F0] bg-white px-2 py-1 text-xs text-[#3f4941]"
+              className="rounded border border-[#E8E5DF] bg-white px-2 py-1 text-xs text-[#423E38]"
               value={langState}
               onChange={(e) => {
                 const next = e.target.value as Lang
@@ -122,14 +122,14 @@ export default function Login(props: { onSuccess: () => void }) {
 
         {mode === "sign-in" ? (
         <form
-          className="space-y-3 rounded border border-[#E2E8F0] bg-[#ffffff] p-6"
+          className="space-y-3 rounded border border-[#E8E5DF] bg-[#ffffff] p-6"
           onSubmit={(e) => {
             e.preventDefault()
             submit()
           }}
         >
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-[#3f4941]">
+            <span className="mb-1 block text-xs font-medium text-[#423E38]">
               {t("Email or username")}
             </span>
             <input
@@ -145,11 +145,11 @@ export default function Login(props: { onSuccess: () => void }) {
             />
           </label>
           <label className="block">
-            <span className="mb-1 flex items-center justify-between text-xs font-medium text-[#3f4941]">
+            <span className="mb-1 flex items-center justify-between text-xs font-medium text-[#423E38]">
               <span>{t("Password")}</span>
               <button
                 type="button"
-                className="font-medium text-[#1E7B4F] hover:underline"
+                className="font-medium text-[#08A7A1] hover:underline"
                 onClick={() => {
                   setMode("forgot")
                   setError(null)
@@ -175,7 +175,7 @@ export default function Login(props: { onSuccess: () => void }) {
           )}
 
           <Button
-            className="w-full justify-center rounded bg-[#1E7B4F] py-2 text-white hover:bg-[#00613a] focus-visible:outline-[#1E7B4F]"
+            className="w-full justify-center rounded bg-[#08A7A1] py-2 text-white hover:bg-[#06746F] focus-visible:outline-[#08A7A1]"
             disabled={busy || !usr || !pwd}
             type="submit"
           >
@@ -184,18 +184,18 @@ export default function Login(props: { onSuccess: () => void }) {
         </form>
         ) : (
         <form
-          className="space-y-3 rounded border border-[#E2E8F0] bg-[#ffffff] p-6"
+          className="space-y-3 rounded border border-[#E8E5DF] bg-[#ffffff] p-6"
           onSubmit={(e) => {
             e.preventDefault()
             sendReset()
           }}
         >
-          <h1 className="text-base font-semibold text-[#1C3F38]">{t("Reset password")}</h1>
-          <p className="text-sm text-[#6f7a71]">
+          <h1 className="text-base font-semibold text-[#111827]">{t("Reset password")}</h1>
+          <p className="text-sm text-[#57524B]">
             {t("Enter the email or username for your PMS Master account. If it is registered, we will send a reset link.")}
           </p>
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-[#3f4941]">
+            <span className="mb-1 block text-xs font-medium text-[#423E38]">
               {t("Email or username")}
             </span>
             <input
@@ -224,7 +224,7 @@ export default function Login(props: { onSuccess: () => void }) {
           )}
 
           <Button
-            className="w-full justify-center rounded bg-[#1E7B4F] py-2 text-white hover:bg-[#00613a]"
+            className="w-full justify-center rounded bg-[#08A7A1] py-2 text-white hover:bg-[#06746F]"
             disabled={busy || !usr.trim() || resetSent}
             type="submit"
           >
@@ -232,7 +232,7 @@ export default function Login(props: { onSuccess: () => void }) {
           </Button>
           <button
             type="button"
-            className="w-full text-center text-sm text-[#6f7a71] hover:text-[#1E7B4F]"
+            className="w-full text-center text-sm text-[#57524B] hover:text-[#08A7A1]"
             onClick={() => {
               setMode("sign-in")
               setError(null)
@@ -249,7 +249,7 @@ export default function Login(props: { onSuccess: () => void }) {
           <p className="mb-3 rounded bg-[#fffbeb] px-3 py-2 text-center text-xs leading-relaxed text-[#92400e]">
             {t("Shared playground, not a live hotel. Play data is wiped every night and the sample hotel is seeded again. Don't put real guests, payments or API keys here.")}
           </p>
-          <p className="mb-2 text-center text-xs text-[#6f7a71]">
+          <p className="mb-2 text-center text-xs text-[#57524B]">
             {t("Demo accounts - one tap to try each role")}
           </p>
           <div className="grid grid-cols-2 gap-2">
@@ -258,7 +258,7 @@ export default function Login(props: { onSuccess: () => void }) {
                 key={a.usr}
                 disabled={busy}
                 onClick={() => submit(a.usr, a.pwd)}
-                className="rounded border border-[#E2E8F0] bg-[#ffffff] px-2 py-1.5 text-xs font-medium text-[#3f4941] hover:border-[#1E7B4F] hover:text-[#00613a]"
+                className="rounded border border-[#E8E5DF] bg-[#ffffff] px-2 py-1.5 text-xs font-medium text-[#423E38] hover:border-[#08A7A1] hover:text-[#06746F]"
               >
                 {t(a.label)}
               </button>
@@ -267,7 +267,7 @@ export default function Login(props: { onSuccess: () => void }) {
         </div>
         )}
         {version && (
-          <p className="mt-6 text-center text-[11px] text-[#6f7a71]">
+          <p className="mt-6 text-center text-[11px] text-[#57524B]">
             PMS Master v{version}
           </p>
         )}

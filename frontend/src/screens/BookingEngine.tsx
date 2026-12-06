@@ -443,7 +443,7 @@ export default function BookingEngine() {
                       />
                       <input
                         className={inputCls + " !w-32 font-mono"}
-                        placeholder="#0f6b54"
+                        placeholder="#078E89"
                         value={doc.brand_accent ?? ""}
                         onChange={(e) => updateField("brand_accent", e.target.value)}
                       />
