@@ -19,7 +19,7 @@ from frappe.utils import add_days, nowdate
 from pms_master.scripts import eval_harness
 
 P = eval_harness.P  # same EVAL Hotel sandbox
-FD_USER = "eval.frontdesk@pms_master.local"
+FD_USER = "eval.frontdesk@pms-master.local"
 RESULTS = []
 RT = ROOM = ROOM2 = None
 

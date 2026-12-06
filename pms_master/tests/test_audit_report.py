@@ -112,8 +112,8 @@ class AuditReportTestCase(AuditTestCase):
 		self.assertEqual(day["food"], 300)
 		self.assertEqual(day["other"], 0)
 		# a Revenue Manager can read it (the ledger step has a narrower gate)
-		ensure_user("ut-rm-audit@pms_master.local", ["Revenue Manager"])
-		frappe.set_user("ut-rm-audit@pms_master.local")  # nosemgrep: frappe-setuser -- the role
+		ensure_user("ut-rm-audit@pms-master.local", ["Revenue Manager"])
+		frappe.set_user("ut-rm-audit@pms-master.local")  # nosemgrep: frappe-setuser -- the role
 		try:
 			self.assertTrue(audit_report.night_audit_report(PROP_A, TODAY)["balances"])
 		finally:
@@ -153,8 +153,8 @@ class AuditReportTestCase(AuditTestCase):
 			"doctype": "Night Audit Run", "property": PROP_A, "business_date": TODAY,
 			"status": "Completed", "report_pack": json.dumps(pack),
 		}).insert(ignore_permissions=True).name
-		ensure_user("ut-desk-pack@pms_master.local", ["Front Desk"])
-		frappe.set_user("ut-desk-pack@pms_master.local")  # nosemgrep: frappe-setuser -- the desk
+		ensure_user("ut-desk-pack@pms-master.local", ["Front Desk"])
+		frappe.set_user("ut-desk-pack@pms-master.local")  # nosemgrep: frappe-setuser -- the desk
 		try:
 			out = night_audit.night_audit_pack(run)["pack"]
 		finally:

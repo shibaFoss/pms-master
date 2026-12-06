@@ -25,8 +25,8 @@ from pms_master.tests.audit_fixtures import (
 	make_room_type,
 )
 
-DESK = "ut-desk-figures@pms_master.local"
-FIN = "ut-fin-figures@pms_master.local"
+DESK = "ut-desk-figures@pms-master.local"
+FIN = "ut-fin-figures@pms-master.local"
 
 
 class DashboardRolesTestCase(AuditTestCase):
@@ -262,7 +262,7 @@ class DashboardRolesTestCase(AuditTestCase):
 			"doctype": "PMS Master Custom Report", "property": PROP_A, "title": "UT sched",
 			"dataset": custom_reports.PACK_PREFIX + "hotel_manager", "schedule_frequency": "Daily",
 			"schedule_time": now_datetime().strftime("%H:00"),
-			"recipients": "ut@pms_master.local",
+			"recipients": "ut@pms-master.local",
 		}).insert(ignore_permissions=True)
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- the scheduler
 		sent_as = []

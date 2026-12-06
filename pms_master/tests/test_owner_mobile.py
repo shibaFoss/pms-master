@@ -18,10 +18,10 @@ from pms_master.tests.audit_fixtures import (
 	make_room_type,
 )
 
-DESK = "ut-owner-desk@pms_master.local"
-FIN = "ut-owner-fin@pms_master.local"
-REV = "ut-owner-rev@pms_master.local"
-SCOPED = "ut-owner-scoped@pms_master.local"
+DESK = "ut-owner-desk@pms-master.local"
+FIN = "ut-owner-fin@pms-master.local"
+REV = "ut-owner-rev@pms-master.local"
+SCOPED = "ut-owner-scoped@pms-master.local"
 
 
 class OwnerSnapshotTestCase(AuditTestCase):

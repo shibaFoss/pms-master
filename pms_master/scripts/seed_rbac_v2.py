@@ -16,7 +16,7 @@ import frappe
 
 from pms_master.scripts.fix_perms_fields import ALL_DOCTYPES, _grant
 
-AGENT_EMAIL = "agent@pms_master.local"
+AGENT_EMAIL = "agent@pms-master.local"
 
 
 def ensure_hotel_admin():
@@ -30,11 +30,11 @@ def ensure_hotel_admin():
 	print(f"Hotel Admin: full perms on {len(ALL_DOCTYPES)} doctypes")
 
 	# demo admin wears both hats
-	user = frappe.get_doc("User", "admin@pms_master.local")
+	user = frappe.get_doc("User", "admin@pms-master.local")
 	if "Hotel Admin" not in {r.role for r in user.roles}:
 		user.append("roles", {"role": "Hotel Admin"})
 		user.save(ignore_permissions=True)
-		print("admin@pms_master.local: +Hotel Admin")
+		print("admin@pms-master.local: +Hotel Admin")
 
 
 def ensure_agent_user():

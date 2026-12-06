@@ -22,7 +22,7 @@ def run_tests():
 		"city": "Test City",
 		"state": "Test State",
 		"phone": "+91 99999 88888",
-		"email": "test_dynamic@pms_master.local",
+		"email": "test_dynamic@pms-master.local",
 		"gstin": "29ABCDE1234F3Z3",
 		"checkin_time": "14:00:00",
 		"checkout_time": "11:00:00",

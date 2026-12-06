@@ -1,6 +1,6 @@
 import frappe
 
-AGENT_EMAIL = "agent@pms_master.local"
+AGENT_EMAIL = "agent@pms-master.local"
 AGENT_ROLE = "PMS Master Agent"
 
 

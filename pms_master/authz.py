@@ -33,7 +33,7 @@ def _pin_policy(property: str | None) -> tuple[int, int]:
 
 @contextmanager
 def act_as(user: str):
-	"""Run a block as another user (e.g. the governed agent@pms_master.local) and
+	"""Run a block as another user (e.g. the governed agent@pms-master.local) and
 	hand the caller's own session back untouched afterwards.
 
 	Switching user rewrites the live session in place - sid becomes the
@@ -516,7 +516,7 @@ def _pin_locked(doc) -> bool:
 
 
 def is_agent_identity() -> bool:
-	"""The caller IS an agent (the PMS Master Agent role, e.g. agent@pms_master.local
+	"""The caller IS an agent (the PMS Master Agent role, e.g. agent@pms-master.local
 	under act_as), Administrator, or a gated replay. Not a human working
 	through the copilot or MCP: those calls only carry
 	frappe.flags.pms_master_agent_call, and still need the human's PIN and till."""

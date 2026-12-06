@@ -56,8 +56,8 @@ def setup():
 	# to a missing user yields no roles, which turns every "role X may not do
 	# Y" check into a pass for the wrong reason.
 	for email, first, role in (
-		("frontdesk@pms_master.local", "Ravi", "Front Desk"),
-		("hk@pms_master.local", "Lakshmi", "Housekeeping"),
+		("frontdesk@pms-master.local", "Ravi", "Front Desk"),
+		("hk@pms-master.local", "Lakshmi", "Housekeeping"),
 	):
 		if not frappe.db.exists("User", email):
 			frappe.get_doc({
@@ -74,7 +74,7 @@ def setup():
 	# a demo-seeded site pins these personas to its demo hotel; property
 	# scope is enforced now, so give them the eval property too (rolled
 	# back with everything else)
-	for email in ("frontdesk@pms_master.local", "hk@pms_master.local"):
+	for email in ("frontdesk@pms-master.local", "hk@pms-master.local"):
 		if frappe.db.exists("User Permission", {"user": email, "allow": "Property"}) \
 				and not frappe.db.exists("User Permission", {
 					"user": email, "allow": "Property", "for_value": P}):
@@ -1128,7 +1128,7 @@ def t22():
 		"doctype": "Housekeeping Task", "property": P, "room": ROOM,
 		"task_type": "Checkout Clean", "priority": "High", "status": "Pending",
 	}).insert(ignore_permissions=True).name
-	api.hk_assign_task(task, "hk@pms_master.local")
+	api.hk_assign_task(task, "hk@pms-master.local")
 	d = frappe.get_doc("Housekeeping Task", task)
 	assert d.assignment_status == "Assigned" and d.assigned_to_user, d.assignment_status
 	api.hk_reject_task(task, "on break")
@@ -1211,7 +1211,7 @@ def t_trip_advance_rounding():
 @check("CRS access guard: a property-restricted user is blocked from others")
 def t24():
 	from pms_master.crs import assert_property_access, permitted_properties
-	u = "eval.pinned@pms_master.local"
+	u = "eval.pinned@pms-master.local"
 	if not frappe.db.exists("User", u):
 		frappe.get_doc({
 			"doctype": "User", "email": u, "first_name": "Pinned",
@@ -2407,7 +2407,7 @@ def t41():
 	# looking is not moving: Front Desk reads stock, Finance moves it
 	me = frappe.session.user
 	try:
-		frappe.set_user("frontdesk@pms_master.local")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
+		frappe.set_user("frontdesk@pms-master.local")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
 		inventory.stock_list(P, outlet)  # allowed
 		try:
 			inventory.receive_stock(P, outlet, [{"ingredient": paneer, "qty": 1}])
@@ -2642,7 +2642,7 @@ def t43():
 	token = frappe.db.get_value("Reservation", res.name, "precheckin_token")
 
 	# the desk captures at the counter for a guest who never uploaded
-	frappe.set_user("frontdesk@pms_master.local")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
+	frappe.set_user("frontdesk@pms-master.local")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
 	try:
 		api.upload_id_document(res.name, _id_photo())
 		assert frappe.db.get_value("Reservation", res.name, "id_document_source") == "Desk"
@@ -2661,7 +2661,7 @@ def t43():
 		api.verify_precheckin(res.name)
 		assert frappe.db.get_value("Reservation", res.name, "precheckin_status") == "Verified"
 		assert frappe.db.get_value("Reservation", res.name,
-		                           "precheckin_verified_by") == "frontdesk@pms_master.local"
+		                           "precheckin_verified_by") == "frontdesk@pms-master.local"
 		assert frappe.db.get_value("Reservation", res.name, "precheckin_verified_on")
 		try:
 			api.verify_precheckin(res.name)
@@ -2679,7 +2679,7 @@ def t43():
 		pass
 
 	# looking is not everyone's business
-	frappe.set_user("hk@pms_master.local")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
+	frappe.set_user("hk@pms-master.local")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
 	try:
 		for fn, args in (("id_document_image", (res.name,)),
 		                 ("verify_precheckin", (res.name,)),
@@ -4517,7 +4517,7 @@ def t84():
 	at_p = set(frappe.get_all("Agent Action Log", {"property": P}, pluck="name"))
 	assert at_p, "no activity at P to test the feed against"
 
-	u = "eval.scoped@pms_master.local"
+	u = "eval.scoped@pms-master.local"
 	if not frappe.db.exists("User", u):
 		frappe.get_doc({
 			"doctype": "User", "email": u, "first_name": "Scoped",
@@ -4781,7 +4781,7 @@ def t90():
 def t91():
 	from pms_master import settings as st, staff
 
-	u = "eval.revenue.settings@pms_master.local"
+	u = "eval.revenue.settings@pms-master.local"
 	staff.save_staff(P, u, "Eval Revenue", json.dumps(["Revenue Manager"]), json.dumps([P]))
 	row = next(r for r in staff.list_staff(P) if r["user"] == u)
 	assert row["roles"] == ["Revenue Manager"] and row["properties"] == [P], row
@@ -4792,7 +4792,7 @@ def t91():
 		st.save_settings(P, "revenue", json.dumps({"overbooking_pct": 2}))
 		for fn, kw in ((st.save_settings, {"property": P, "module": "finance",
 		                                   "changes": json.dumps({"pin_max_attempts": 4})}),
-		               (staff.save_staff, {"property": P, "email": "x.eval@pms_master.local",
+		               (staff.save_staff, {"property": P, "email": "x.eval@pms-master.local",
 		                                   "full_name": "X", "roles": json.dumps(["Front Desk"])})):
 			try:
 				fn(**kw)
@@ -4802,7 +4802,7 @@ def t91():
 	finally:
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- controlled user context switch for an RBAC check
 	# a Hotel Admin can't hand out IT's role
-	gm = "eval.gm.settings@pms_master.local"
+	gm = "eval.gm.settings@pms-master.local"
 	staff.save_staff(P, gm, "Eval GM", json.dumps(["Hotel Admin"]), "all")
 	frappe.set_user(gm)  # nosemgrep: frappe-setuser -- controlled user context switch for an RBAC check
 	try:
@@ -4835,7 +4835,7 @@ def t95():
 	from pms_master.authz import act_as
 	pin_before = frappe.db.get_value("Property", P, "require_cashier_pin")
 	frappe.db.set_value("Property", P, "require_cashier_pin", 1)
-	user = "frontdesk@pms_master.local"
+	user = "frontdesk@pms-master.local"
 	unlock = f"pms_master_cashier_unlock:{user}"
 	try:
 		with act_as(user):
@@ -5010,7 +5010,7 @@ def t94():
 
 @check("HK phone: posting a charge or delivering laundry keeps the staff session")
 def t92():
-	# hk_post_consumable / deliver_laundry post as agent@pms_master.local. A bare
+	# hk_post_consumable / deliver_laundry post as agent@pms-master.local. A bare
 	# frappe.set_user() swap wiped the caller's sid + session data (csrf token,
 	# expiry), Frappe cached that after the request and the housekeeper's
 	# next call came back 403 "User None" - logged out mid-shift.
@@ -5728,7 +5728,7 @@ def t151():
 	g = _guest("Eval Blacklist Guest", "+91 70000 00151")
 	me = frappe.session.user
 	try:
-		frappe.set_user("frontdesk@pms_master.local")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
+		frappe.set_user("frontdesk@pms-master.local")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
 		try:
 			api.set_guest_blacklist(g, 1, "damaged room")
 			raise AssertionError("Front Desk blacklisted a guest")
@@ -5771,7 +5771,7 @@ def t152():
 		assert "blacklisted" in str(e).lower(), e
 	me = frappe.session.user
 	try:
-		frappe.set_user("frontdesk@pms_master.local")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
+		frappe.set_user("frontdesk@pms-master.local")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
 		try:
 			api.create_booking(**kw, blacklist_override_reason="regular, settled")
 			raise AssertionError("Front Desk overrode a blacklist")
@@ -6006,7 +6006,7 @@ def t174():
 			raise AssertionError("waived a deposit already paid")
 		except frappe.ValidationError:
 			pass
-		frappe.set_user("hk@pms_master.local")  # nosemgrep: frappe-setuser -- controlled user context switch for an RBAC check
+		frappe.set_user("hk@pms-master.local")  # nosemgrep: frappe-setuser -- controlled user context switch for an RBAC check
 		try:
 			for fn, args in ((api.withhold_security_deposit, (res2.name, 100, "x")),
 			                 (api.refund_security_deposit, (res2.name,))):
@@ -6290,7 +6290,7 @@ def t164():
 		raise AssertionError("declined without a reason")
 	except frappe.ValidationError as e:
 		assert "reason" in str(e).lower(), e
-	frappe.set_user("hk@pms_master.local")  # nosemgrep: frappe-setuser -- controlled user context switch for an RBAC check
+	frappe.set_user("hk@pms-master.local")  # nosemgrep: frappe-setuser -- controlled user context switch for an RBAC check
 	try:
 		br.decline_booking_request(req.name, "Closed for a private event")
 		raise AssertionError("housekeeping declined a booking request")
@@ -6767,7 +6767,7 @@ def t137():
 			assert why in str(e), e
 	assert not frappe.db.exists("City Ledger Entry", {"account": acct, "kind": "Payment"})
 	me = frappe.session.user
-	frappe.set_user("frontdesk@pms_master.local")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
+	frappe.set_user("frontdesk@pms-master.local")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
 	try:
 		city_ledger_settle(acct, owed)
 		raise AssertionError("Front Desk recorded a company payment")
@@ -8151,7 +8151,7 @@ def t310():
 	frappe.db.set_value("Room", ROOM, "housekeeping_status", "Clean")
 	insp = _hk_task("Inspection")
 	# the attendant cannot pass it
-	with _as_user("hk@pms_master.local"):
+	with _as_user("hk@pms-master.local"):
 		try:
 			api.hk_update_task(insp, "Done")
 			raise AssertionError("an attendant passed an inspection")
@@ -8168,7 +8168,7 @@ def t310():
 	frappe.clear_document_cache("Turnover Profile", name)
 	frappe.db.set_value("Room", ROOM, "housekeeping_status", "Dirty")
 	clean = _hk_task("Checkout Clean")
-	with _as_user("hk@pms_master.local"):
+	with _as_user("hk@pms-master.local"):
 		api.hk_update_task(clean, "Done")  # an attendant still finishes cleans
 	assert frappe.db.get_value("Room", ROOM, "housekeeping_status") == "Clean"
 	spawned = frappe.get_all("Housekeeping Task", filters={
@@ -8191,23 +8191,23 @@ def t310():
 def t311():
 	from pms_master import api
 	staff = [s["user"] for s in api.hk_staff(P)]
-	assert "hk@pms_master.local" in staff, staff
-	assert "frontdesk@pms_master.local" not in staff, staff
+	assert "hk@pms-master.local" in staff, staff
+	assert "frontdesk@pms-master.local" not in staff, staff
 	task = _hk_task()
-	with _as_user("hk@pms_master.local"):
+	with _as_user("hk@pms-master.local"):
 		try:
-			api.hk_assign_task(task, "hk@pms_master.local")
+			api.hk_assign_task(task, "hk@pms-master.local")
 			raise AssertionError("an attendant assigned a task")
 		except frappe.PermissionError:
 			pass
 	try:
-		api.hk_assign_task(task, "frontdesk@pms_master.local")
+		api.hk_assign_task(task, "frontdesk@pms-master.local")
 		raise AssertionError("assigned a task to someone who is not housekeeping")
 	except frappe.ValidationError:
 		pass
-	out = api.hk_assign_task(task, "hk@pms_master.local")
-	assert out["assigned_to_user"] == "hk@pms_master.local", out
-	with _as_user("hk@pms_master.local"):
+	out = api.hk_assign_task(task, "hk@pms-master.local")
+	assert out["assigned_to_user"] == "hk@pms-master.local", out
+	with _as_user("hk@pms-master.local"):
 		row = next(t for t in api.hk_queue(P)["tasks"] if t["name"] == task)
 		assert row["mine"] and row["assignment_status"] == "Assigned", row
 
@@ -8317,7 +8317,7 @@ def t317():
 	rows = api.add_stay_instruction(res, "Housekeeping", "Extra pillows, no feathers")
 	assert len(rows) == 1 and rows[0]["status"] == "Open", rows
 	api.add_stay_instruction(res, "Front Desk", "Wake-up call 6am")
-	with _as_user("hk@pms_master.local"):
+	with _as_user("hk@pms-master.local"):
 		try:
 			api.add_stay_instruction(res, "Housekeeping", "nope")
 			raise AssertionError("an attendant added an instruction")
@@ -8327,7 +8327,7 @@ def t317():
 		assert len(rows) == 2 and rows[0]["department"] == "Housekeeping", rows
 		out = api.set_stay_instruction_status(res, rows[0]["name"], "Done")
 		done = next(r for r in out if r["name"] == rows[0]["name"])
-		assert done["status"] == "Done" and done["done_by"] == "hk@pms_master.local", done
+		assert done["status"] == "Done" and done["done_by"] == "hk@pms-master.local", done
 	try:
 		api.add_stay_instruction(res, "Spa", "x")
 		raise AssertionError("unknown department accepted")
@@ -8516,7 +8516,7 @@ def t333():
 
 	me = frappe.session.user
 	try:
-		frappe.set_user("frontdesk@pms_master.local")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
+		frappe.set_user("frontdesk@pms-master.local")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
 		try:
 			bq.reopen_function(fn, "guest disputes covers")
 			raise AssertionError("Front Desk reopened a closed function")
@@ -8877,7 +8877,7 @@ def t224():
 	from pms_master import api, golive
 	_golive_property()
 	_b, companies, opening = _golive_files()
-	frappe.set_user("frontdesk@pms_master.local")  # nosemgrep: frappe-setuser -- eval role-gate check as Front Desk
+	frappe.set_user("frontdesk@pms-master.local")  # nosemgrep: frappe-setuser -- eval role-gate check as Front Desk
 	try:
 		for fn, args in ((golive.run_opening, (GL, opening)),
 		                 (golive.preview_opening, (GL, opening)),
@@ -8997,7 +8997,7 @@ def t226():
 def t227():
 	from pms_master import credit
 	from pms_master.ledger import city_ledger_transfer
-	fin = "finance.credit@pms_master.local"
+	fin = "finance.credit@pms-master.local"
 	if not frappe.db.exists("User", fin):
 		frappe.get_doc({"doctype": "User", "email": fin, "first_name": "Fin",
 		                "enabled": 1, "user_type": "System User",
@@ -9009,7 +9009,7 @@ def t227():
 		_credit_bill(corp, "Eval Credit O0", "+91 70009 22701", "C2701", 900, limit=1000)
 		f = _credit_folio("Eval Credit O1", "+91 70009 22702", "C2702", 400)
 		_credit_setting("credit_control", "Block")
-		frappe.set_user("frontdesk@pms_master.local")  # nosemgrep: frappe-setuser -- eval role-gate check as Front Desk
+		frappe.set_user("frontdesk@pms-master.local")  # nosemgrep: frappe-setuser -- eval role-gate check as Front Desk
 		try:
 			city_ledger_transfer(f, corp, credit_override_reason="desk thinks it's fine")
 			raise AssertionError("Front Desk overrode a credit block")
@@ -9391,7 +9391,7 @@ def _refused(fn, *args, exc=None, contains=None, **kwargs):
 	raise AssertionError(f"{getattr(fn, '__name__', fn)} was not refused")
 
 
-FD = "frontdesk@pms_master.local"
+FD = "frontdesk@pms-master.local"
 
 
 @check("guided check-in: only the room hard-blocks; soft-required steps warn and backfill")
@@ -9697,8 +9697,8 @@ def t389():
 
 # --- Rooms screen + Today layout (#rooms-and-widgets) -------------------------
 
-HKS = "hksup-eval@pms_master.local"
-OUTSIDER_FD = "fd-outsider-eval@pms_master.local"
+HKS = "hksup-eval@pms-master.local"
+OUTSIDER_FD = "fd-outsider-eval@pms-master.local"
 
 
 def _rooms_users():
@@ -9829,9 +9829,9 @@ def t362():
 	                ]}).insert(ignore_permissions=True)
 	task = frappe.get_doc({"doctype": "Housekeeping Task", "property": P, "room": room,
 	                       "task_type": "Checkout Clean", "priority": "High",
-	                       "status": "Pending", "assigned_to_user": "hk@pms_master.local"}
+	                       "status": "Pending", "assigned_to_user": "hk@pms-master.local"}
 	                      ).insert(ignore_permissions=True).name
-	with _as_user("hk@pms_master.local"):
+	with _as_user("hk@pms-master.local"):
 		api.hk_update_task(task, "In Progress")
 		api.hk_update_task(task, "Done")
 	with _as_user(HKS):
@@ -9842,7 +9842,7 @@ def t362():
 	api.move_reservation(mover.name, room, reason="Guest asked for a view")
 
 	h = room_history(room)
-	lakshmi = frappe.db.get_value("User", "hk@pms_master.local", "full_name")
+	lakshmi = frappe.db.get_value("User", "hk@pms-master.local", "full_name")
 	hema = frappe.db.get_value("User", HKS, "full_name")
 	assert [s["name"] for s in h["stays"]] == [past.name], h["stays"]
 	assert h["stays"][0]["revenue"] == 3000 and h["stays"][0]["revenue_source"] == "posted", h["stays"]
@@ -9936,7 +9936,7 @@ def t364():
 		# their own property is fine
 		assert rooms_board(other)["rooms"] == []
 	# a housekeeping attendant works from the task list, not the board
-	with _as_user("hk@pms_master.local"):
+	with _as_user("hk@pms-master.local"):
 		_refused(rooms_board, P, exc=frappe.PermissionError)
 		_refused(room_detail, room, exc=frappe.PermissionError)
 	with _as_user(HKS):
@@ -9952,7 +9952,7 @@ def t365():
 
 	_rooms_users()
 	try:
-		for u in (FD, "hk@pms_master.local"):
+		for u in (FD, "hk@pms-master.local"):
 			with _as_user(u):
 				tl.reset_today_layout(P)
 		with _as_user(FD):
@@ -9987,7 +9987,7 @@ def t365():
 			assert "booking_requests" in lay["left"] and lay["hidden"] == ["kpis", "open_tasks"], lay
 			assert tl.get_today_layout(P)["layout"] == lay
 		# per user: the housekeeper still sees the hotel default
-		with _as_user("hk@pms_master.local"):
+		with _as_user("hk@pms-master.local"):
 			assert tl.get_today_layout(P)["source"] == "property"
 		with _as_user(FD):
 			assert tl.reset_today_layout(P)["source"] == "property"
@@ -9997,7 +9997,7 @@ def t365():
 		with _as_user(FD):
 			assert tl.get_today_layout(P)["source"] == "default"
 	finally:
-		for u in (FD, "hk@pms_master.local"):
+		for u in (FD, "hk@pms-master.local"):
 			with _as_user(u):
 				tl.reset_today_layout(P)
 		clear_cache(P)
@@ -10068,7 +10068,7 @@ def t356():
 
 # --- POS: cancel / void / remove, orders list, guest panel (t370-t376) ---
 
-SUP = "evalsup@pms_master.local"
+SUP = "evalsup@pms-master.local"
 SUP_PIN = "4826"
 
 
@@ -10608,7 +10608,7 @@ def t_multi_room_booking():
 
 # ── check-in / check-out on the desk: tills, open bills, roles (t380-t383) ──
 
-EVAL_FIN = "eval.fin@pms_master.local"
+EVAL_FIN = "eval.fin@pms-master.local"
 
 
 def _fin_user():
@@ -10633,7 +10633,7 @@ def t380():
 	from pms_master import api
 	from pms_master.cashier import open_session
 	res, folio = _settle_stay("E370", "+91 70000 03700")
-	with _as_user("frontdesk@pms_master.local"):
+	with _as_user("frontdesk@pms-master.local"):
 		_close_my_till()
 		s = api.checkout_context(res.name)
 		t = s["till"]
@@ -10670,7 +10670,7 @@ def t381():
 	res, folio = _settle_stay("E371", "+91 70000 03710")
 	st.save_settings(P, "finance", {"use_cashier_tills": 0})
 	try:
-		with _as_user("frontdesk@pms_master.local"):
+		with _as_user("frontdesk@pms-master.local"):
 			_close_my_till()
 			assert cashier.require_open_session(P) is None
 			s = api.checkout_context(res.name)
@@ -10683,7 +10683,7 @@ def t381():
 			_refused(cashier.post_paid_out, P, 50, "Eval courier", contains="NO_OPEN_SESSION")
 	finally:
 		st.save_settings(P, "finance", {"use_cashier_tills": 1})
-	with _as_user("frontdesk@pms_master.local"):
+	with _as_user("frontdesk@pms-master.local"):
 		_refused(cashier.require_open_session, P, contains="NO_OPEN_SESSION")
 
 
@@ -10755,7 +10755,7 @@ def t383():
 
 # ── AI access over MCP and bulk room assignment (t384-t386) ──
 
-EVAL_MCP = "eval.mcp@pms_master.local"
+EVAL_MCP = "eval.mcp@pms-master.local"
 
 
 def _mcp_user(*roles):
@@ -10901,7 +10901,7 @@ def t385b():
 	assert spec.dotted == "ledger.city_ledger_aging"
 	assert not tool_allowed(spec, roles={"Housekeeping"})
 	assert tool_allowed(spec, roles={"Front Desk"})
-	with _as_user("hk@pms_master.local"):
+	with _as_user("hk@pms-master.local"):
 		names = {t.name for t in allowed_tools(property=P)}
 	assert "city_ledger_aging" not in names
 	with _as_user(FD):
@@ -11763,7 +11763,7 @@ def t_cash_count():
 	listed = call_tool(BY_NAME["list_cashier_sessions"],
 	                   {"business_date": str(d["business_date"]), "status": "Closed"}, P)
 	assert sess in [r["name"] for r in listed["sessions"]], listed
-	with _as_user("hk@pms_master.local"):
+	with _as_user("hk@pms-master.local"):
 		_refused(call_tool, BY_NAME["cashier_session_detail"], {"session": sess}, P,
 		         exc=frappe.PermissionError)
 
@@ -11819,7 +11819,7 @@ def t_mcp_occupancy_on_books():
 	_refused(call_tool, spec, {"start_date": "2036-08-01", "end_date": "2036-10-30"}, P,
 	         contains="90 nights")
 	_refused(call_tool, spec, {"start_date": "2036-08-03", "end_date": "2036-08-01"}, P)
-	with _as_user("frontdesk@pms_master.local"):
+	with _as_user("frontdesk@pms-master.local"):
 		_refused(call_tool, spec, {"start_date": "2036-08-01"}, P, exc=frappe.PermissionError)
 
 
@@ -11839,7 +11839,7 @@ def t_mcp_correct():
 		spec = BY_NAME["correct_folio_charge"]
 		args = {"folio": folio, "charge_row": row["name"], "amount": 400,
 		        "reason": "eval wrong weight", "idempotency_key": "eval-correct-1"}
-		with _as_user("hk@pms_master.local"):
+		with _as_user("hk@pms-master.local"):
 			_refused(call_tool, spec, dict(args), P, exc=frappe.PermissionError)
 		one = call_tool(spec, dict(args), P)
 		two = call_tool(spec, dict(args), P)
@@ -11877,7 +11877,7 @@ def t_mcp_refund():
 	spec = BY_NAME["refund_payment"]
 	args = {"folio": folio, "payment_row": pay, "amount": 300,
 	        "reason": "eval over-collected", "idempotency_key": "eval-refund-1"}
-	with _as_user("hk@pms_master.local"):
+	with _as_user("hk@pms-master.local"):
 		_refused(call_tool, spec, dict(args), P, exc=frappe.PermissionError)
 	one = call_tool(spec, dict(args), P)
 	two = call_tool(spec, dict(args), P)  # the model retried
@@ -11911,7 +11911,7 @@ def t_mcp_transfer():
 	extra = split_folio(a.name, "Extra")
 	args = {"from_folio": fa, "charge_rows": [c1], "to_folio": extra,
 	        "idempotency_key": "eval-move-1"}
-	with _as_user("hk@pms_master.local"):
+	with _as_user("hk@pms-master.local"):
 		_refused(call_tool, spec, dict(args), P, exc=frappe.PermissionError)
 	one = call_tool(spec, dict(args), P)
 	two = call_tool(spec, dict(args), P)
@@ -12299,7 +12299,7 @@ def t_night_prices_refused():
 		pass
 	me = frappe.session.user
 	try:
-		frappe.set_user("frontdesk@pms_master.local")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
+		frappe.set_user("frontdesk@pms-master.local")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
 		try:
 			get_quote(P, RT, ci, co, night_prices=typed)
 			raise AssertionError("Front Desk was allowed to price a night")
@@ -12592,7 +12592,7 @@ def t_audit_anomalies():
 
 	from pms_master import night_audit as na
 	from pms_master.savings import log_action
-	bd, user = "2035-03-31", "frontdesk@pms_master.local"
+	bd, user = "2035-03-31", "frontdesk@pms-master.local"
 	day = lambda n: str(_ad(bd, n))  # noqa: E731
 	frappe.db.savepoint("eval_anom")
 	try:

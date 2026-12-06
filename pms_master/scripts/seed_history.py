@@ -33,10 +33,10 @@ PROPERTY = "PMS Master Demo Palace"
 DAYS = 75
 SEED = 2026
 
-FRONT_DESK = "frontdesk@pms_master.local"
-HOUSEKEEPER = "hk@pms_master.local"
-FINANCE = "finance@pms_master.local"
-GM = "gm@pms_master.local"
+FRONT_DESK = "frontdesk@pms-master.local"
+HOUSEKEEPER = "hk@pms-master.local"
+FINANCE = "finance@pms-master.local"
+GM = "gm@pms-master.local"
 
 FIRST = [
 	"Aditi", "Rahul", "Kavya", "Nikhil", "Ishaan", "Pooja", "Siddharth",

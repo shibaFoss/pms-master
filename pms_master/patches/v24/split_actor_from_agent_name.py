@@ -11,7 +11,7 @@ def execute():
 	frappe.db.sql("""
 		UPDATE `tabAgent Action Log`
 		SET agent_name = 'PMS Master Agent'
-		WHERE agent_name = 'agent@pms_master.local'
+		WHERE agent_name = 'agent@pms-master.local'
 	""")
 	frappe.db.sql("""
 		UPDATE `tabAgent Action Log`

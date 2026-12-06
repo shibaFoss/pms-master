@@ -65,22 +65,22 @@ ROLE_GRANTS = {
 }
 
 USERS = [
-	{"email": "admin@pms_master.local", "first_name": "Demo", "last_name": "Admin",
+	{"email": "admin@pms-master.local", "first_name": "Demo", "last_name": "Admin",
 	 "password": "PMSMasterAdmin1!", "roles": ["System Manager"]},
 	# The GM / Hotel Admin — business super-user (ops + finance + revenue +
 	# high-level settings) but NOT an IT admin: no users, developers or Desk.
-	{"email": "gm@pms_master.local", "first_name": "Gita", "last_name": "Menon",
+	{"email": "gm@pms-master.local", "first_name": "Gita", "last_name": "Menon",
 	 "password": "PMSMasterGM1!", "roles": ["Hotel Admin"]},
-	{"email": "frontdesk@pms_master.local", "first_name": "Ravi",
+	{"email": "frontdesk@pms-master.local", "first_name": "Ravi",
 	 "last_name": "FrontDesk", "password": "PMSMasterDesk1!",
 	 "roles": ["Front Desk"]},
-	{"email": "revenue@pms_master.local", "first_name": "Anita",
+	{"email": "revenue@pms-master.local", "first_name": "Anita",
 	 "last_name": "Revenue", "password": "PMSMasterRev1!",
 	 "roles": ["Revenue Manager", "Front Desk"]},
-	{"email": "finance@pms_master.local", "first_name": "Suresh",
+	{"email": "finance@pms-master.local", "first_name": "Suresh",
 	 "last_name": "Finance", "password": "PMSMasterFin1!",
 	 "roles": ["Finance"]},
-	{"email": "hk@pms_master.local", "first_name": "Lakshmi",
+	{"email": "hk@pms-master.local", "first_name": "Lakshmi",
 	 "last_name": "Housekeeping", "password": "PMSMasterHK1!",
 	 "roles": ["Housekeeping"]},
 ]

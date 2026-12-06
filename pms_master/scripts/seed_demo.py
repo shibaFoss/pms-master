@@ -79,7 +79,7 @@ def _execute():
 			"city": "Bengaluru",
 			"state": "Karnataka",
 			"phone": "+91 80 4000 8000",
-			"email": "demo@pms_master.local",
+			"email": "demo@pms-master.local",
 			"gstin": "29ABCDE1234F1Z5",
 			"petty_cash_float": 10000,
 		}

@@ -28,7 +28,7 @@ from frappe.utils import add_days, nowdate
 from pms_master.scripts import eval_harness
 
 P = eval_harness.P
-FD_USER = "eval.agent.desk@pms_master.local"
+FD_USER = "eval.agent.desk@pms-master.local"
 RESULTS: list[tuple[str, bool, str, list]] = []
 CTX: dict = {}
 

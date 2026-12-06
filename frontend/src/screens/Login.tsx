@@ -14,12 +14,12 @@ const inputCls =
   "focus:outline-2 focus:outline-offset-1 focus:outline-[#08A7A1]"
 
 const DEMO_ACCOUNTS = [
-  { label: "System Admin", usr: "admin@pms_master.local", pwd: "PMSMasterAdmin1!" },
-  { label: "Hotel Admin (GM)", usr: "gm@pms_master.local", pwd: "PMSMasterGM1!" },
-  { label: "Front Desk", usr: "frontdesk@pms_master.local", pwd: "PMSMasterDesk1!" },
-  { label: "Revenue", usr: "revenue@pms_master.local", pwd: "PMSMasterRev1!" },
-  { label: "Finance", usr: "finance@pms_master.local", pwd: "PMSMasterFin1!" },
-  { label: "Housekeeping", usr: "hk@pms_master.local", pwd: "PMSMasterHK1!" },
+  { label: "System Admin", usr: "admin@pms-master.local", pwd: "PMSMasterAdmin1!" },
+  { label: "Hotel Admin (GM)", usr: "gm@pms-master.local", pwd: "PMSMasterGM1!" },
+  { label: "Front Desk", usr: "frontdesk@pms-master.local", pwd: "PMSMasterDesk1!" },
+  { label: "Revenue", usr: "revenue@pms-master.local", pwd: "PMSMasterRev1!" },
+  { label: "Finance", usr: "finance@pms-master.local", pwd: "PMSMasterFin1!" },
+  { label: "Housekeeping", usr: "hk@pms-master.local", pwd: "PMSMasterHK1!" },
 ]
 
 export default function Login(props: { onSuccess: () => void }) {

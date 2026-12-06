@@ -21,8 +21,8 @@ from pms_master.tests.audit_fixtures import (
 	make_room_type,
 )
 
-FIN = "ut-charged-fin@pms_master.local"
-DESK = "ut-charged-desk@pms_master.local"
+FIN = "ut-charged-fin@pms-master.local"
+DESK = "ut-charged-desk@pms-master.local"
 
 
 class ChargedNightRatesTestCase(AuditTestCase):
