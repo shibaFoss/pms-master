@@ -10,7 +10,7 @@ app_email = "hello@pms-master.example.com"
 app_license = "apache-2.0"
 
 # Branding shown in the Desk navbar, app switcher and marketplace listing.
-app_logo_url = "/assets/pms_master/pms_master.svg"
+app_logo_url = "/assets/pms_master/pms-master.svg"
 app_icon = "octicon octicon-home"
 app_color = "#08A7A1"
 
@@ -19,7 +19,7 @@ app_color = "#08A7A1"
 add_to_apps_screen = [
 	{
 		"name": "pms_master",
-		"logo": "/assets/pms_master/pms_master.svg",
+		"logo": "/assets/pms_master/pms-master.svg",
 		"title": "PMS Master",
 		"route": "/pms-master",
 	}
@@ -136,6 +136,7 @@ pms_master_localization = {
 # page (pms_master/www/pms_master.py) serves the built shell with the CSRF token
 # injected; every deep link falls through to it so browser refresh works.
 website_route_rules = [
+	{"from_route": "/pms-master", "to_route": "pms_master"},
 	{"from_route": "/pms-master/<path:app_path>", "to_route": "pms_master"},
 ]
 

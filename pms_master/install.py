@@ -135,7 +135,7 @@ def set_site_home_and_favicon():
 	ws = frappe.get_doc("Website Settings")
 	changed = False
 	if not ws.favicon:
-		ws.favicon = "/assets/pms_master/pms_master.svg"
+		ws.favicon = "/assets/pms_master/pms-master.svg"
 		changed = True
 	if (ws.home_page or "").strip() in ("", "login", "me", "index"):
 		ws.home_page = "pms_master"

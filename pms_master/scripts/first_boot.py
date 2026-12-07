@@ -35,7 +35,7 @@ def _set_home_to_pms_master():
 	ws = frappe.get_doc("Website Settings")
 	changed = False
 	if not ws.favicon:
-		ws.favicon = "/assets/pms_master/pms_master.svg"
+		ws.favicon = "/assets/pms_master/pms-master.svg"
 		changed = True
 	# Frappe serves www/pms_master.py at /pms-master; home_page is the route name.
 	if (ws.home_page or "").strip() in ("", "login", "me", "index"):

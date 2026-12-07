@@ -119,6 +119,7 @@ fi
 PMS_MASTER_PINNED="${PMS_MASTER_TAG}"
 
 PMS_MASTER_GIT_URL="${PMS_MASTER_GIT_URL:-https://github.com/shibaFoss/pms-master}"
+PMS_MASTER_LOCAL_PATH="${PMS_MASTER_LOCAL_PATH:-}"
 PMS_MASTER_BRANCH_OVERRIDE="${PMS_MASTER_BRANCH:-}"
 PMS_MASTER_BRANCH="${PMS_MASTER_BRANCH:-main}"
 PMS_MASTER_APPS_JSON="${PMS_MASTER_APPS_JSON:-}"
@@ -268,6 +269,22 @@ EOF
 build_image() {
   ensure_buildx
   ensure_build_memory
+  if [ -n "$PMS_MASTER_LOCAL_PATH" ]; then
+    local local_src frappe_docker_dir
+    local_src="$(cd "$PMS_MASTER_LOCAL_PATH" && pwd)"
+    frappe_docker_dir="$(cd "$INSTALL_DIR/frappe_docker" && pwd)"
+    echo "Building ${PMS_MASTER_IMAGE}:${PMS_MASTER_TAG} from local code ${local_src}…"
+    docker build \
+      -t "${PMS_MASTER_IMAGE}:${PMS_MASTER_TAG}" \
+      -f "${local_src}/deploy/Containerfile.local" \
+      --build-arg "FRAPPE_PATH=${FRAPPE_PATH}" \
+      --build-arg "FRAPPE_BRANCH=${FRAPPE_BRANCH}" \
+      --build-context "pms_master=${local_src}" \
+      --build-context "frappe_docker=${frappe_docker_dir}" \
+      "$frappe_docker_dir" || die "docker build failed — see output above (disk full? out of memory?)"
+    PMS_MASTER_PINNED="$PMS_MASTER_TAG"
+    return
+  fi
   echo "Building ${PMS_MASTER_IMAGE}:${PMS_MASTER_TAG} from ${APPS_JSON}…"
   echo "  (first build downloads the Frappe toolchain — go stretch)"
   docker build \

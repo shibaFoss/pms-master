@@ -1,0 +1,60 @@
+# Local-code PMS Master image; no app source pushed to Git.
+ARG FRAPPE_BRANCH=version-16
+ARG FRAPPE_IMAGE_PREFIX=frappe
+
+FROM ${FRAPPE_IMAGE_PREFIX}/build:${FRAPPE_BRANCH} AS builder
+
+ARG FRAPPE_BRANCH=version-16
+ARG FRAPPE_PATH=https://github.com/frappe/frappe
+
+USER frappe
+
+# Frappe framework + payments only; PMS Master comes from local build context.
+RUN bench init \
+    --frappe-branch=${FRAPPE_BRANCH} \
+    --frappe-path=${FRAPPE_PATH} \
+    --no-procfile \
+    --no-backups \
+    --skip-redis-config-generation \
+    --verbose \
+    /home/frappe/frappe-bench && \
+  echo "{}" > /home/frappe/frappe-bench/sites/common_site_config.json
+
+RUN cd /home/frappe/frappe-bench && \
+  bench get-app payments https://github.com/frappe/payments --branch version-16 --skip-assets
+
+COPY --from=pms_master --chown=frappe:frappe . /home/frappe/frappe-bench/apps/pms_master
+
+RUN cd /home/frappe/frappe-bench && \
+  printf '\npms_master\n' >> apps.txt && \
+  printf '\npms_master\n' >> sites/apps.txt && \
+  /home/frappe/frappe-bench/env/bin/python -m pip install -e apps/pms_master && \
+  bench build --apps pms_master && \
+  find apps -mindepth 1 -path "*/.git" | xargs rm -fr
+
+FROM ${FRAPPE_IMAGE_PREFIX}/base:${FRAPPE_BRANCH} AS backend
+
+USER frappe
+
+COPY --from=builder --chown=frappe:frappe /home/frappe/frappe-bench /home/frappe/frappe-bench
+
+WORKDIR /home/frappe/frappe-bench
+
+RUN mkdir -p /home/frappe/frappe-bench/assets && \
+  cp -a /home/frappe/frappe-bench/sites/assets/. /home/frappe/frappe-bench/assets/
+
+VOLUME [ \
+  "/home/frappe/frappe-bench/sites", \
+  "/home/frappe/frappe-bench/logs" \
+]
+
+USER root
+COPY --from=frappe_docker resources/core/main-entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod 755 /usr/local/bin/entrypoint.sh
+
+COPY --from=frappe_docker resources/core/start.sh /usr/local/bin/start.sh
+RUN chmod 755 /usr/local/bin/start.sh
+
+USER frappe
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["start.sh"]
