@@ -9,6 +9,9 @@ Idempotent. Creates roles with scoped permissions and one demo user each:
   - Finance          → read money-bearing doctypes (invoicing comes with folios)
 """
 
+import os
+import secrets
+
 import frappe
 
 ALL_PMS_MASTER_DOCTYPES = [
@@ -66,22 +69,22 @@ ROLE_GRANTS = {
 
 USERS = [
 	{"email": "admin@pms-master.local", "first_name": "Demo", "last_name": "Admin",
-	 "password": "PMSMasterAdmin1!", "roles": ["System Manager"]},
+	 "password_env": "PMS_MASTER_SEED_ADMIN_PASSWORD", "roles": ["System Manager"]},
 	# The GM / Hotel Admin — business super-user (ops + finance + revenue +
 	# high-level settings) but NOT an IT admin: no users, developers or Desk.
 	{"email": "gm@pms-master.local", "first_name": "Gita", "last_name": "Menon",
-	 "password": "PMSMasterGM1!", "roles": ["Hotel Admin"]},
+	 "password_env": "PMS_MASTER_SEED_GM_PASSWORD", "roles": ["Hotel Admin"]},
 	{"email": "frontdesk@pms-master.local", "first_name": "Ravi",
-	 "last_name": "FrontDesk", "password": "PMSMasterDesk1!",
+	 "last_name": "FrontDesk", "password_env": "PMS_MASTER_SEED_FRONT_DESK_PASSWORD",
 	 "roles": ["Front Desk"]},
 	{"email": "revenue@pms-master.local", "first_name": "Anita",
-	 "last_name": "Revenue", "password": "PMSMasterRev1!",
+	 "last_name": "Revenue", "password_env": "PMS_MASTER_SEED_REVENUE_PASSWORD",
 	 "roles": ["Revenue Manager", "Front Desk"]},
 	{"email": "finance@pms-master.local", "first_name": "Suresh",
-	 "last_name": "Finance", "password": "PMSMasterFin1!",
+	 "last_name": "Finance", "password_env": "PMS_MASTER_SEED_FINANCE_PASSWORD",
 	 "roles": ["Finance"]},
 	{"email": "hk@pms-master.local", "first_name": "Lakshmi",
-	 "last_name": "Housekeeping", "password": "PMSMasterHK1!",
+	 "last_name": "Housekeeping", "password_env": "PMS_MASTER_SEED_HOUSEKEEPING_PASSWORD",
 	 "roles": ["Housekeeping"]},
 ]
 
@@ -139,7 +142,8 @@ def ensure_users():
 			"roles": [{"role": r} for r in spec["roles"]],
 		})
 		user.insert(ignore_permissions=True)
-		update_password(user.name, spec["password"])
+		password = os.environ.get(spec["password_env"]) or secrets.token_urlsafe(24)
+		update_password(user.name, password)
 		print(f"created user: {spec['email']}")
 
 

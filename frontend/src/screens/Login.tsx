@@ -13,15 +13,6 @@ const inputCls =
   "text-[#111827] placeholder:text-[#57524B] " +
   "focus:outline-2 focus:outline-offset-1 focus:outline-[#08A7A1]"
 
-const DEMO_ACCOUNTS = [
-  { label: "System Admin", usr: "admin@pms-master.local", pwd: "PMSMasterAdmin1!" },
-  { label: "Hotel Admin (GM)", usr: "gm@pms-master.local", pwd: "PMSMasterGM1!" },
-  { label: "Front Desk", usr: "frontdesk@pms-master.local", pwd: "PMSMasterDesk1!" },
-  { label: "Revenue", usr: "revenue@pms-master.local", pwd: "PMSMasterRev1!" },
-  { label: "Finance", usr: "finance@pms-master.local", pwd: "PMSMasterFin1!" },
-  { label: "Housekeeping", usr: "hk@pms-master.local", pwd: "PMSMasterHK1!" },
-]
-
 export default function Login(props: { onSuccess: () => void }) {
   const { t, lang } = useT()
   const langs = useOfferedLanguages()
@@ -31,8 +22,6 @@ export default function Login(props: { onSuccess: () => void }) {
   const [busy, setBusy] = useState(false)
   const [mode, setMode] = useState<"sign-in" | "forgot">("sign-in")
   const [resetSent, setResetSent] = useState(false)
-  // Demo accounts only exist on the seeded demo site; hide them elsewhere.
-  const [demoMode, setDemoMode] = useState(false)
   const [version, setVersion] = useState<string | null>(null)
   const [langState, setLangState] = useState<Lang>(lang || getLang())
 
@@ -42,7 +31,6 @@ export default function Login(props: { onSuccess: () => void }) {
 
   useEffect(() => {
     getSiteInfo().then((info) => {
-      setDemoMode(Boolean(info.demo_mode))
       setVersion(versionLabel(info))
     })
   }, [])
@@ -244,28 +232,7 @@ export default function Login(props: { onSuccess: () => void }) {
         </form>
         )}
 
-        {demoMode && mode === "sign-in" && (
-        <div className="mt-4 rounded border border-dashed border-[#bec9bf] p-4">
-          <p className="mb-3 rounded bg-[#fffbeb] px-3 py-2 text-center text-xs leading-relaxed text-[#92400e]">
-            {t("Shared playground, not a live hotel. Play data is wiped every night and the sample hotel is seeded again. Don't put real guests, payments or API keys here.")}
-          </p>
-          <p className="mb-2 text-center text-xs text-[#57524B]">
-            {t("Demo accounts - one tap to try each role")}
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            {DEMO_ACCOUNTS.map((a) => (
-              <button
-                key={a.usr}
-                disabled={busy}
-                onClick={() => submit(a.usr, a.pwd)}
-                className="rounded border border-[#E8E5DF] bg-[#ffffff] px-2 py-1.5 text-xs font-medium text-[#423E38] hover:border-[#08A7A1] hover:text-[#06746F]"
-              >
-                {t(a.label)}
-              </button>
-            ))}
-          </div>
-        </div>
-        )}
+
         {version && (
           <p className="mt-6 text-center text-[11px] text-[#57524B]">
             PMS Master v{version}
