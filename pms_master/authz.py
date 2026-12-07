@@ -88,7 +88,6 @@ SCOPED_ARGS = {
 	"service_item": ("Banquet Service Item",),
 	"ingredient": ("Ingredient",),
 	"session": ("Cashier Session",),
-	"attendance": ("Staff Attendance",),
 	"cashier_terminal": ("Cashier Terminal",), "to_terminal": ("Cashier Terminal",),
 	"cash_office": ("Cashier Terminal",), "transfer": ("Cash Transfer",),
 	"ticket": ("Service Ticket",),

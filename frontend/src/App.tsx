@@ -50,7 +50,6 @@ const BanquetFunction = lazy(() => import("./screens/BanquetFunction"))
 const BanquetDocument = lazy(() => import("./screens/BanquetDocument"))
 const Agents = lazy(() => import("./screens/Agents"))
 const Activity = lazy(() => import("./screens/Activity"))
-const StaffAttendance = lazy(() => import("./screens/StaffAttendance"))
 const AppLauncher = lazy(() => import("./screens/AppLauncher"))
 const Marketplace = lazy(() => import("./screens/Marketplace"))
 const Reports = lazy(() => import("./screens/Reports"))
@@ -216,7 +215,6 @@ export default function App() {
           <Route path="marketplace" element={<Marketplace />} />
           <Route path="agents" element={<Agents />} />
           <Route path="activity" element={<Activity />} />
-          <Route path="staff-attendance" element={<StaffAttendance />} />
           <Route path="assistant" element={<Agents />} />
           <Route path="calendar" element={<CalendarScreen />} />
           <Route path="tape" element={<TapeChart />} />

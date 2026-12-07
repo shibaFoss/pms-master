@@ -300,7 +300,7 @@ _PROPERTY_SCOPED = (
 	"Recreation Treatment", "Recreation Visit",
 	"Reservation",
 	"Long Stay Discount", "Revenue Budget", "Room", "Room Block", "Room Discrepancy", "Room Type", "Season",
-	"Security Deposit", "Sellable Unit", "Service Ticket", "Shift Handover", "SOP Template", "Staff Attendance", "Ticket Event",
+	"Security Deposit", "Sellable Unit", "Service Ticket", "Shift Handover", "SOP Template", "Ticket Event",
 	"Tax Withheld", "Transaction Code", "Turnover Profile", "Vendor", "Vendor Bill", "Venue", "Venue Booking",
 	"WhatsApp Message", "ZATCA Invoice", "ZATCA Settings",
 )
