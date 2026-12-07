@@ -398,6 +398,40 @@ MODULES: tuple[Module, ...] = (
 		),
 	),
 	Module(
+		"inventory", "Hotel Inventory", "General stores: items, purchasing, transfers, counts, assets and their finance link.",
+		editors=("Hotel Admin", "Finance"), toggle=True,
+		related=(("Hotel Inventory", "/hotel-inventory"), ("Payables", "/payables"),
+		         ("Profit and loss", "/profit-and-loss")),
+		sections=(
+			Section("general", "General inventory", "How general stock moves and who may bend the rules.", (
+				S("inventory_allow_grn_without_po", "Allow goods receipt without a purchase order", "check", 0,
+				  hint="Off: every delivery needs an approved purchase order first."),
+				S("inventory_require_transfer_approval", "Transfers need approval", "check", 1,
+				  hint="Off: a transfer goes straight to Approved."),
+				S("inventory_allow_self_approval", "People may approve their own requests", "check", 0,
+				  hint="Off: nobody approves their own requisition, transfer, adjustment, count or wastage."),
+				S("inventory_adjustment_approval_amount", "Adjustments auto-approve up to", "number", 0, min=0,
+				  unit="value",
+				  hint="0: every adjustment needs approval. Above 0, adjustments worth less than this post without a second person."),
+			)),
+			Section("finance_link", "Inventory to finance", "When stock costs hit the books. Defaults keep today's books unchanged.", (
+				S("inventory_expense_policy", "Expense stock when", "select", "On purchase",
+				  options=("On purchase", "On consumption"),
+				  hint="On purchase (default): supplier bills are the expense, as today. On consumption: receipts build an "
+				       "inventory asset and departments are expensed when stock is actually used, wasted or adjusted."),
+				S("inventory_gl_enabled", "Post inventory journals to ERPNext", "check", 0,
+				  hint="Only when ERPNext is installed. Events are recorded either way and can be posted later."),
+				S("inventory_fnb_cogs_shadow", "Record F&B cost of goods sold events", "check", 0,
+				  hint="Mirrors kitchen consumption cost into financial events. Stock and revenue are not changed."),
+				S("inventory_account_map", "Account map (key = ERPNext account)", "textarea", "",
+				  hint="One per line, e.g. inventory_asset = Inventory - General. Keys: inventory_asset, grni_clearing, "
+				       "accounts_payable, input_tax, department_consumption_expense, wastage_expense, "
+				       "stock_adjustment_gain, stock_adjustment_loss, fixed_asset, cash, asset_disposal_gain, "
+				       "asset_disposal_loss, fnb_cogs."),
+			)),
+		),
+	),
+	Module(
 		"events", "Banquets & Groups", "Quotation margins, payment milestones and follow-ups for functions.",
 		editors=("Hotel Admin", "Revenue Manager"), toggle=True,
 		related=(("Halls & venues", "/venues"), ("Menus & services", "/banquet-catalogue")),

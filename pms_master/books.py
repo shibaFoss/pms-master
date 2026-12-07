@@ -255,12 +255,23 @@ def tax_collected(property: str, start, end) -> float:
 
 
 def _bills_in(property: str, start, end):
+	# Under the 'On consumption' inventory policy a supplier bill matched to
+	# a posted goods receipt built inventory, not an expense - the expense
+	# lands when that stock is consumed, wasted or adjusted (financial
+	# events). Under the default 'On purchase' policy nothing is excluded
+	# and the books read exactly as before.
+	from pms_master.hotel_inventory import expense_policy
+	exclude_stock = ""
+	if expense_policy(property) == "On consumption":
+		exclude_stock = """AND NOT EXISTS (SELECT 1 FROM `tabInventory Goods Receipt` gr
+			WHERE gr.vendor_bill = `tabVendor Bill`.name AND gr.property = %(p)s
+			  AND gr.status = 'Posted')"""
 	return frappe.db.sql(  # nosemgrep: frappe-sql-format-injection -- values are parameterized; the interpolated text is a module constant
 		f"""SELECT expense_category AS category, COALESCE(SUM(amount), 0) AS amount,
 		          COALESCE(SUM(tax_amount), 0) AS tax, COUNT(*) AS bills
 		   FROM `tabVendor Bill`
 		   WHERE property = %(p)s AND {BILL_COUNTS}
-		     AND bill_date BETWEEN %(s)s AND %(e)s
+		     AND bill_date BETWEEN %(s)s AND %(e)s {exclude_stock}
 		   GROUP BY expense_category ORDER BY amount DESC""",
 		{"p": property, "s": start, "e": end}, as_dict=True)
 

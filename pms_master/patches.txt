@@ -42,3 +42,4 @@ pms_master.patches.v47.move_policy_fee_advances_to_guest_ledger
 pms_master.patches.v48.date_the_stock_ledger
 pms_master.patches.v48.fill_paid_amounts
 pms_master.patches.v48.take_tax_out_of_meal_nights #2026-11-28
+pms_master.patches.v49.hotel_inventory_defaults

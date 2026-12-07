@@ -28,6 +28,7 @@ MODULE_ROLES = {
 	"events": {"Front Desk", "Revenue Manager"},
 	"finance": {"Finance", "Front Desk", "Night Auditor"},
 	"revenue": {"Revenue Manager"},
+	"inventory": {"Finance", "Storekeeper", "Housekeeping Supervisor", "Hotel Admin"},
 }
 
 STAFF = ("Front Desk", "Night Auditor", "Housekeeping", "Housekeeping Supervisor",

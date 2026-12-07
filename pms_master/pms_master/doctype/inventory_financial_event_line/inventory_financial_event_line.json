@@ -1,0 +1,52 @@
+{
+ "actions": [],
+ "creation": "2026-12-07 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "account_key",
+  "account",
+  "debit",
+  "credit",
+  "department"
+ ],
+ "fields": [
+  {
+   "fieldname": "account_key",
+   "fieldtype": "Data",
+   "label": "Account Key"
+  },
+  {
+   "fieldname": "account",
+   "fieldtype": "Data",
+   "label": "Account"
+  },
+  {
+   "fieldname": "debit",
+   "fieldtype": "Currency",
+   "label": "Debit",
+   "default": "0"
+  },
+  {
+   "fieldname": "credit",
+   "fieldtype": "Currency",
+   "label": "Credit",
+   "default": "0"
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Data",
+   "label": "Department"
+  }
+ ],
+ "istable": 1,
+ "module": "PMS Master",
+ "name": "Inventory Financial Event Line",
+ "owner": "Administrator",
+ "modified": "2026-12-07 12:00:00.000000",
+ "modified_by": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -18,7 +18,7 @@ from pms_master.install import AGENT_EMAIL
 # The apps a property actually runs. The launcher and the sidebar read
 # this so a serviced-apartment operator never sees an empty restaurant.
 ALL_MODULES = ("front-desk", "housekeeping", "operations", "fnb", "events",
-               "revenue", "finance", "booking-engine", "admin")
+               "revenue", "finance", "booking-engine", "admin", "inventory")
 
 
 @frappe.whitelist()

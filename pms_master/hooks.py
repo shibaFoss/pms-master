@@ -289,6 +289,13 @@ _PROPERTY_SCOPED = (
 	"Exchange Transaction", "Experience", "External POS Charge", "Floor", "Folio", "Folio Ledger Entry",
 	"Folio Reprint", "Group Booking", "Holiday Package", "Housekeeping Task", "Hurdle Rate",
 	"Ingredient", "Ingredient Ledger Entry", "Ingredient Stock", "PMS Master Custom Report", "PMS Master Notification", "Kitchen Printer",
+	"Inventory Category", "Inventory UOM", "Inventory UOM Conversion", "Inventory Location",
+	"Inventory Item", "Inventory Supplier Item", "Inventory Stock", "Inventory Ledger Entry",
+	"Inventory Requisition", "Inventory Purchase Order", "Inventory Goods Receipt",
+	"Inventory Stock Transfer", "Inventory Stock Issue", "Inventory Stock Return",
+	"Inventory Stock Adjustment", "Inventory Stock Count", "Inventory Wastage",
+	"Inventory Asset", "Inventory Asset Assignment", "Inventory Asset Maintenance",
+	"Inventory Financial Event",
 	"Laundry Order", "Laundry Rate", "Lost And Found Item", "MCP OAuth Grant",
 	"Meal Plan", "Menu Item", "Menu Modifier Group", "Menu Modifier Option", "Night Audit Log", "Night Audit Run", "Outbound Webhook",
 	"Outbound Webhook Delivery", "Payment Gateway Settings",
@@ -365,6 +372,14 @@ for _dt, _events in {
 		_have = doc_events.setdefault(_dt, {}).get(_event)
 		doc_events[_dt][_event] = ([_have] if _have else []) + [f"pms_master.notifications.{_fn}"]
 doc_events["PMS Master Notification"] = {"after_insert": "pms_master.realtime.notify"}
+# F&B shadow COGS (off by default): a second after_insert on the kitchen
+# ledger, next to the low-stock bell above.
+_cogs = doc_events.setdefault("Ingredient Ledger Entry", {}).setdefault("after_insert", [])
+if isinstance(_cogs, str):
+	_cogs = [_cogs]
+if "pms_master.hotel_inventory.on_ingredient_ledger_insert" not in _cogs:
+	_cogs.append("pms_master.hotel_inventory.on_ingredient_ledger_insert")
+doc_events["Ingredient Ledger Entry"]["after_insert"] = _cogs
 
 # A reservation booked/modified/cancelled moves availability, so fan the new
 # numbers out to the channel manager (Pipeline 1). Runs alongside the realtime

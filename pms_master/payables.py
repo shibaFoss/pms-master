@@ -109,7 +109,8 @@ def save_vendor(property: str, vendor_name: str, expense_category: str | None = 
                 payment_terms_days: int = 30, tax_id: str | None = None,
                 contact_name: str | None = None, phone: str | None = None,
                 email: str | None = None, notes: str | None = None,
-                disabled: int = 0, vendor: str | None = None):
+                disabled: int = 0, vendor: str | None = None,
+                supplier_code: str | None = None, address: str | None = None):
 	"""Add a supplier at the property, or edit one (`vendor`). Names are
 	unique per property, so a bill can name its vendor by name."""
 	name = (vendor_name or "").strip()
@@ -132,6 +133,8 @@ def save_vendor(property: str, vendor_name: str, expense_category: str | None = 
 		"email": (email or "").strip()[:140] or None,
 		"notes": (notes or "").strip()[:1000] or None,
 		"disabled": 1 if int(disabled or 0) else 0,
+		"supplier_code": (supplier_code or "").strip()[:40] or None,
+		"address": (address or "").strip()[:1000] or None,
 	}
 	if vendor:
 		doc = frappe.get_doc("Vendor", vendor)

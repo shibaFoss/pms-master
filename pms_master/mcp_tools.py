@@ -28,6 +28,7 @@ GROUP_MODULE: dict[str, str | None] = {
 	"Housekeeping": "housekeeping",
 	"F&B": "fnb",
 	"Laundry": "fnb",
+	"Hotel Inventory": "inventory",
 	"Channels": "booking-engine",
 }
 
@@ -2462,6 +2463,45 @@ TOOLS: tuple[ToolSpec, ...] = (
 		{"outlet": _p("string"), "days": _p("integer")},
 		property=True,
 		group="F&B",
+	),
+	_t(
+		"hotel_inventory_dashboard",
+		"hotel_inventory.dashboard_stats",
+		"""General hotel inventory dashboard: stock value, low/out counts,
+		pending requisitions and purchase orders, transfers in transit,
+		department consumption and category values. Read-only.""",
+		{"location": _p("string")},
+		property=True,
+		group="Hotel Inventory",
+	),
+	_t(
+		"hotel_stock_list",
+		"hotel_inventory.stock_list",
+		"""General inventory balances by storage location and item, with
+		minimum/reorder status. Read-only.""",
+		{"location": _p("string"), "item": _p("string"), "search": _p("string"),
+		 "status": _p("string")},
+		property=True,
+		group="Hotel Inventory",
+	),
+	_t(
+		"hotel_low_stock",
+		"hotel_inventory.low_stock",
+		"""General inventory at or below minimum/reorder level, out or
+		negative, with preferred supplier. Read-only.""",
+		{"location": _p("string")},
+		property=True,
+		group="Hotel Inventory",
+	),
+	_t(
+		"hotel_inventory_ledger",
+		"hotel_inventory.ledger",
+		"""General inventory ledger entries (append-only, with reversals),
+		filtered by item, location, reason or dates. Read-only.""",
+		{"item": _p("string"), "location": _p("string"), "reason": _p("string"),
+		 "from_date": _p("string", format="date"), "to_date": _p("string", format="date")},
+		property=True,
+		group="Hotel Inventory",
 	),
 	_t(
 		"list_report_packs",

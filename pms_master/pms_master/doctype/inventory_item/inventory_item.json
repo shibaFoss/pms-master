@@ -1,0 +1,242 @@
+{
+ "actions": [],
+ "creation": "2026-12-07 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "property",
+  "item_code",
+  "item_name",
+  "barcode",
+  "description",
+  "image",
+  "category",
+  "subcategory",
+  "item_type",
+  "brand",
+  "default_supplier",
+  "base_uom",
+  "purchase_uom",
+  "issue_uom",
+  "default_purchase_cost",
+  "tax_rate",
+  "track_expiry",
+  "track_batch",
+  "track_serial",
+  "is_active"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "options": "Property",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Data",
+   "label": "Item Code / SKU",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "item_name",
+   "fieldtype": "Data",
+   "label": "Item Name",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "barcode",
+   "fieldtype": "Data",
+   "label": "Barcode",
+   "search_index": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  },
+  {
+   "fieldname": "image",
+   "fieldtype": "Attach Image",
+   "label": "Image"
+  },
+  {
+   "fieldname": "category",
+   "fieldtype": "Link",
+   "label": "Category",
+   "options": "Inventory Category",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "subcategory",
+   "fieldtype": "Link",
+   "label": "Subcategory",
+   "options": "Inventory Category"
+  },
+  {
+   "fieldname": "item_type",
+   "fieldtype": "Select",
+   "label": "Item Type",
+   "options": "Consumable\nNon-consumable\nDurable Asset\nLinen\nEquipment\nMaintenance Spare Part",
+   "default": "Consumable",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "brand",
+   "fieldtype": "Data",
+   "label": "Brand"
+  },
+  {
+   "fieldname": "default_supplier",
+   "fieldtype": "Link",
+   "label": "Default Supplier",
+   "options": "Vendor"
+  },
+  {
+   "fieldname": "base_uom",
+   "fieldtype": "Link",
+   "label": "Base Unit",
+   "options": "Inventory UOM",
+   "reqd": 1
+  },
+  {
+   "fieldname": "purchase_uom",
+   "fieldtype": "Link",
+   "label": "Purchase Unit",
+   "options": "Inventory UOM"
+  },
+  {
+   "fieldname": "issue_uom",
+   "fieldtype": "Link",
+   "label": "Issue Unit",
+   "options": "Inventory UOM"
+  },
+  {
+   "fieldname": "default_purchase_cost",
+   "fieldtype": "Currency",
+   "label": "Default Purchase Cost"
+  },
+  {
+   "fieldname": "tax_rate",
+   "fieldtype": "Percent",
+   "label": "Tax Rate %"
+  },
+  {
+   "fieldname": "track_expiry",
+   "fieldtype": "Check",
+   "label": "Track Expiry",
+   "default": "0"
+  },
+  {
+   "fieldname": "track_batch",
+   "fieldtype": "Check",
+   "label": "Track Batch",
+   "default": "0"
+  },
+  {
+   "fieldname": "track_serial",
+   "fieldtype": "Check",
+   "label": "Track Serial Number",
+   "default": "0"
+  },
+  {
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "label": "Active",
+   "default": "1"
+  }
+ ],
+ "istable": 0,
+ "module": "PMS Master",
+ "name": "Inventory Item",
+ "owner": "Administrator",
+ "modified": "2026-12-07 12:00:00.000000",
+ "modified_by": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "format:INV-{#####}",
+ "title_field": "item_name",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "view_inventory": 1,
+   "manage_items": 1,
+   "manage_categories": 1,
+   "manage_locations": 1,
+   "view_valuation": 1,
+   "export_inventory_reports": 1
+  },
+  {
+   "role": "Hotel Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "export": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "view_inventory": 1,
+   "manage_items": 1,
+   "manage_categories": 1,
+   "manage_locations": 1,
+   "view_valuation": 1,
+   "export_inventory_reports": 1
+  },
+  {
+   "role": "Finance",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "export": 1,
+   "view_inventory": 1,
+   "view_valuation": 1,
+   "export_inventory_reports": 1
+  },
+  {
+   "role": "Storekeeper",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "view_inventory": 1,
+   "manage_items": 1,
+   "manage_categories": 1,
+   "manage_locations": 1,
+   "export_inventory_reports": 1
+  },
+  {
+   "role": "Housekeeping Supervisor",
+   "read": 1,
+   "report": 1,
+   "view_inventory": 1
+  },
+  {
+   "role": "Front Desk",
+   "read": 1,
+   "report": 1,
+   "view_inventory": 1
+  },
+  {
+   "role": "PMS Master Agent",
+   "read": 1,
+   "report": 1,
+   "view_inventory": 1
+  }
+ ]
+}

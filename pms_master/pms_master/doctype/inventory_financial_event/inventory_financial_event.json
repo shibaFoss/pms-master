@@ -1,0 +1,201 @@
+{
+ "actions": [],
+ "creation": "2026-12-07 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "property",
+  "status",
+  "event_type",
+  "source_module",
+  "source_doctype",
+  "source_name",
+  "event_date",
+  "amount",
+  "currency",
+  "department",
+  "expense_category",
+  "idempotency_key",
+  "reversal_of",
+  "vendor_bill",
+  "erpnext_journal_entry",
+  "note",
+  "lines"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "options": "Property",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Posting Status",
+   "options": "Draft\nPending Approval\nPosted\nReversed\nFailed\nMemo",
+   "default": "Posted",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "event_type",
+   "fieldtype": "Select",
+   "label": "Event Type",
+   "options": "Inventory Purchase\nGoods Receipt\nSupplier Return\nDepartment Consumption\nStock Wastage\nStock Adjustment Gain\nStock Adjustment Loss\nInventory Revaluation\nAsset Acquisition\nAsset Disposal\nCost of Goods Sold\nSupplier Invoice Recognised\nSupplier Payment Clearing",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "source_module",
+   "fieldtype": "Select",
+   "label": "Source Module",
+   "options": "F&B Inventory\nGeneral Hotel Inventory\nFinance",
+   "default": "General Hotel Inventory"
+  },
+  {
+   "fieldname": "source_doctype",
+   "fieldtype": "Link",
+   "label": "Source Type",
+   "options": "DocType"
+  },
+  {
+   "fieldname": "source_name",
+   "fieldtype": "Data",
+   "label": "Source Document",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "event_date",
+   "fieldtype": "Date",
+   "label": "Event Date"
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "default": "0"
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Data",
+   "label": "Currency"
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Data",
+   "label": "Department"
+  },
+  {
+   "fieldname": "expense_category",
+   "fieldtype": "Data",
+   "label": "Expense Category"
+  },
+  {
+   "fieldname": "idempotency_key",
+   "fieldtype": "Data",
+   "label": "Idempotency Key",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "reversal_of",
+   "fieldtype": "Link",
+   "label": "Reversal Of",
+   "options": "Inventory Financial Event"
+  },
+  {
+   "fieldname": "vendor_bill",
+   "fieldtype": "Link",
+   "label": "Vendor Bill",
+   "options": "Vendor Bill"
+  },
+  {
+   "fieldname": "erpnext_journal_entry",
+   "fieldtype": "Data",
+   "label": "ERPNext Journal Entry"
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note"
+  },
+  {
+   "fieldname": "lines",
+   "fieldtype": "Table",
+   "label": "Lines",
+   "options": "Inventory Financial Event Line"
+  }
+ ],
+ "istable": 0,
+ "module": "PMS Master",
+ "name": "Inventory Financial Event",
+ "owner": "Administrator",
+ "modified": "2026-12-07 12:00:00.000000",
+ "modified_by": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "format:HFE-{YYYY}-{#####}",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "view_financial_events": 1,
+   "post_financial_events": 1
+  },
+  {
+   "role": "Hotel Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "export": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "view_financial_events": 1,
+   "post_financial_events": 1
+  },
+  {
+   "role": "Finance",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "export": 1,
+   "view_financial_events": 1,
+   "post_financial_events": 1
+  },
+  {
+   "role": "Storekeeper",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Housekeeping Supervisor",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "Front Desk",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "PMS Master Agent",
+   "read": 1,
+   "report": 1
+  }
+ ]
+}

@@ -2068,3 +2068,33 @@ export const setLateArrival = (reservation: string, late_arrival: boolean, eta?:
     late_arrival: late_arrival ? 1 : 0,
     ...(eta !== undefined ? { eta } : {}),
   })
+
+/* Hotel Inventory (general stores). One call wrapper per endpoint family;
+   the screen keeps its own row shapes loosely typed (server is the editor
+   of what is allowed). */
+export const hotelInventory = {
+  dashboard: (property: string, location?: string | null) =>
+    call("pms_master.hotel_inventory.dashboard_stats", { property, location: location || null }),
+  stockList: (property: string, location?: string | null, search?: string) =>
+    call<{ rows: Record<string, unknown>[]; total: number }>("pms_master.hotel_inventory.stock_list", {
+      property, location: location || null, search: search?.trim() || null, page: 1, page_length: 200,
+    }),
+  items: (property: string, search = "") =>
+    call<{ rows: Record<string, unknown>[]; total: number }>("pms_master.hotel_inventory.items", {
+      property, search: search || null, page: 1, page_length: 500,
+    }),
+  locations: (property: string) =>
+    call<Record<string, unknown>[]>("pms_master.hotel_inventory.locations", { property }),
+  categories: (property: string) =>
+    call<Record<string, unknown>[]>("pms_master.hotel_inventory.categories", { property }),
+  uoms: (property: string) =>
+    call<Record<string, unknown>[]>("pms_master.hotel_inventory.uoms", { property }),
+  ledger: (property: string) =>
+    call<{ rows: Record<string, unknown>[]; total: number }>("pms_master.hotel_inventory.ledger", {
+      property, page: 1, page_length: 200,
+    }),
+  report: (property: string, report: string) =>
+    call<{ rows: Record<string, unknown>[]; total: number }>("pms_master.hotel_inventory.inventory_report", {
+      property, report, page: 1, page_length: 500,
+    }),
+}

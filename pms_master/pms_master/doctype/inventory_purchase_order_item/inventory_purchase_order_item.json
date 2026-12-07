@@ -1,0 +1,78 @@
+{
+ "actions": [],
+ "creation": "2026-12-07 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "item",
+  "qty_ordered",
+  "purchase_uom",
+  "unit_price",
+  "discount_pct",
+  "tax_rate",
+  "qty_received",
+  "requisition_item"
+ ],
+ "fields": [
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Inventory Item",
+   "reqd": 1
+  },
+  {
+   "fieldname": "qty_ordered",
+   "fieldtype": "Float",
+   "label": "Qty Ordered",
+   "reqd": 1
+  },
+  {
+   "fieldname": "purchase_uom",
+   "fieldtype": "Link",
+   "label": "Purchase Unit",
+   "options": "Inventory UOM"
+  },
+  {
+   "fieldname": "unit_price",
+   "fieldtype": "Currency",
+   "label": "Unit Price",
+   "default": "0"
+  },
+  {
+   "fieldname": "discount_pct",
+   "fieldtype": "Percent",
+   "label": "Discount %",
+   "default": "0"
+  },
+  {
+   "fieldname": "tax_rate",
+   "fieldtype": "Percent",
+   "label": "Tax Rate %",
+   "default": "0"
+  },
+  {
+   "fieldname": "qty_received",
+   "fieldtype": "Float",
+   "label": "Qty Received (Base)",
+   "default": "0",
+   "read_only": 1
+  },
+  {
+   "fieldname": "requisition_item",
+   "fieldtype": "Data",
+   "label": "Requisition Line",
+   "read_only": 1
+  }
+ ],
+ "istable": 1,
+ "module": "PMS Master",
+ "name": "Inventory Purchase Order Item",
+ "owner": "Administrator",
+ "modified": "2026-12-07 12:00:00.000000",
+ "modified_by": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

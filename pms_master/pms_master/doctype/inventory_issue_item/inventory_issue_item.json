@@ -1,0 +1,49 @@
+{
+ "actions": [],
+ "creation": "2026-12-07 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "item",
+  "qty_issued",
+  "qty_received",
+  "qty_consumed"
+ ],
+ "fields": [
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Inventory Item",
+   "reqd": 1
+  },
+  {
+   "fieldname": "qty_issued",
+   "fieldtype": "Float",
+   "label": "Qty Issued (Base)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "qty_received",
+   "fieldtype": "Float",
+   "label": "Qty Received (Base)",
+   "default": "0"
+  },
+  {
+   "fieldname": "qty_consumed",
+   "fieldtype": "Float",
+   "label": "Qty Consumed (Base)",
+   "default": "0"
+  }
+ ],
+ "istable": 1,
+ "module": "PMS Master",
+ "name": "Inventory Issue Item",
+ "owner": "Administrator",
+ "modified": "2026-12-07 12:00:00.000000",
+ "modified_by": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

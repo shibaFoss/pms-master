@@ -5,7 +5,7 @@ AGENT_ROLE = "PMS Master Agent"
 
 
 # business roles a hotel assigns to staff that no doctype perm creates
-STAFF_ROLES = ("Housekeeping Supervisor", "Night Auditor", "F&B Manager",
+STAFF_ROLES = ("Housekeeping Supervisor", "Night Auditor", "F&B Manager", "Storekeeper",
                # service account of a third-party POS (pms_master.pos_interface)
                "POS Integrator",
                # a unit owner's login (pms_master.owners); desk_access stays off

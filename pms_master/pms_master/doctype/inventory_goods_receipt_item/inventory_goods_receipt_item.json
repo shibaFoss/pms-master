@@ -1,0 +1,92 @@
+{
+ "actions": [],
+ "creation": "2026-12-07 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "item",
+  "purchase_order_item",
+  "qty_received",
+  "qty_accepted",
+  "qty_rejected",
+  "qty_damaged",
+  "purchase_uom",
+  "unit_cost",
+  "batch_no",
+  "expiry_date",
+  "serial_no"
+ ],
+ "fields": [
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Inventory Item",
+   "reqd": 1
+  },
+  {
+   "fieldname": "purchase_order_item",
+   "fieldtype": "Data",
+   "label": "PO Line"
+  },
+  {
+   "fieldname": "qty_received",
+   "fieldtype": "Float",
+   "label": "Qty Received (Purchase Unit)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "qty_accepted",
+   "fieldtype": "Float",
+   "label": "Qty Accepted (Purchase Unit)"
+  },
+  {
+   "fieldname": "qty_rejected",
+   "fieldtype": "Float",
+   "label": "Qty Rejected",
+   "default": "0"
+  },
+  {
+   "fieldname": "qty_damaged",
+   "fieldtype": "Float",
+   "label": "Qty Damaged",
+   "default": "0"
+  },
+  {
+   "fieldname": "purchase_uom",
+   "fieldtype": "Link",
+   "label": "Purchase Unit",
+   "options": "Inventory UOM"
+  },
+  {
+   "fieldname": "unit_cost",
+   "fieldtype": "Currency",
+   "label": "Actual Unit Cost (Per Stock Unit)"
+  },
+  {
+   "fieldname": "batch_no",
+   "fieldtype": "Data",
+   "label": "Batch No"
+  },
+  {
+   "fieldname": "expiry_date",
+   "fieldtype": "Date",
+   "label": "Expiry Date"
+  },
+  {
+   "fieldname": "serial_no",
+   "fieldtype": "Data",
+   "label": "Serial No"
+  }
+ ],
+ "istable": 1,
+ "module": "PMS Master",
+ "name": "Inventory Goods Receipt Item",
+ "owner": "Administrator",
+ "modified": "2026-12-07 12:00:00.000000",
+ "modified_by": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

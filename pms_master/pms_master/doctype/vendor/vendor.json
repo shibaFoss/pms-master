@@ -14,7 +14,9 @@
   "phone",
   "email",
   "notes",
-  "disabled"
+  "disabled",
+  "supplier_code",
+  "address"
  ],
  "fields": [
   {
@@ -81,6 +83,17 @@
    "fieldtype": "Check",
    "label": "Disabled",
    "default": "0"
+  },
+  {
+   "fieldname": "supplier_code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Supplier Code"
+  },
+  {
+   "fieldname": "address",
+   "fieldtype": "Small Text",
+   "label": "Address"
   }
  ],
  "index_web_pages_for_search": 0,

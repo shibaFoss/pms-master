@@ -889,7 +889,8 @@
    "app_booking_engine": 1,
    "app_admin": 1,
    "view_modules": 1,
-   "view_settings": 1
+   "view_settings": 1,
+   "app_inventory": 1
   },
   {
    "create": 1,
@@ -924,7 +925,8 @@
    "app_booking_engine": 1,
    "app_admin": 1,
    "view_modules": 1,
-   "view_settings": 1
+   "view_settings": 1,
+   "app_inventory": 1
   },
   {
    "email": 1,
@@ -947,7 +949,8 @@
    "app_events": 1,
    "app_finance": 1,
    "view_modules": 1,
-   "view_settings": 1
+   "view_settings": 1,
+   "app_inventory": 1
   },
   {
    "email": 1,
@@ -969,7 +972,8 @@
    "app_fnb": 1,
    "app_finance": 1,
    "view_modules": 1,
-   "view_settings": 1
+   "view_settings": 1,
+   "app_inventory": 1
   },
   {
    "email": 1,
@@ -1057,7 +1061,8 @@
    "view_settings": 1,
    "edit_settings": 1,
    "view_locale": 1,
-   "app_fnb": 1
+   "app_fnb": 1,
+   "app_inventory": 1
   },
   {
    "read": 1,
@@ -1069,6 +1074,19 @@
   {
    "read": 1,
    "role": "Owner"
+  },
+  {
+   "app_inventory": 1,
+   "create": 0,
+   "delete": 0,
+   "email": 0,
+   "export": 0,
+   "print": 0,
+   "read": 1,
+   "report": 0,
+   "role": "Storekeeper",
+   "share": 0,
+   "write": 0
   }
  ],
  "row_format": "Dynamic",

@@ -1,0 +1,211 @@
+{
+ "actions": [],
+ "creation": "2026-12-07 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "property",
+  "status",
+  "asset_name",
+  "item",
+  "serial_number",
+  "brand_model",
+  "purchase_reference",
+  "purchase_date",
+  "purchase_cost",
+  "warranty_expiry",
+  "assigned_department",
+  "assigned_location",
+  "assigned_room",
+  "responsible_employee",
+  "condition",
+  "attachment",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "options": "Property",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "In Stock\nAssigned\nIn Use\nUnder Maintenance\nDamaged\nRetired\nDisposed",
+   "default": "In Stock",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "asset_name",
+   "fieldtype": "Data",
+   "label": "Asset Name",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Inventory Item",
+   "options": "Inventory Item"
+  },
+  {
+   "fieldname": "serial_number",
+   "fieldtype": "Data",
+   "label": "Serial Number",
+   "search_index": 1
+  },
+  {
+   "fieldname": "brand_model",
+   "fieldtype": "Data",
+   "label": "Brand and Model"
+  },
+  {
+   "fieldname": "purchase_reference",
+   "fieldtype": "Data",
+   "label": "Purchase Reference"
+  },
+  {
+   "fieldname": "purchase_date",
+   "fieldtype": "Date",
+   "label": "Purchase Date"
+  },
+  {
+   "fieldname": "purchase_cost",
+   "fieldtype": "Currency",
+   "label": "Purchase Cost"
+  },
+  {
+   "fieldname": "warranty_expiry",
+   "fieldtype": "Date",
+   "label": "Warranty Expiry"
+  },
+  {
+   "fieldname": "assigned_department",
+   "fieldtype": "Data",
+   "label": "Assigned Department"
+  },
+  {
+   "fieldname": "assigned_location",
+   "fieldtype": "Link",
+   "label": "Assigned Location",
+   "options": "Inventory Location"
+  },
+  {
+   "fieldname": "assigned_room",
+   "fieldtype": "Link",
+   "label": "Assigned Room",
+   "options": "Room"
+  },
+  {
+   "fieldname": "responsible_employee",
+   "fieldtype": "Link",
+   "label": "Responsible Employee",
+   "options": "User"
+  },
+  {
+   "fieldname": "condition",
+   "fieldtype": "Select",
+   "label": "Condition",
+   "options": "Good\nWorking\nDamaged\nPoor",
+   "default": "Good"
+  },
+  {
+   "fieldname": "attachment",
+   "fieldtype": "Attach",
+   "label": "Attachment"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  }
+ ],
+ "istable": 0,
+ "module": "PMS Master",
+ "name": "Inventory Asset",
+ "owner": "Administrator",
+ "modified": "2026-12-07 12:00:00.000000",
+ "modified_by": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "format:HAST-{#####}",
+ "title_field": "asset_name",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "view_assets": 1,
+   "manage_assets": 1,
+   "assign_assets": 1,
+   "record_maintenance": 1,
+   "dispose_assets": 1
+  },
+  {
+   "role": "Hotel Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "export": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "view_assets": 1,
+   "manage_assets": 1,
+   "assign_assets": 1,
+   "record_maintenance": 1,
+   "dispose_assets": 1
+  },
+  {
+   "role": "Finance",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "export": 1,
+   "view_assets": 1,
+   "manage_assets": 1,
+   "dispose_assets": 1
+  },
+  {
+   "role": "Storekeeper",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "view_assets": 1,
+   "manage_assets": 1,
+   "assign_assets": 1,
+   "record_maintenance": 1
+  },
+  {
+   "role": "Housekeeping Supervisor",
+   "read": 1,
+   "report": 1,
+   "view_assets": 1
+  },
+  {
+   "role": "Front Desk",
+   "read": 1,
+   "report": 1,
+   "view_assets": 1
+  },
+  {
+   "role": "PMS Master Agent",
+   "read": 1,
+   "report": 1
+  }
+ ]
+}

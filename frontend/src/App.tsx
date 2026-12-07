@@ -66,6 +66,7 @@ const POS = lazy(() => import("./screens/POS"))
 const Kitchen = lazy(() => import("./screens/Kitchen"))
 const PosDashboard = lazy(() => import("./screens/PosDashboard"))
 const Inventory = lazy(() => import("./screens/Inventory"))
+const HotelInventory = lazy(() => import("./screens/HotelInventory"))
 const AccountingExport = lazy(() => import("./screens/AccountingExport"))
 const Payables = lazy(() => import("./screens/Payables"))
 const CashForecast = lazy(() => import("./screens/CashForecast"))
@@ -376,6 +377,7 @@ export default function App() {
           <Route path="pos-dashboard" element={<PosDashboard />} />
           <Route path="kitchen" element={<Kitchen />} />
           <Route path="inventory" element={<Inventory />} />
+          <Route path="hotel-inventory" element={<HotelInventory />} />
           <Route path="menu" element={<Navigate to="/menu-items" replace />} />
           <Route path="menu-items" element={<MenuItems />} />
           <Route path="ingredients" element={<ConfiguredScreen config="ingredientsConfig" />} />
