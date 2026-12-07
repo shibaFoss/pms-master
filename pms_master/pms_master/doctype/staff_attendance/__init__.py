@@ -1,0 +1,3 @@
+"""
+Staff Attendance doctype.
+"""
