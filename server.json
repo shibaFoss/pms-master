@@ -8,7 +8,7 @@
     "url": "https://github.com/shibaFoss/pms-master",
     "source": "github"
   },
-  "version": "2.8.3",
+  "version": "3.1.0",
   "remotes": [
     {
       "type": "streamable-http",

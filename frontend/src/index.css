@@ -17,9 +17,9 @@
   --color-brand-900: #064b48;
   --color-ink: #111827;
 
-  /* Outfit first; CJK fallbacks keep Chinese and other scripts readable on
+  /* Outfit Variable first; CJK fallbacks keep Chinese and other scripts readable on
      Linux, Windows, macOS, and the Docker image used for print/PDF output. */
-  --font-sans: "Outfit", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+  --font-sans: "Outfit Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     Roboto, "Helvetica Neue", Arial, "Noto Sans", "Noto Sans SC",
     "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB",
     "Source Han Sans SC", "WenQuanYi Micro Hei", sans-serif,

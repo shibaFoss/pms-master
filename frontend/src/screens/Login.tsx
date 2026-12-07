@@ -95,7 +95,7 @@ export default function Login(props: { onSuccess: () => void }) {
           <img src={asset("pms-master.svg")} alt="PMS Master" className="size-16" />
           <span
             className="text-2xl font-semibold tracking-[0.02em] text-[#111827]"
-            style={{ fontFamily: "Outfit, ui-sans-serif, system-ui, sans-serif" }}
+            style={{ fontFamily: "Outfit Variable, ui-sans-serif, system-ui, sans-serif" }}
           >
             PMS Master
           </span>
