@@ -7343,5 +7343,22 @@
   "ZATCA: still needed for valid e-invoices - {fields}.": "زاتكا: مطلوب لإصدار فواتير إلكترونية صحيحة - {fields}.",
   "Zero balance: use Quick check out above, or Check out on the row.": "رصيد صفري: استخدم المغادرة السريعة أعلاه، أو تسجيل المغادرة في الصف.",
   "Zero-rate and complimentary rooms": "غرف بسعر صفر ومجانية",
-  "Zero-rated on purpose": "خاضع لنسبة صفرية عمدًا"
+  "Zero-rated on purpose": "خاضع لنسبة صفرية عمدًا",
+  "Front Desk Operator": "مشغّل المكتب الأمامي",
+  "Housekeeping Services": "خدمات التدبير المنزلي",
+  "Guest Services & Operations": "خدمات الضيوف والعمليات",
+  "Revenue Management": "إدارة الإيرادات",
+  "Finance & Accounting": "المالية والمحاسبة",
+  "System Administration": "إدارة النظام",
+  "Unit Owner Portfolio": "محفظة الملّاك",
+  "Arrivals, departures, bookings, guests and billing - the day's front desk work.": "الوصول والمغادرة والحجوزات والضيوف والفوترة - عمل المكتب الأمامي اليومي.",
+  "Room cleaning board, housekeeping tasks, lost and found, laundry and the phone app.": "لوحة تنظيف الغرف ومهام التدبير المنزلي والمفقودات والغسيل وتطبيق الهاتف.",
+  "Guest requests and tickets, WhatsApp chat, channels and daily operations work.": "طلبات الضيوف وتذاكرهم ومحادثة واتساب والقنوات والعمليات اليومية.",
+  "Restaurant POS, kitchen display, menus, recipes, ingredients and kitchen stock.": "نقطة بيع المطعم وشاشة المطبخ والقوائم والوصفات والمكونات ومخزون المطبخ.",
+  "Banquet menus and quotations, function bookings, group rooms and pickup lists.": "قوائم الولائم وعروض الأسعار وحجوزات الفعاليات وغرف المجموعات وقوائم الاستلام.",
+  "Room rates, seasons, offers, rate plans and the travel partners who bring you bookings.": "أسعار الغرف والمواسم والعروض وخطط الأسعار وشركاء السفر الذين يجلبون الحجوزات.",
+  "Cashier tills, guest bills, payment ledgers, supplier bills, night audit and accounting export.": "صندوق النقد وفواتير الضيوف ودفاتر المدفوعات وفواتير الموردين والتدقيق الليلي وتصدير المحاسبة.",
+  "Your direct booking page: property profile, photos, FAQs, SEO and online payments.": "صفحة حجزك المباشر: ملف الفندق والصور والأسئلة الشائعة وتحسين محركات البحث والدفع عبر الإنترنت.",
+  "Hotel settings, staff roles and access, rooms setup, activity audit and the Marketplace.": "إعدادات الفندق وأدوار الموظفين ووصولهم وإعداد الغرف وتدقيق النشاط والسوق.",
+  "Occupancy, bookings and earnings for the units you own, in one simple view.": "الإشغال والحجوزات وأرباح الوحدات التي تملكها، في عرض بسيط واحد."
 }

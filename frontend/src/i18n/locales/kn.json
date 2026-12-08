@@ -7336,5 +7336,22 @@
   "Every property you have access to, in one list.": "ನಿಮಗೆ ಪ್ರವೇಶವಿರುವ ಎಲ್ಲ ಪ್ರಾಪರ್ಟಿಗಳು, ಒಂದೇ ಪಟ್ಟಿಯಲ್ಲಿ.",
   "All owners": "ಎಲ್ಲ ಮಾಲೀಕರು",
   "Guest, room or reference": "ಅತಿಥಿ, ರೂಮ್ ಅಥವಾ ರೆಫರೆನ್ಸ್",
-  "Showing the first 200. Search to narrow the list.": "ಮೊದಲ 200 ತೋರಿಸಲಾಗುತ್ತಿದೆ. ಪಟ್ಟಿಯನ್ನು ಕಿರಿದುಗೊಳಿಸಲು ಹುಡುಕಿ."
+  "Showing the first 200. Search to narrow the list.": "ಮೊದಲ 200 ತೋರಿಸಲಾಗುತ್ತಿದೆ. ಪಟ್ಟಿಯನ್ನು ಕಿರಿದುಗೊಳಿಸಲು ಹುಡುಕಿ.",
+  "Front Desk Operator": "ಫ್ರಂಟ್ ಡೆಸ್ಕ್ ಆಪರೇಟರ್",
+  "Housekeeping Services": "ಹೌಸ್‌ಕೀಪಿಂಗ್ ಸೇವೆಗಳು",
+  "Guest Services & Operations": "ಅತಿಥಿ ಸೇವೆಗಳು ಮತ್ತು ಕಾರ್ಯಾಚರಣೆ",
+  "Revenue Management": "ಆದಾಯ ನಿರ್ವಹಣೆ",
+  "Finance & Accounting": "ಹಣಕಾಸು ಮತ್ತು ಲೆಕ್ಕಪತ್ರ",
+  "System Administration": "ವ್ಯವಸ್ಥೆ ಆಡಳಿತ",
+  "Unit Owner Portfolio": "ಘಟಕ ಮಾಲೀಕರ ಪೋರ್ಟ್‌ಫೋಲಿಯೊ",
+  "Arrivals, departures, bookings, guests and billing - the day's front desk work.": "ಆಗಮನ, ನಿರ್ಗಮನ, ಕಾಯ್ದಿರಿಸುವಿಕೆ, ಅತಿಥಿಗಳು ಮತ್ತು ಬಿಲ್ಲಿಂಗ್ - ಫ್ರಂಟ್ ಡೆಸ್ಕ್‌ನ ದಿನನಿತ್ಯದ ಕೆಲಸ.",
+  "Room cleaning board, housekeeping tasks, lost and found, laundry and the phone app.": "ಕೊಠಡಿ ಸ್ವಚ್ಛಗೊಳಿಸುವ ಬೋರ್ಡ್, ಹೌಸ್‌ಕೀಪಿಂಗ್ ಕಾರ್ಯಗಳು, ಕಳೆದುಹೋದ ವಸ್ತುಗಳು, ಲಾಂಡ್ರಿ ಮತ್ತು ಫೋನ್ ಅಪ್ಲಿಕೇಶನ್.",
+  "Guest requests and tickets, WhatsApp chat, channels and daily operations work.": "ಅತಿಥಿ ವಿನಂತಿಗಳು ಮತ್ತು ಟಿಕೆಟ್‌ಗಳು, WhatsApp ಚಾಟ್, ಚಾನಲ್‌ಗಳು ಮತ್ತು ದಿನನಿತ್ಯದ ಕಾರ್ಯಾಚರಣೆ.",
+  "Restaurant POS, kitchen display, menus, recipes, ingredients and kitchen stock.": "ರೆಸ್ಟೊರೆಂಟ್ POS, ಅಡುಗೆ ಮನೆ ಡಿಸ್‌ಪ್ಲೇ, ಮೆನುಗಳು, ಪಾಕವಿಧಾನಗಳು, ಪದಾರ್ಥಗಳು ಮತ್ತು ಅಡುಗೆ ದಾಸ್ತಾನು.",
+  "Banquet menus and quotations, function bookings, group rooms and pickup lists.": "ಬ್ಯಾಂಕ್ವೆಟ್ ಮೆನುಗಳು ಮತ್ತು ಉಲ್ಲೇಖಗಳು, ಕಾರ್ಯಕ್ರಮ ಬುಕಿಂಗ್‌ಗಳು, ಗುಂಪು ಕೊಠಡಿಗಳು ಮತ್ತು ಪಿಕಪ್ ಪಟ್ಟಿಗಳು.",
+  "Room rates, seasons, offers, rate plans and the travel partners who bring you bookings.": "ಕೊಠಡಿ ದರಗಳು, ಋತುಗಳು, ಆಫರ್‌ಗಳು, ದರ ಯೋಜನೆಗಳು ಮತ್ತು ಬುಕಿಂಗ್ ತರುವ ಪ್ರಯಾಣ ಪಾಲುದಾರರು.",
+  "Cashier tills, guest bills, payment ledgers, supplier bills, night audit and accounting export.": "ಕ್ಯಾಷಿಯರ್ ಟಿಲ್, ಅತಿಥಿ ಬಿಲ್ಲುಗಳು, ಪಾವತಿ ಲೆಡ್ಜರ್‌ಗಳು, ಪೂರೈಕೆದಾರರ ಬಿಲ್ಲುಗಳು, ರಾತ್ರಿ ಆಡಿಟ್ ಮತ್ತು ಲೆಕ್ಕಪತ್ರ ರಫ್ತು.",
+  "Your direct booking page: property profile, photos, FAQs, SEO and online payments.": "ನಿಮ್ಮ ನೇರ ಬುಕಿಂಗ್ ಪುಟ: ಹೋಟೆಲ್ ಪ್ರೊಫೈಲ್, ಫೋಟೋಗಳು, ಎಫ್‌ಎಕ್ಯೂ, SEO ಮತ್ತು ಆನ್‌ಲೈನ್ ಪಾವತಿ.",
+  "Hotel settings, staff roles and access, rooms setup, activity audit and the Marketplace.": "ಹೋಟೆಲ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು, ಸಿಬ್ಬಂದಿ ಪಾತ್ರಗಳು ಮತ್ತು ಪ್ರವೇಶ, ಕೊಠಡಿ ಸೆಟಪ್, ಚಟುವಟಿಕೆ ಆಡಿಟ್ ಮತ್ತು ಮಾರುಕಟ್ಟೆ.",
+  "Occupancy, bookings and earnings for the units you own, in one simple view.": "ನಿಮಗೆ ಸೇರಿದ ಘಟಕಗಳ ವಾಸ್ತವ್ಯ, ಬುಕಿಂಗ್‌ಗಳು ಮತ್ತು ಆದಾಯ, ಒಂದು ಸರಳ ನೋಟದಲ್ಲಿ."
 }

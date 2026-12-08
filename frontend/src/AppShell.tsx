@@ -357,7 +357,7 @@ function AppSwitcher({ apps, current }: { apps: AppDef[]; current: AppDef }) {
                   </span>
                   <span
                     className={cn(
-                      "text-[11px] font-medium leading-tight",
+                      "line-clamp-2 min-h-7 text-[11px] font-medium leading-tight",
                       active ? "text-zinc-900" : "text-zinc-600",
                     )}
                   >

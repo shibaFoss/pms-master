@@ -174,7 +174,7 @@ MODULES: tuple[Module, ...] = (
 	),
 	# --- modules -----------------------------------------------------------
 	Module(
-		"front-desk", "Front Desk", "Arrivals, holds, no-shows and the day view.",
+		"front-desk", "Front Desk Operator", "Arrivals, holds, no-shows and the day view.",
 		editors=("Hotel Admin",),
 		related=(("Rooms", "/rooms"), ("Room types", "/room-types")),
 		sections=(
@@ -298,7 +298,7 @@ MODULES: tuple[Module, ...] = (
 		),
 	),
 	Module(
-		"housekeeping", "Housekeeping", "Task deadlines, room turnover and laundry pricing.",
+		"housekeeping", "Housekeeping Services", "Task deadlines, room turnover and laundry pricing.",
 		editors=("Hotel Admin", "Housekeeping Supervisor"), toggle=True,
 		related=(("Laundry orders", "/laundry"), ("Room board", "/housekeeping-board")),
 		sections=(
@@ -334,7 +334,7 @@ MODULES: tuple[Module, ...] = (
 		),
 	),
 	Module(
-		"operations", "Operations", "Guest request deadlines.",
+		"operations", "Guest Services & Operations", "Guest request deadlines.",
 		editors=("Hotel Admin",), toggle=True,
 		related=(("Channels", "/channels"), ("SLA report", "/ops-sla")),
 		sections=(
@@ -347,7 +347,7 @@ MODULES: tuple[Module, ...] = (
 		),
 	),
 	Module(
-		"fnb", "F&B", "Restaurant outlets, the menu and table reservations.",
+		"fnb", "Food & Beverage", "Restaurant outlets, the menu and table reservations.",
 		editors=("Hotel Admin", "Finance", "F&B Manager"), toggle=True,
 		related=(("Outlets", "/outlets"), ("Menu", "/menu-items"), ("Ingredients", "/ingredients"),
 		         ("Kitchen inventory", "/inventory"),
@@ -459,7 +459,7 @@ MODULES: tuple[Module, ...] = (
 		),
 	),
 	Module(
-		"revenue", "Revenue", "How far the house may oversell, plus demand pricing.",
+		"revenue", "Revenue Management", "How far the house may oversell, plus demand pricing.",
 		editors=("Hotel Admin", "Revenue Manager"), toggle=True,
 		related=(("Rate plans", "/rate-plans"), ("Seasons", "/seasons"), ("Guardrails", "/guardrails")),
 		sections=(
@@ -470,7 +470,7 @@ MODULES: tuple[Module, ...] = (
 		),
 	),
 	Module(
-		"finance", "Finance", "Room tax, fees, company credit and cashier controls.",
+		"finance", "Finance & Accounting", "Room tax, fees, company credit and cashier controls.",
 		editors=("Hotel Admin", "Finance"), toggle=True,
 		related=(("Currency desk", "/cashier/fx"), ("Ledgers", "/ledgers"),
 		         ("Transaction codes", "/transaction-codes"), ("Reason codes", "/reason-codes")),

@@ -133,10 +133,10 @@ const DESK = import.meta.env.PROD ? "" : "http://localhost:8000"
 export const APPS: AppDef[] = [
   {
     id: "front-desk",
-    name: "Front Desk",
+    name: "Front Desk Operator",
     icon: Building2,
     tint: APP_TILE,
-    description: "Arrivals, departures, bookings and guests - the day's work.",
+    description: "Arrivals, departures, bookings, guests and billing - the day's front desk work.",
     roles: ["Front Desk", "Night Auditor", "Hotel Admin", "System Manager", "Administrator"],
     items: [
       { to: "/", label: "Today", icon: Home },
@@ -172,10 +172,10 @@ export const APPS: AppDef[] = [
   },
   {
     id: "housekeeping",
-    name: "Housekeeping",
+    name: "Housekeeping Services",
     icon: ClipboardCheck,
     tint: APP_TILE,
-    description: "Room status board, tasks, lost & found, and the phone app.",
+    description: "Room cleaning board, housekeeping tasks, lost and found, laundry and the phone app.",
     roles: [
       "Housekeeping", "Housekeeping Supervisor", "Front Desk", "Hotel Admin",
       "System Manager", "Administrator",
@@ -204,10 +204,10 @@ export const APPS: AppDef[] = [
   },
   {
     id: "operations",
-    name: "Operations",
+    name: "Guest Services & Operations",
     icon: ListTodo,
     tint: APP_TILE,
-    description: "Guest requests and ops workflows.",
+    description: "Guest requests and tickets, WhatsApp chat, channels and daily operations work.",
     roles: ["Front Desk", "Hotel Admin", "System Manager", "Administrator"],
     items: [
       { to: "/tickets", label: "Guest Requests (Tickets)", icon: Ticket, keywords: ["tickets", "service ticket", "complaint", "sla", "request"] },
@@ -222,10 +222,10 @@ export const APPS: AppDef[] = [
   },
   {
     id: "fnb",
-    name: "F&B",
+    name: "Food & Beverage",
     icon: UtensilsCrossed,
     tint: APP_TILE,
-    description: "Restaurant POS, kitchen display, the menu and kitchen stock.",
+    description: "Restaurant POS, kitchen display, menus, recipes, ingredients and kitchen stock.",
     roles: ["Front Desk", "Finance", "F&B Manager", "Hotel Admin", "System Manager", "Administrator"],
     items: [
       { to: "/pos", label: "Restaurant POS", icon: UtensilsCrossed },
@@ -291,7 +291,7 @@ export const APPS: AppDef[] = [
     icon: CalendarRange,
     tint: APP_TILE,
     description:
-      "Function prospecting, quotations and event orders - plus room blocks and pickup.",
+      "Banquet menus and quotations, function bookings, group rooms and pickup lists.",
     roles: ["Front Desk", "Revenue Manager", "Hotel Admin", "System Manager", "Administrator"],
     items: [
       { to: "/banquet", label: "Banquets", icon: CalendarRange },
@@ -309,10 +309,10 @@ export const APPS: AppDef[] = [
   },
   {
     id: "revenue",
-    name: "Revenue",
+    name: "Revenue Management",
     icon: BarChart3,
     tint: APP_TILE,
-    description: "Rates, seasons, offers and the partners who sell you.",
+    description: "Room rates, seasons, offers, rate plans and the travel partners who bring you bookings.",
     roles: ["Revenue Manager", "Hotel Admin", "System Manager", "Administrator"],
     items: [
       { to: "/dashboard", label: "Revenue Dashboard", icon: LayoutDashboard,
@@ -348,10 +348,10 @@ export const APPS: AppDef[] = [
   },
   {
     id: "finance",
-    name: "Finance",
+    name: "Finance & Accounting",
     icon: Landmark,
     tint: APP_TILE,
-    description: "Cashier till, folios, ledgers, night audit and books export.",
+    description: "Cashier tills, guest bills, payment ledgers, supplier bills, night audit and accounting export.",
     roles: [
       "Finance", "Front Desk", "Night Auditor", "Hotel Admin", "System Manager",
       "Administrator",
@@ -414,7 +414,7 @@ export const APPS: AppDef[] = [
     name: "Booking Engine",
     icon: Globe,
     tint: APP_TILE,
-    description: "Manage direct booking setup, property profile, photo gallery, FAQs, and SEO rules.",
+    description: "Your direct booking page: property profile, photos, FAQs, SEO and online payments.",
     roles: ["Revenue Manager", "Hotel Admin", "System Manager", "Administrator"],
     items: [
       { to: "/booking-settings/profile", label: "Hotel Profile", icon: Home },
@@ -432,10 +432,10 @@ export const APPS: AppDef[] = [
   },
   {
     id: "admin",
-    name: "Admin",
+    name: "System Administration",
     icon: SettingsIcon,
     tint: APP_TILE,
-    description: "Settings, staff and access, rooms, audit and the Marketplace.",
+    description: "Hotel settings, staff roles and access, rooms setup, activity audit and the Marketplace.",
     roles: ["Hotel Admin", "System Manager", "Administrator"],
     // every other settings page belongs here unless a module app claims it
     extraPrefixes: ["/settings"],
@@ -481,10 +481,10 @@ export const APPS: AppDef[] = [
   },
   {
     id: "unit-owners",
-    name: "My units",
+    name: "Unit Owner Portfolio",
     icon: Building2,
     tint: APP_TILE,
-    description: "Occupancy, bookings and revenue for the units you own.",
+    description: "Occupancy, bookings and earnings for the units you own, in one simple view.",
     roles: ["Owner"],
     always: true,
     items: [
