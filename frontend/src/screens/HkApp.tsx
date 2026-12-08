@@ -63,11 +63,11 @@ interface HkRoom {
 }
 
 const hkTone: Record<HkRoom["housekeeping_status"], string> = {
-  Clean: "border-emerald-300 bg-emerald-50 text-emerald-900",
-  Ready: "border-emerald-400 bg-emerald-100 text-emerald-950",
-  Inspected: "border-sky-300 bg-sky-50 text-sky-900",
-  Dirty: "border-amber-300 bg-amber-50 text-amber-900",
-  "Out of Order": "border-rose-300 bg-rose-50 text-rose-900",
+  Clean: "border-brand-100 bg-white text-brand-800",
+  Ready: "border-brand-600 bg-brand-50 text-brand-800",
+  Inspected: "border-accent-400 bg-accent-50 text-brand-800",
+  Dirty: "border-accent-500 bg-accent-100 text-brand-900",
+  "Out of Order": "border-accent-500 bg-accent-500 text-accent-foreground",
 }
 
 export default function HkApp() {

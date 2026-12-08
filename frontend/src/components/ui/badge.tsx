@@ -1,7 +1,7 @@
 import { cn } from "../../lib/utils"
 import type { HTMLAttributes } from "react"
 
-type Tone = "green" | "amber" | "rose" | "sky" | "zinc" | "indigo" | "brand"
+type Tone = "green" | "amber" | "rose" | "sky" | "zinc" | "indigo" | "brand" | "accent"
 
 const tones: Record<Tone, string> = {
   green: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
@@ -11,6 +11,7 @@ const tones: Record<Tone, string> = {
   indigo: "bg-indigo-50 text-indigo-700 ring-indigo-600/20",
   zinc: "bg-zinc-100 text-zinc-600 ring-zinc-500/20",
   brand: "bg-brand-50 text-brand-700 ring-brand-600/20",
+  accent: "bg-accent-50 text-brand-800 ring-accent-400",
 }
 
 export function Badge({

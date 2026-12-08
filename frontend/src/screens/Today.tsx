@@ -58,17 +58,17 @@ import {
 
 // the menu's status buttons, in the board's colours and workflow order
 const HK_CHOICES: { status: RoomRow["housekeeping_status"]; label: string; tone: string }[] = [
-  { status: "Dirty", label: "Dirty", tone: "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100" },
-  { status: "Clean", label: "Clean", tone: "border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100" },
-  { status: "Inspected", label: "Inspected", tone: "border-sky-300 bg-sky-50 text-sky-900 hover:bg-sky-100" },
-  { status: "Out of Order", label: "Out of order", tone: "border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100" },
+  { status: "Dirty", label: "Dirty", tone: "border-accent-500 bg-accent-100 text-brand-900 hover:bg-accent-100" },
+  { status: "Clean", label: "Clean", tone: "border-brand-100 bg-white text-brand-800 hover:bg-brand-50" },
+  { status: "Inspected", label: "Inspected", tone: "border-accent-400 bg-accent-50 text-brand-800 hover:bg-accent-100" },
+  { status: "Out of Order", label: "Out of order", tone: "border-accent-500 bg-accent-500 text-accent-foreground hover:bg-accent-600" },
 ]
 
 const hkTone: Record<RoomRow["housekeeping_status"], string> = {
-  Clean: "border-emerald-300 bg-emerald-50 text-emerald-900",
-  Inspected: "border-sky-300 bg-sky-50 text-sky-900",
-  Dirty: "border-amber-300 bg-amber-50 text-amber-900",
-  "Out of Order": "border-rose-300 bg-rose-50 text-rose-900",
+  Clean: "border-brand-100 bg-white text-brand-800",
+  Inspected: "border-accent-400 bg-accent-50 text-brand-800",
+  Dirty: "border-accent-500 bg-accent-100 text-brand-900",
+  "Out of Order": "border-accent-500 bg-accent-500 text-accent-foreground",
 }
 
 const inr0 = (n: number) =>
@@ -900,13 +900,13 @@ export default function Today() {
   ]
   const hkRoom = kpi?.housekeeping?.room_status ?? {}
   const hkStats = [
-    { label: t("Clean"), value: hkRoom.Clean ?? 0, dot: "bg-emerald-500" },
-    { label: t("Dirty"), value: hkRoom.Dirty ?? 0, dot: "bg-amber-500" },
-    { label: t("Inspected"), value: hkRoom.Inspected ?? 0, dot: "bg-sky-500" },
+    { label: t("Clean"), value: hkRoom.Clean ?? 0, dot: "bg-brand-600" },
+    { label: t("Dirty"), value: hkRoom.Dirty ?? 0, dot: "bg-accent-500" },
+    { label: t("Inspected"), value: hkRoom.Inspected ?? 0, dot: "bg-accent-400" },
     {
       label: t("Out of Order"),
       value: hkRoom["Out of Order"] ?? 0,
-      dot: "bg-rose-500",
+      dot: "bg-brand-600",
     },
   ]
   const hh = new Date().getHours()

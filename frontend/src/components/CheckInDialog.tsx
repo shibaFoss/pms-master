@@ -267,9 +267,9 @@ const REQUEST_LABEL: Record<string, string> = {
 }
 
 const hkTone: Record<string, string> = {
-  Clean: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  Inspected: "border-sky-200 bg-sky-50 text-sky-800",
-  Dirty: "border-amber-200 bg-amber-50 text-amber-800",
+  Clean: "border-brand-100 bg-white text-brand-800",
+  Inspected: "border-accent-400 bg-accent-50 text-brand-800",
+  Dirty: "border-accent-500 bg-accent-100 text-brand-900",
 }
 
 const inputCls =

@@ -583,8 +583,8 @@ export default function TapeChart() {
                         <div className="w-[130px] shrink-0 px-3 py-2.5">
                           <span className="text-sm font-semibold">{room.room_number}</span>
                           <span className={cn("ms-1.5 align-middle text-xs font-medium uppercase",
-                            room.housekeeping_status === "Dirty" ? "text-amber-600"
-                              : room.housekeeping_status === "Out of Order" ? "text-rose-600"
+                            room.housekeeping_status === "Dirty" ? "text-accent-strong"
+                              : room.housekeeping_status === "Out of Order" ? "text-brand-600"
                                 : "text-zinc-400")}>
                             {t(room.housekeeping_status)}
                           </span>

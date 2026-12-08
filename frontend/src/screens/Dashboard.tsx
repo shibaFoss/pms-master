@@ -223,7 +223,7 @@ export default function Dashboard() {
               <CardHeader><CardTitle className="flex items-center gap-1.5"><Brush className="size-4 text-brand-600" />{t("Housekeeping")}</CardTitle></CardHeader>
               <CardContent className="space-y-1.5 text-sm">
                 <Row label={t("Clean")} value={prop.housekeeping.room_status.Clean ?? 0} />
-                <Row label={t("Dirty")} value={prop.housekeeping.room_status.Dirty ?? 0} tone={prop.housekeeping.room_status.Dirty ? "text-amber-600" : undefined} />
+                <Row label={t("Dirty")} value={prop.housekeeping.room_status.Dirty ?? 0} tone={prop.housekeeping.room_status.Dirty ? "text-accent-strong" : undefined} />
                 <Row label={t("Inspected")} value={prop.housekeeping.room_status.Inspected ?? 0} />
                 <Row label={t("Out of order")} value={prop.housekeeping.room_status["Out of Order"] ?? 0} />
                 <Row label={t("Open tasks")} value={prop.housekeeping.open_tasks} />

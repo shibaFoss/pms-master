@@ -43,10 +43,10 @@ type RateMode = "destination" | "source" | "custom"
 const REASONS = ["Guest request", "Upgrade", "Maintenance", "Noise / complaint", "Other"]
 
 const hkTone: Record<string, string> = {
-  Clean: "bg-emerald-50 text-emerald-700",
-  Inspected: "bg-sky-50 text-sky-700",
-  Dirty: "bg-amber-50 text-amber-700",
-  "Out of Order": "bg-rose-50 text-rose-700",
+  Clean: "bg-white text-brand-800",
+  Inspected: "bg-accent-50 text-brand-800",
+  Dirty: "bg-accent-100 text-brand-900",
+  "Out of Order": "bg-accent-500 text-accent-foreground",
 }
 
 const money = (n: number) =>

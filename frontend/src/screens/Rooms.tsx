@@ -341,9 +341,9 @@ function RoomTile({ r, onOpen }: { r: BoardRoom; onOpen: () => void }) {
         "flex min-h-[6.5rem] w-full min-w-0 flex-col rounded-xl border-2 p-2.5 text-start transition-transform",
         "hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
         occupied
-          ? "border-brand-700 bg-brand-700 text-white"
+          ? "border-brand-600 bg-brand-600 text-white"
           : out
-            ? "border-rose-400 bg-rose-50 text-rose-900"
+            ? "border-accent-500 bg-accent-500 text-accent-foreground"
             : HK_TONE[r.housekeeping_status],
       )}
     >
@@ -365,7 +365,9 @@ function RoomTile({ r, onOpen }: { r: BoardRoom; onOpen: () => void }) {
             <span
               className={cn(
                 "inline-flex items-center gap-0.5 rounded px-1 text-xs font-semibold",
-                occupied ? "bg-white/20" : "bg-amber-200 text-amber-900",
+                occupied
+                  ? "bg-accent-500 text-accent-foreground"
+                  : "bg-accent-50 text-brand-800",
               )}
             >
               <LogOut className="size-3" aria-hidden />
@@ -376,7 +378,9 @@ function RoomTile({ r, onOpen }: { r: BoardRoom; onOpen: () => void }) {
             <span
               className={cn(
                 "inline-flex items-center gap-0.5 rounded px-1 text-xs font-semibold",
-                occupied ? "bg-white/20" : "bg-sky-200 text-sky-900",
+                occupied
+                  ? "bg-accent-500 text-accent-foreground"
+                  : "bg-accent-50 text-brand-800",
               )}
             >
               <LogIn className="size-3" aria-hidden />
@@ -392,11 +396,11 @@ function RoomTile({ r, onOpen }: { r: BoardRoom; onOpen: () => void }) {
 function Legend() {
   const { t } = useT()
   const items: [string, string][] = [
-    [t("Clean"), "bg-emerald-100 border-emerald-300"],
-    [t("Inspected"), "bg-sky-100 border-sky-300"],
-    [t("Dirty"), "bg-amber-100 border-amber-300"],
-    [t("Out of service"), "bg-rose-100 border-rose-400"],
-    [t("Occupied"), "bg-brand-700 border-brand-700"],
+    [t("Clean"), "bg-white border-brand-100"],
+    [t("Inspected"), "bg-accent-50 border-accent-400"],
+    [t("Dirty"), "bg-accent-100 border-accent-500"],
+    [t("Out of service"), "bg-accent-500 border-accent-500"],
+    [t("Occupied"), "bg-brand-600 border-brand-600"],
   ]
   return (
     <div className="mt-5 flex flex-wrap items-center gap-3 text-xs text-zinc-500">
@@ -407,10 +411,10 @@ function Legend() {
         </span>
       ))}
       <span className="inline-flex items-center gap-1">
-        <LogIn className="size-3.5" /> {t("Arr = arriving today")}
+        <LogIn className="size-3.5 text-accent-strong" /> {t("Arr = arriving today")}
       </span>
       <span className="inline-flex items-center gap-1">
-        <LogOut className="size-3.5" /> {t("Dep = leaving today")}
+        <LogOut className="size-3.5 text-accent-strong" /> {t("Dep = leaving today")}
       </span>
     </div>
   )

@@ -50,11 +50,11 @@ export type RoomTab =
 type Tab = RoomTab
 
 export const HK_TONE: Record<HkStatus, string> = {
-  Clean: "border-emerald-300 bg-emerald-50 text-emerald-900",
-  Inspected: "border-sky-300 bg-sky-50 text-sky-900",
-  Ready: "border-teal-400 bg-teal-50 text-teal-900",
-  Dirty: "border-amber-300 bg-amber-50 text-amber-900",
-  "Out of Order": "border-rose-300 bg-rose-50 text-rose-900",
+  Clean: "border-brand-100 bg-white text-brand-800",
+  Inspected: "border-accent-400 bg-accent-50 text-brand-800",
+  Ready: "border-brand-600 bg-brand-50 text-brand-800",
+  Dirty: "border-accent-500 bg-accent-100 text-brand-900",
+  "Out of Order": "border-accent-500 bg-accent-500 text-accent-foreground",
 }
 
 const HK_SET: HkStatus[] = ["Dirty", "Clean", "Inspected", "Ready"]
@@ -195,10 +195,10 @@ export default function RoomDrawer(props: {
               {d.room.occupancy_status === "Occupied" ? t("Occupied") : t("Vacant")}
             </Badge>
             {d.blocks.some((b) => b.current) && (
-              <Badge tone="rose">{t("Out of service")}</Badge>
+              <Badge tone="brand">{t("Out of service")}</Badge>
             )}
-            {d.stay?.departing_today && <Badge tone="amber">{t("Departing today")}</Badge>}
-            {d.next_arrival?.arriving_today && <Badge tone="sky">{t("Arriving today")}</Badge>}
+            {d.stay?.departing_today && <Badge tone="accent">{t("Departing today")}</Badge>}
+            {d.next_arrival?.arriving_today && <Badge tone="brand">{t("Arriving today")}</Badge>}
           </div>
           <div
             role="tablist"

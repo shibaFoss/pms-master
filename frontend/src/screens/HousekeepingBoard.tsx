@@ -47,18 +47,18 @@ const STATUSES: HkStatus[] = ["Dirty", "Clean", "Inspected", "Ready", "Out of Or
 const ATTENDANT: HkStatus[] = ["Dirty", "Clean"]
 
 const tone: Record<HkStatus, string> = {
-  Clean: "border-emerald-300 bg-emerald-50 text-emerald-900",
-  Inspected: "border-sky-300 bg-sky-50 text-sky-900",
-  Ready: "border-teal-400 bg-teal-50 text-teal-900",
-  Dirty: "border-amber-300 bg-amber-50 text-amber-900",
-  "Out of Order": "border-rose-300 bg-rose-50 text-rose-900",
+  Clean: "border-brand-100 bg-white text-brand-800",
+  Inspected: "border-accent-400 bg-accent-50 text-brand-800",
+  Ready: "border-brand-600 bg-brand-50 text-brand-800",
+  Dirty: "border-accent-500 bg-accent-100 text-brand-900",
+  "Out of Order": "border-accent-500 bg-accent-500 text-accent-foreground",
 }
 const dot: Record<HkStatus, string> = {
-  Clean: "bg-emerald-500",
-  Inspected: "bg-sky-500",
-  Ready: "bg-teal-500",
-  Dirty: "bg-amber-500",
-  "Out of Order": "bg-rose-500",
+  Clean: "bg-brand-600",
+  Inspected: "bg-accent-400",
+  Ready: "bg-brand-500",
+  Dirty: "bg-accent-500",
+  "Out of Order": "bg-accent-500",
 }
 
 type Filter = "All" | HkStatus | "Out of service" | "Due out" | "Has task"
@@ -218,7 +218,7 @@ export default function HousekeepingBoard() {
               (s) => [s, counts[s], dot[s]],
             ),
             ...(outOfService > 0 || filter === "Out of service"
-              ? [["Out of service", outOfService, "bg-rose-500"]]
+              ? [["Out of service", outOfService, "bg-accent-500"]]
               : []),
             ["Due out", dueOut, "bg-violet-500"],
             ["Has task", withTask, "bg-zinc-700"],
