@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "@fontsource-variable/outfit";
+@import "@fontsource-variable/bricolage-grotesque";
 
 /* Theme toggle uses <html class="dark"> (see lib/theme.ts). Without this,
    Tailwind v4's dark: variants follow prefers-color-scheme — or worse, paint
@@ -17,9 +17,11 @@
   --color-brand-900: #064b48;
   --color-ink: #111827;
 
-  /* Outfit Variable first; CJK fallbacks keep Chinese and other scripts readable on
-     Linux, Windows, macOS, and the Docker image used for print/PDF output. */
-  --font-sans: "Outfit Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+  /* Bricolage Grotesque Variable (weight 200-800, self-hosted) first; CJK
+     fallbacks keep Chinese and other scripts readable on Linux, Windows,
+     macOS, and the Docker image used for print/PDF output. Scripts the
+     Latin font does not cover (Arabic, Indic, CJK) fall through per-glyph. */
+  --font-sans: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     Roboto, "Helvetica Neue", Arial, "Noto Sans", "Noto Sans SC",
     "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB",
     "Source Han Sans SC", "WenQuanYi Micro Hei", sans-serif,
@@ -40,6 +42,7 @@
 
 html {
   font-feature-settings: "tnum" 1; /* tabular numbers for counts and money */
+  font-optical-sizing: auto;
 }
 
 /* Dark mode: every utility reads its color from a CSS variable, so
