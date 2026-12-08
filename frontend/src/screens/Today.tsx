@@ -755,7 +755,7 @@ export default function Today() {
             "w-full cursor-pointer rounded-lg border px-2 pb-1.5 pt-2 text-start transition-transform",
             "hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
             occupied
-              ? "border-brand-700 bg-brand-700 text-white"
+              ? "border-brand-600 bg-brand-600 text-white"
               : blocked
                 ? hkTone["Out of Order"]
                 : hkTone[room.housekeeping_status],
@@ -803,7 +803,7 @@ export default function Today() {
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-zinc-900">{t("Room {n}", { n: room.room_number })}</span>
                     <span className={cn("rounded-full border px-2 py-0.5 text-xs font-medium",
-                      occupied ? "border-brand-700 bg-brand-700 text-white"
+                      occupied ? "border-brand-600 bg-brand-600 text-white"
                         : blocked ? hkTone["Out of Order"] : hkTone[room.housekeeping_status])}>
                       {occupied ? t("Occupied") : blocked ? t("Out of service") : t(room.housekeeping_status)}
                     </span>
@@ -1123,11 +1123,19 @@ export default function Today() {
             ))}
           </div>
           <div className="mt-3 flex flex-wrap gap-2 text-xs text-zinc-500">
-            <Badge tone="green">{t("Clean")}</Badge>
-            <Badge tone="sky">{t("Inspected")}</Badge>
-            <Badge tone="amber">{t("Dirty")}</Badge>
-            <Badge tone="rose">{t("Out of Order")}</Badge>
-            <span className="inline-flex items-center gap-1">
+            <span className={cn("inline-flex items-center rounded-md border px-2 py-0.5 font-medium", hkTone.Clean)}>
+              {t("Clean")}
+            </span>
+            <span className={cn("inline-flex items-center rounded-md border px-2 py-0.5 font-medium", hkTone.Inspected)}>
+              {t("Inspected")}
+            </span>
+            <span className={cn("inline-flex items-center rounded-md border px-2 py-0.5 font-medium", hkTone.Dirty)}>
+              {t("Dirty")}
+            </span>
+            <span className={cn("inline-flex items-center rounded-md border px-2 py-0.5 font-medium", hkTone["Out of Order"])}>
+              {t("Out of Order")}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-md border border-brand-600 bg-brand-600 px-2 py-0.5 font-medium text-white">
               <BedDouble className="size-3.5" aria-hidden /> {t("occupied")}
             </span>
           </div>
