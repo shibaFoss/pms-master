@@ -9,6 +9,8 @@ import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { cn } from "../lib/utils"
 import { cur, loadLocale } from "../lib/money"
+import { useAuth } from "../lib/auth"
+import { canViewMarketplace } from "../lib/apps"
 import { useT, t as translate } from "../lib/i18n"
 import GoLiveImport from "./GoLiveImport"
 import { UsageSetupCard } from "./settings/UsageReportingPage"
@@ -87,6 +89,7 @@ interface CountryPack {
 
 export default function Setup() {
   const { t } = useT()
+  const { roles, can } = useAuth()
   // How much to ask: quick (region + name, defaults for the rest) or guided
   const [mode, setMode] = useState<"choose" | "quick" | "guided">("choose")
   const [modules, setModules] = useState<string[]>([
@@ -1122,12 +1125,14 @@ export default function Setup() {
                     "After the desk is live, PMS Master Enterprise can answer guests on your WhatsApp number with an AI concierge that uses PMS Master's tools. The PMS stays free.",
                   )}
                 </p>
-                <a
-                  href="/pms-master/marketplace"
-                  className="mt-2 inline-block text-sm font-medium text-brand-700 hover:underline"
-                >
-                  {t("Open Marketplace → PMS Master Enterprise")}
-                </a>
+                {canViewMarketplace(roles, can) && (
+                  <a
+                    href="/pms-master/marketplace"
+                    className="mt-2 inline-block text-sm font-medium text-brand-700 hover:underline"
+                  >
+                    {t("Open Marketplace → PMS Master Enterprise")}
+                  </a>
+                )}
               </div>
               <UsageSetupCard
                 prefill={{

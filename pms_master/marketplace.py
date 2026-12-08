@@ -25,7 +25,7 @@ COUNTRY_PACK_ISSUES = ("https://github.com/shibaFoss/pms-master/issues"
 
 
 @frappe.whitelist()
-@require_perm("Property", "configure")
+@require_perm("Property", "view_marketplace")
 def registry(property: str):
 	"""Everything on offer, grouped, with this property's live status."""
 	ai = frappe.db.get_value(
@@ -303,7 +303,7 @@ def disconnect_channel(connection: str):
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm("Property", "configure")
+@require_perm("Property", "view_marketplace")
 def enterprise_enquiry(property: str, item: str, note: str = "",
                        contact: str = ""):
 	"""Register interest in PMS Master Enterprise or a custom integration. The

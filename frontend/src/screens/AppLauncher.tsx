@@ -3,7 +3,7 @@ import { Store } from "lucide-react"
 
 import { useAuth } from "../lib/auth"
 import type { ShellContext } from "../AppShell"
-import { APP_TILE, useConnectedApps, visibleApps, type AppDef } from "../lib/apps"
+import { APP_TILE, canViewMarketplace, useConnectedApps, visibleApps, type AppDef } from "../lib/apps"
 import ConnectedAppIcon from "../components/ConnectedAppIcon"
 import { cn } from "../lib/utils"
 import { useT } from "../lib/i18n"
@@ -19,9 +19,7 @@ export default function AppLauncher() {
   const { modules } = useOutletContext<ShellContext>()
   const apps = visibleApps(roles, modules, can)
   const connected = useConnectedApps()
-  const canMarket = ["Hotel Admin", "System Manager", "Administrator"].some(
-    (r) => roles.includes(r),
-  )
+  const canMarket = canViewMarketplace(roles, can)
 
   const open = (app: AppDef) => {
     const first = app.items.find((i) => i.to)

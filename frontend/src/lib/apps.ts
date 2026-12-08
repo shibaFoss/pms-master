@@ -94,6 +94,19 @@ const EOD_KEYWORDS = ["End of day", "EOD", "Close the day", "Roll the date"]
 export const APP_TILE =
   "border border-zinc-200 bg-zinc-50 text-zinc-700"
 
+/** Marketplace is reserved for site Administration, not hotel-level admins. */
+export const ADMINISTRATION_ROLES = ["Administrator", "System Manager"]
+
+export function canViewMarketplace(roles: string[], can: Can = null): boolean {
+  return hasPerm(
+    can,
+    roles,
+    "Property",
+    "view_marketplace",
+    ADMINISTRATION_ROLES,
+  )
+}
+
 export interface AppNavItem {
   to?: string
   href?: string // external (Frappe Desk, HK mobile app) - opens a new tab
@@ -451,7 +464,8 @@ export const APPS: AppDef[] = [
       { to: "/unit-owners", label: "Unit owners", icon: Building2,
         keywords: ["Owner", "Landlord", "Owner login", "Owner portal"] },
       { to: "/activity", label: "Activity Log", icon: ScrollText },
-      { to: "/marketplace", label: "Marketplace", icon: Store },
+      { to: "/marketplace", label: "Marketplace", icon: Store,
+        perm: ["Property", "view_marketplace"], roles: ADMINISTRATION_ROLES },
       {
         to: "/developers",
         label: "Developers",

@@ -12,7 +12,7 @@ import AppShell, { type ShellContext } from "./AppShell"
 const Login = lazy(() => import("./screens/Login"))
 const UpdatePassword = lazy(() => import("./screens/UpdatePassword"))
 import { useAuth } from "./lib/auth"
-import { visibleApps } from "./lib/apps"
+import { canViewMarketplace, visibleApps } from "./lib/apps"
 import { t, useT, t as translate, useUILanguage } from "./lib/i18n"
 import { toFullPath } from "./lib/routing"
 import { syncLang } from "./lib/dir"
@@ -104,6 +104,14 @@ import ErrorBoundary from "./components/ErrorBoundary"
 function Splash() {
   const { t } = useT()
   return <p className="py-20 text-center text-sm text-zinc-400">{t("Loading…")}</p>
+}
+
+/** Administration-only access; signed-out users are handled by RequireAuth. */
+function RequireAdministration() {
+  const { roles, can } = useAuth()
+  if (!canViewMarketplace(roles, can))
+    return <Navigate to="/apps" replace />
+  return <Outlet />
 }
 
 /** Gate for the app shell: redirects to /login (remembering where you were)
@@ -213,7 +221,9 @@ export default function App() {
           <Route element={<AppShell />}>
           <Route index element={<Home />} />
           <Route path="apps" element={<AppLauncher />} />
-          <Route path="marketplace" element={<Marketplace />} />
+          <Route element={<RequireAdministration />}>
+            <Route path="marketplace" element={<Marketplace />} />
+          </Route>
           <Route path="agents" element={<Agents />} />
           <Route path="activity" element={<Activity />} />
           <Route path="assistant" element={<Agents />} />
