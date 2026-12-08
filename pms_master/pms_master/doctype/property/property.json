@@ -583,8 +583,8 @@
    "label": "Logo"
   },
   {
-   "default": "#078E89",
-   "description": "Accent hex (e.g. #078E89) for the booking page - buttons, links, highlights.",
+   "default": "#FF9818",
+   "description": "Accent hex (e.g. #FF9818) for the booking page - buttons, links, highlights.",
    "fieldname": "brand_accent",
    "fieldtype": "Data",
    "label": "Booking Page Accent"

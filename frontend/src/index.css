@@ -12,15 +12,22 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* PMS Master brand: dark ink, cyan accent, warm stone neutrals */
-  --color-brand-50: #eef8f7;
-  --color-brand-100: #d7efec;
-  --color-brand-500: #08a7a1;
-  --color-brand-600: #078e89;
-  --color-brand-700: #06746f;
-  --color-brand-800: #045d59;
-  --color-brand-900: #064b48;
-  --color-ink: #111827;
+  /* PMS Master brand: Midnight Navy, Amber Orange, White + derived shades */
+  --color-brand-50: #f1f3f5;
+  --color-brand-100: #e2e6eb;
+  --color-brand-500: #536985;
+  --color-brand-600: #102f56;
+  --color-brand-700: #0e294c;
+  --color-brand-800: #0c2340;
+  --color-brand-900: #0a1c34;
+  --color-accent-50: #fff5e8;
+  --color-accent-100: #ffead1;
+  --color-accent-400: #ff9818;
+  --color-accent-500: #ff9818;
+  --color-accent-600: #e68916;
+  --color-accent-strong: #a66310;
+  --color-accent-foreground: #102f56;
+  --color-ink: #102f56;
 
   /* Outfit Variable (weight 100-900, self-hosted) for Latin +
      Vietnamese; the Noto script fonts behind it cover exactly the scripts
@@ -98,26 +105,33 @@ html[lang="ar"] {
    use bg-black so they stay dark in both themes. */
 .dark {
   color-scheme: dark;
-  --color-white: #1c1a17;
+  --color-white: #102f56;
   --color-ink: #fbfaf7;
-  --color-zinc-50: #151412;
-  --color-zinc-100: #23211e;
-  --color-zinc-200: #2f2c28;
-  --color-zinc-300: #444039;
-  --color-zinc-400: #8a8378;
-  --color-zinc-500: #a9a39a;
-  --color-zinc-600: #d1cdc5;
-  --color-zinc-700: #e2ded6;
-  --color-zinc-800: #efece5;
+  --color-zinc-50: #0b1d33;
+  --color-zinc-100: #142a45;
+  --color-zinc-200: #204060;
+  --color-zinc-300: #345574;
+  --color-zinc-400: #6884a1;
+  --color-zinc-500: #9bb3ca;
+  --color-zinc-600: #c1d0df;
+  --color-zinc-700: #d5e0eb;
+  --color-zinc-800: #e5edf4;
   --color-zinc-900: #fbfaf7;
   --color-zinc-950: #ffffff;
-  --color-brand-50: #0d2f2d;
-  --color-brand-100: #144743;
-  --color-brand-500: #35c2ba;
-  --color-brand-600: #4ed3cb;
-  --color-brand-700: #7ee7e0;
-  --color-brand-800: #a9f0eb;
-  --color-brand-900: #d2f8f4;
+  --color-brand-50: #0b2543;
+  --color-brand-100: #123458;
+  --color-brand-500: #6da0d4;
+  --color-brand-600: #9fc3e8;
+  --color-brand-700: #c5e0f6;
+  --color-brand-800: #dbeaf8;
+  --color-brand-900: #edf6fc;
+  --color-accent-50: #3b2c0a;
+  --color-accent-100: #6b4e0e;
+  --color-accent-400: #ff9818;
+  --color-accent-500: #ff9818;
+  --color-accent-600: #e68916;
+  --color-accent-strong: #fbbf24;
+  --color-accent-foreground: #102f56;
   --color-rose-50: #391521;
   --color-rose-200: #5c2537;
   --color-rose-500: #fb7185;
@@ -149,7 +163,7 @@ html[lang="ar"] {
   .dark {
     color-scheme: light;
     --color-white: #ffffff;
-    --color-ink: #111827;
+    --color-ink: #102f56;
     --color-zinc-50: #fbfaf7;
     --color-zinc-100: #f3f1ed;
     --color-zinc-200: #e8e5df;
@@ -161,13 +175,13 @@ html[lang="ar"] {
     --color-zinc-800: #2c2925;
     --color-zinc-900: #171512;
     --color-zinc-950: #09090b;
-    --color-brand-50: #eef8f7;
-    --color-brand-100: #d7efec;
-    --color-brand-500: #08a7a1;
-    --color-brand-600: #078e89;
-    --color-brand-700: #06746f;
-    --color-brand-800: #045d59;
-    --color-brand-900: #064b48;
+    --color-brand-50: #f1f3f5;
+    --color-brand-100: #e2e6eb;
+    --color-brand-500: #536985;
+    --color-brand-600: #102f56;
+    --color-brand-700: #0e294c;
+    --color-brand-800: #0c2340;
+    --color-brand-900: #0a1c34;
     --color-rose-50: #fff1f2;
     --color-rose-200: #fecdd3;
     --color-rose-500: #f43f5e;
@@ -192,6 +206,13 @@ html[lang="ar"] {
     --color-sky-700: #0369a1;
     --color-sky-800: #075985;
     --color-sky-900: #0c4a6e;
+    --color-accent-50: #fff5e8;
+    --color-accent-100: #ffead1;
+    --color-accent-400: #ff9818;
+    --color-accent-500: #ff9818;
+    --color-accent-600: #e68916;
+    --color-accent-strong: #a66310;
+    --color-accent-foreground: #102f56;
   }
 }
 

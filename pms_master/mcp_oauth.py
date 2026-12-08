@@ -551,9 +551,9 @@ def _html_shell(title: str, body: str) -> str:
   select {{ width:100%; padding:.55rem .7rem; border:1px solid #ccc; border-radius:8px; }}
   .row {{ display:flex; gap:.6rem; margin-top: 1.25rem; }}
   button {{ flex:1; padding:.7rem 1rem; border:0; border-radius:999px;
-            background:#08A7A1; color:#fff; font-weight:600; cursor:pointer; }}
+            background:#FF9818; color:#102F56; font-weight:600; cursor:pointer; }}
   button.ghost {{ background:#fff; color:#333; border:1px solid #ccc; }}
-  a {{ color:#08A7A1; }}
+  a {{ color:#102F56; }}
 </style>
 </head>
 <body><main><h1>{frappe.utils.escape_html(title)}</h1>{body}</main></body>

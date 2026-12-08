@@ -4,18 +4,21 @@
  * resolve for backward compatibility. */
 
 export const PRESETS: { name: string; hex: string }[] = [
-  { name: "Emerald", hex: "#078E89" },
+  { name: "Midnight Navy", hex: "#102F56" },
   { name: "Ocean", hex: "#0369a1" },
   { name: "Royal", hex: "#4f46e5" },
-  { name: "Sunset", hex: "#c2410c" },
+  { name: "Amber Orange", hex: "#FF9818" },
   { name: "Burgundy", hex: "#be123c" },
   { name: "Slate", hex: "#334155" },
 ]
 const PRESET_HEX: Record<string, string> = Object.fromEntries(
   PRESETS.map((p) => [p.name, p.hex]),
 )
+// Older saved named values keep resolving after palette renames.
+PRESET_HEX.Emerald = "#078E89"
+PRESET_HEX.Sunset = "#c2410c"
 
-const DEFAULT = "#078E89"
+const DEFAULT = "#FF9818"
 
 function toRgb(hex: string): [number, number, number] {
   const h = hex.replace("#", "")
@@ -25,6 +28,21 @@ function toRgb(hex: string): [number, number, number] {
 }
 function toHex([r, g, b]: number[]): string {
   return "#" + [r, g, b].map((x) => Math.round(x).toString(16).padStart(2, "0")).join("")
+}
+function luminance(hex: string): number {
+  const [r, g, b] = toRgb(hex).map((x) => x / 255)
+  const linear = [r, g, b].map((c) => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+}
+function contrastRatio(a: string, b: string): number {
+  const x = luminance(a)
+  const y = luminance(b)
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
+}
+function readableForeground(hex: string): string {
+  const navy = "#102F56"
+  const white = "#FFFFFF"
+  return contrastRatio(hex, white) >= contrastRatio(hex, navy) ? white : navy
 }
 /** Blend a colour toward white (ratio>0) or black; ratio 0..1. */
 function mix(hex: string, target: number, ratio: number): string {
@@ -48,6 +66,9 @@ export function accentRamp(value: string | null | undefined) {
     600: base,
     700: mix(base, 0, 0.16),
     900: mix(base, 0, 0.45),
+    accent600: mix(base, 0, 0.1),
+    accentStrong: mix(base, 0, 0.35),
+    accentForeground: readableForeground(base),
   }
 }
 
@@ -60,5 +81,9 @@ export function accentVars(value: string | null | undefined) {
     "--color-brand-600": a[600],
     "--color-brand-700": a[700],
     "--color-brand-900": a[900],
+    "--color-accent-500": a[600],
+    "--color-accent-600": a.accent600,
+    "--color-accent-strong": a.accentStrong,
+    "--color-accent-foreground": a.accentForeground,
   } as React.CSSProperties
 }

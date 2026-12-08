@@ -12,7 +12,7 @@ app_license = "apache-2.0"
 # Branding shown in the Desk navbar, app switcher and marketplace listing.
 app_logo_url = "/assets/pms_master/pms-master.svg"
 app_icon = "octicon octicon-home"
-app_color = "#08A7A1"
+app_color = "#102f56"
 
 # The product UI is the React SPA at /pms-master; surface it in the Apps launcher
 # (and the /apps grid) so users land on it instead of the Desk.
