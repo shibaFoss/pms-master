@@ -621,7 +621,7 @@ export default function AppShell() {
       aria-label={t("Home")}
       className="flex items-center gap-2 rounded-lg px-1 outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
     >
-      <img src={brand.logo || asset("pms-master-horizontal.svg")} alt="" className="h-8 w-[11rem] max-w-[40vw] object-contain" aria-hidden />
+      <img src={brand.logo || asset("pms-master.svg")} alt="" className="size-7 object-contain" aria-hidden />
       {brand.name ? (
         <span className="min-w-0 leading-tight">
           <span className="block truncate text-sm font-semibold text-zinc-900">{brand.name}</span>
