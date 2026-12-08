@@ -554,7 +554,7 @@ export default function CashierTill() {
                   <p className="text-sm text-zinc-600">
                     {t("No till transactions yet.")}
                   </p>
-                  <p className="mt-1 text-xs text-zinc-400">
+                  <p className="mt-1 text-sm text-zinc-400">
                     {t(
                       "Collect a payment on Front Desk (Today / reservation) or close a restaurant bill - they appear here while the till is open.",
                     )}

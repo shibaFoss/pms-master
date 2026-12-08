@@ -600,7 +600,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
                         <div className="flex justify-end gap-1">
                           <Button
                             variant="outline"
-                            className="px-2 py-1 text-xs"
+                            className="px-2 py-1 text-sm"
                             disabled={busy}
                             onClick={() => openSaved(r)}
                           >
@@ -608,7 +608,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
                           </Button>
                           <Button
                             variant="outline"
-                            className="px-2 py-1 text-xs"
+                            className="px-2 py-1 text-sm"
                             disabled={busy}
                             onClick={() => emailNow(r.name)}
                           >
@@ -617,7 +617,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
                           {r.can_edit && (
                             <Button
                               variant="outline"
-                              className="px-2 py-1 text-xs"
+                              className="px-2 py-1 text-sm"
                               disabled={busy}
                               onClick={() => removeReport(r.name)}
                             >
@@ -725,7 +725,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
                   ))}
                 </select>
                 {activeDataset && (
-                  <p className="mt-1 text-xs text-zinc-500">{translate(activeDataset.description)}</p>
+                  <p className="mt-1 text-sm text-zinc-500">{translate(activeDataset.description)}</p>
                 )}
               </label>
               <div className="flex gap-2">
@@ -827,7 +827,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
                   ))}
                   <Button
                     variant="outline"
-                    className="px-2 py-1 text-xs"
+                    className="px-2 py-1 text-sm"
                     type="button"
                     onClick={() =>
                       setFilters([...filters, { field: "", op: "contains", value: "" }])
@@ -949,7 +949,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
               {summary && (
                 <Button
                   variant="outline"
-                  className="mb-2 px-2 py-1 text-xs"
+                  className="mb-2 px-2 py-1 text-sm"
                   onClick={() => {
                     setPreview(summary)
                     setSummary(null)
@@ -959,7 +959,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
                 </Button>
               )}
               {preview && groupBy && !summary && (
-                <p className="mb-2 text-xs text-zinc-500">
+                <p className="mb-2 text-sm text-zinc-500">
                   {t("Click a row to see the rows behind it.")}
                 </p>
               )}
@@ -1003,7 +1003,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
                 </table>
               )}
               {preview?.truncated && (
-                <p className="mt-2 text-xs text-amber-700">
+                <p className="mt-2 text-sm text-amber-700">
                   {t("Showing the first {n} rows.", { n: preview.row_count })}
                 </p>
               )}

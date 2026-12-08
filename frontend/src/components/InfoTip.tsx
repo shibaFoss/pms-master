@@ -67,7 +67,7 @@ export function InfoTip({
       {open && (
         <span
           role="note"
-          className="absolute start-0 top-6 z-30 w-72 rounded-lg border border-zinc-200 bg-white p-3 text-start text-xs font-normal normal-case leading-relaxed tracking-normal text-zinc-600 shadow-lg"
+          className="absolute start-0 top-6 z-30 w-72 rounded-lg border border-zinc-200 bg-white p-3 text-start text-sm font-normal normal-case tracking-normal text-zinc-600 shadow-lg"
         >
           {children}
           {doc && (

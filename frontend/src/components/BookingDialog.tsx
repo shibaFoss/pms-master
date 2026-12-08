@@ -1416,7 +1416,7 @@ export function BookingDialog(props: {
                         autoComplete="off"
                       />
                       {!!walk.id_number.trim() && !walk.id_type && (
-                        <p className="mt-1.5 text-xs text-rose-600">
+                        <p className="mt-1.5 text-sm text-rose-600">
                           {t("Pick the ID type too.")}
                         </p>
                       )}
@@ -1469,7 +1469,7 @@ export function BookingDialog(props: {
                   {selectedRt &&
                     (selectedRt.adults_capacity > 0 ||
                       selectedRt.children_capacity > 0) && (
-                      <p className="mt-1.5 text-xs text-zinc-400">
+                      <p className="mt-1.5 text-sm text-zinc-400">
                         {t("Sleeps up to {guests}", {
                           guests: [
                             selectedRt.adults_capacity > 0 &&
@@ -1507,7 +1507,7 @@ export function BookingDialog(props: {
                       )}
                     </select>
                     {walkRooms?.length === 0 && (
-                      <p className="mt-1.5 text-xs text-rose-600">
+                      <p className="mt-1.5 text-sm text-rose-600">
                         {t("This type is full tonight - try another room type.")}
                       </p>
                     )}
@@ -1515,7 +1515,7 @@ export function BookingDialog(props: {
                       const r = walkRooms?.find((x) => x.name === walk.room)
                       return r?.housekeeping_status &&
                         !["Clean", "Inspected"].includes(r.housekeeping_status) ? (
-                        <p className="mt-1.5 text-xs text-amber-700">
+                        <p className="mt-1.5 text-sm text-amber-700">
                           {t("{room} hasn't been cleaned yet - housekeeping will see the room flip to occupied.", {
                             room: r.room_number,
                           })}
@@ -1568,7 +1568,7 @@ export function BookingDialog(props: {
                       }}
                     />
                     {pastCheckIn && (
-                      <p className="mt-1.5 text-xs text-rose-600">
+                      <p className="mt-1.5 text-sm text-rose-600">
                         {t("That date has already passed.")}
                       </p>
                     )}
@@ -1596,7 +1596,7 @@ export function BookingDialog(props: {
                           />
                         </div>
                         {badSlot && (
-                          <p className="mt-1.5 text-xs text-rose-600">
+                          <p className="mt-1.5 text-sm text-rose-600">
                             {t("The slot must end after it starts.")}
                           </p>
                         )}
@@ -1623,7 +1623,7 @@ export function BookingDialog(props: {
                           }}
                         />
                         {outError && (
-                          <p className="mt-1.5 text-xs text-rose-600">
+                          <p className="mt-1.5 text-sm text-rose-600">
                             {t("Check-out must be after check-in.")}
                           </p>
                         )}
@@ -1736,7 +1736,7 @@ export function BookingDialog(props: {
                     </div>
                     <div className="grid gap-2 sm:grid-cols-2">
                       <label className="block">
-                        <span className="mb-1 block text-xs font-medium">
+                        <span className="mb-1 block text-sm font-medium">
                           {t("Extra guests")}
                         </span>
                         <CountInput
@@ -1749,7 +1749,7 @@ export function BookingDialog(props: {
                       </label>
                       {form.over_capacity_guests > 0 && (
                         <label className="block">
-                          <span className="mb-1 block text-xs font-medium">
+                          <span className="mb-1 block text-sm font-medium">
                             {t("Agreed charge / night, all of them")}
                           </span>
                           <input
@@ -1895,7 +1895,7 @@ export function BookingDialog(props: {
                             setW("pay_amount", e.target.value)
                           }}
                         />
-                        <p className="mt-1.5 text-xs text-zinc-400">
+                        <p className="mt-1.5 text-sm text-zinc-400">
                           {payAmount <= 0
                             ? t("Nothing collected now - the full amount stays on the bill.")
                             : payAmount < grandTotal
@@ -2657,7 +2657,7 @@ export function BookingDialog(props: {
                     </div>
 
                     {options?.property && (
-                      <p className="pt-1 text-xs leading-relaxed text-zinc-500">
+                      <p className="pt-1 text-sm text-zinc-500">
                         {cancelText}
                         {(options.property.no_show_charge || "None") !== "None" &&
                           translate(" No-show: {v0} charged.", { v0: String(String(options.property.no_show_charge).toLowerCase()) })}

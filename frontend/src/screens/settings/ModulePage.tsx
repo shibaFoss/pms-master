@@ -158,7 +158,7 @@ function SettingRow({
             <span className="size-1.5 rounded-full bg-amber-500" title={t("Unsaved")} />
           )}
         </label>
-        {spec.hint && <p className="mt-0.5 text-xs leading-relaxed text-zinc-500">{t(spec.hint)}</p>}
+        {spec.hint && <p className="mt-0.5 text-sm text-zinc-500">{t(spec.hint)}</p>}
       </div>
       <div className="min-w-0">
         <Control spec={spec} value={value} disabled={disabled} onChange={onChange} sources={sources} />

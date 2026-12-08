@@ -1020,7 +1020,7 @@ export function ResourceScreen({
                         onChange={(rows) => setDraft((d) => ({ ...d, [spec.field]: rows }))}
                       />
                       {spec.hint && (
-                        <span className="mt-1 block text-xs leading-relaxed text-zinc-400">{t(spec.hint)}</span>
+                        <span className="mt-1 block text-sm text-zinc-400">{t(spec.hint)}</span>
                       )}
                     </div>
                   ) : spec.type === "switch" ? (
@@ -1038,7 +1038,7 @@ export function ResourceScreen({
                         />
                       </div>
                       {spec.hint && (
-                        <span className="mt-1 block text-xs leading-relaxed text-zinc-400">
+                        <span className="mt-1 block text-sm text-zinc-400">
                           {t(spec.hint)}
                         </span>
                       )}
@@ -1073,7 +1073,7 @@ export function ResourceScreen({
                         recordName={editing === "new" ? undefined : String(editing.name)}
                       />
                       {spec.hint && spec.type !== "image" && (
-                        <span className="mt-1 block text-xs leading-relaxed text-zinc-400">
+                        <span className="mt-1 block text-sm text-zinc-400">
                           {t(spec.hint)}
                         </span>
                       )}

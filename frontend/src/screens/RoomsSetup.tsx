@@ -176,7 +176,7 @@ function RoomImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
               <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden"
                 onChange={(e) => onFile(e.target.files?.[0])} />
             </div>
-            <textarea className={`${inputCls} h-56 font-mono text-xs`}
+            <textarea className={`${inputCls} h-56 font-mono`}
               placeholder={"Room Number,Room Type,Floor,Notes\n101,DLX,1,Sea view"}
               value={csv} onChange={(e) => { setCsv(e.target.value); setPreview(null) }} />
           </>

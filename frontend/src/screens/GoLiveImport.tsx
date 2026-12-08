@@ -328,7 +328,7 @@ export default function GoLiveImport({
               </p>
             )}
             <textarea
-              className={cn(inputCls, "font-mono text-xs")}
+              className={cn(inputCls, "font-mono")}
               rows={7}
               placeholder={translate(PLACEHOLDER[kind])}
               value={files[kind]}

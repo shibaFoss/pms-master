@@ -1055,7 +1055,7 @@ export default function FolioView() {
                           <span className="inline-flex items-center gap-1.5 text-xs text-zinc-600">
                             <span>· {t("move only")}</span>
                             <input
-                              className="w-24 rounded-md border border-zinc-300 bg-white px-2 py-1 text-xs"
+                              className="w-24 rounded-md border border-zinc-300 bg-white px-2 py-1 text-sm"
                               aria-label={t("Part to move (percent, or {cur} before {tax})", { cur: cur(), tax: taxLabel() })}
                               placeholder={t("30% or 1500")}
                               value={partVal}
@@ -1077,7 +1077,7 @@ export default function FolioView() {
                         </button>
                       </div>
                       {partBad && (
-                        <p className="mt-1.5 text-xs text-rose-600">
+                        <p className="mt-1.5 text-sm text-rose-600">
                           {t("Enter 1-99%, or a {cur} amount under the line's {cur}{amount} (before {tax}).", {
                             cur: cur(),
                             amount: inr(one!.amount),
@@ -1092,7 +1092,7 @@ export default function FolioView() {
                         {targets.map((s) => (
                           <button
                             key={s.name}
-                            className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs hover:border-brand-400 disabled:opacity-50"
+                            className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-sm hover:border-brand-400 disabled:opacity-50"
                             disabled={busy || partBad}
                             onClick={() => moveTo(s.name)}
                           >

@@ -73,7 +73,7 @@ export default function Billing() {
         <CardHeader>
           <div>
             <CardTitle>{t("Night Audit")}</CardTitle>
-            <p className="mt-0.5 text-xs text-zinc-400">
+            <p className="mt-0.5 text-sm text-zinc-400">
               {t("Clear what is open, post room and tax, roll the business date and print the audit pack. Runs automatically every night at the time set in Settings.")}
             </p>
           </div>
@@ -137,7 +137,7 @@ export default function Billing() {
         <CardHeader>
           <div>
             <CardTitle>{t("Cashier till")}</CardTitle>
-            <p className="mt-0.5 text-xs text-zinc-400">
+            <p className="mt-0.5 text-sm text-zinc-400">
               {t("Open your till, reconcile cash and close the session under Finance → Cashier. Collections live there now.")}
             </p>
           </div>
@@ -152,7 +152,7 @@ export default function Billing() {
           <CardHeader>
             <div>
               <CardTitle>{t("Guests left owing")}</CardTitle>
-              <p className="mt-0.5 text-xs text-zinc-400">{t("Departed stays with a balance. Open the folio to take the payment or move it to a company.")}</p>
+              <p className="mt-0.5 text-sm text-zinc-400">{t("Departed stays with a balance. Open the folio to take the payment or move it to a company.")}</p>
             </div>
           </CardHeader>
           <CardContent>

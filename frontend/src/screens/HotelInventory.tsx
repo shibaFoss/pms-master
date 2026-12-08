@@ -15,7 +15,7 @@ import { cn } from "../lib/utils"
 type Row = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any -- server rows vary by tab
 
 const box = "rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm"
-const lbl = "block text-xs font-semibold uppercase tracking-wide text-zinc-500 mb-1"
+const lbl = "block text-sm font-semibold uppercase tracking-wide text-zinc-500 mb-1"
 const badge = (s: string) =>
   s === "Posted" || s === "Approved" || s === "Completed" || s === "Fully Received" || s === "OK"
     ? "bg-emerald-100 text-emerald-800"
@@ -105,7 +105,7 @@ function LineEditor({ items, lines, setLines, secondLabel, priceLabel }: {
             <X className="size-4" /></Button>
         </div>
       ))}
-      <Button type="button" variant="outline" className="px-2 py-1 text-xs"
+      <Button type="button" variant="outline" className="px-2 py-1 text-sm"
         onClick={() => setLines([...lines, { item: "", qty: 0 }])}>
         <Plus className="size-4" /> Add line</Button>
     </div>
@@ -217,7 +217,7 @@ export default function HotelInventory() {
   const docActions = (kind: string) => (r: Row) => {
     const name = String(r.name)
     const btn = (label: string, fn: () => Promise<unknown>) => (
-      <Button key={label} variant="outline" className="px-2 py-1 text-xs" disabled={busy} onClick={() => void act(fn)}>{label}</Button>
+      <Button key={label} variant="outline" className="px-2 py-1 text-sm" disabled={busy} onClick={() => void act(fn)}>{label}</Button>
     )
     if (kind === "requisitions") return r.status === "Draft"
       ? btn("Submit", () => post("pms_master.hotel_inventory.submit_requisition", { requisition: name }))
@@ -256,10 +256,10 @@ export default function HotelInventory() {
   const wastageActions = (r: Row) => {
     const name = String(r.name)
     return r.status === "Draft" ? (
-      <Button variant="outline" className="px-2 py-1 text-xs" disabled={busy}
+      <Button variant="outline" className="px-2 py-1 text-sm" disabled={busy}
         onClick={() => void act(() => post("pms_master.hotel_inventory.approve_wastage", { wastage: name }))}>Approve</Button>
     ) : r.status === "Approved" ? (
-      <Button variant="outline" className="px-2 py-1 text-xs" disabled={busy}
+      <Button variant="outline" className="px-2 py-1 text-sm" disabled={busy}
         onClick={() => void act(() => post("pms_master.hotel_inventory.post_wastage", { wastage: name }))}>Post wastage</Button>
     ) : null
   }
@@ -500,7 +500,7 @@ export default function HotelInventory() {
                     <option value="">Link bill…</option>
                     {bills.map((b) => <option key={String(b.name)} value={String(b.name)}>{String(b.vendor_name)} · {String(b.bill_number ?? b.name)}</option>)}
                   </select>
-                  <Button variant="outline" className="px-2 py-1 text-xs" disabled={busy}
+                  <Button variant="outline" className="px-2 py-1 text-sm" disabled={busy}
                     onClick={() => void act(() => post("pms_master.hotel_inventory.link_vendor_bill",
                       { grn: name, vendor_bill: f[`bill_${name}`] }))}>Link</Button>
                 </span>
@@ -574,7 +574,7 @@ export default function HotelInventory() {
             {locSelect(f.rt_to ?? "", set("rt_to"), "Back to")}
             <F label="Department"><input className={box} value={f.rt_dept ?? ""} onChange={(e) => set("rt_dept")(e.target.value)} /></F>
             <F label="Reason"><input className={box} value={f.rt_reason ?? ""} onChange={(e) => set("rt_reason")(e.target.value)} /></F>
-            <p className="text-xs text-zinc-500 sm:col-span-2 lg:col-span-3">
+            <p className="text-sm text-zinc-500 sm:col-span-2 lg:col-span-3">
               In the line note write the condition: Usable, Damaged, or For Supplier Return.</p>
             <LineEditor items={items} lines={lines} setLines={setLines} />
           </Form>
@@ -681,7 +681,7 @@ export default function HotelInventory() {
             <strong>{String(dash?.policy ?? "")}</strong> — change it in Settings → Hotel Inventory.</p>
           <Table rows={events} cols={["name", "event_type", "source_name", "amount", "status", "erpnext_journal_entry"]}
             actions={(r) => ["Posted", "Failed"].includes(String(r.status)) && !r.erpnext_journal_entry ? (
-              <Button variant="outline" className="px-2 py-1 text-xs" disabled={busy}
+              <Button variant="outline" className="px-2 py-1 text-sm" disabled={busy}
                 onClick={() => void act(() => post("pms_master.hotel_inventory.post_financial_event_to_erpnext", { event: String(r.name) }))}>
                 Post to ERPNext</Button>
             ) : null} />
@@ -713,7 +713,7 @@ export default function HotelInventory() {
       )}
 
       {tab === "items" && (
-        <p className="text-xs text-zinc-500">Tip: stock minimums and reorder levels are set per location — see Stock by location above the item form after the first receipt, or ask Finance to set levels.</p>
+        <p className="text-sm text-zinc-500">Tip: stock minimums and reorder levels are set per location — see Stock by location above the item form after the first receipt, or ask Finance to set levels.</p>
       )}
     </div>
   )

@@ -819,7 +819,7 @@ export default function CheckInDialog(props: {
                   ] as const
                 ).map(([k, label, type]) => (
                   <label key={k} className="block">
-                    <span className="mb-1 block text-xs font-medium text-zinc-500">{translateUI(label)}</span>
+                    <span className="mb-1 block text-sm font-medium text-zinc-500">{translateUI(label)}</span>
                     <input
                       className={inputCls}
                       type={type}
@@ -843,7 +843,7 @@ export default function CheckInDialog(props: {
                 ))}
                 <NationalityList id="checkin-nationalities" />
                 <label className="block">
-                  <span className="mb-1 block text-xs font-medium text-zinc-500">{t("ID type")}</span>
+                  <span className="mb-1 block text-sm font-medium text-zinc-500">{t("ID type")}</span>
                   <select
                     className={inputCls}
                     value={details.id_type}
@@ -859,7 +859,7 @@ export default function CheckInDialog(props: {
                   </select>
                 </label>
                 <label className="block sm:col-span-2">
-                  <span className="mb-1 block text-xs font-medium text-zinc-500">
+                  <span className="mb-1 block text-sm font-medium text-zinc-500">
                     {flow.guest.id_number ? t("New ID number (leave empty to keep)") : t("ID number")}
                   </span>
                   <input
@@ -885,7 +885,7 @@ export default function CheckInDialog(props: {
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <p className="text-sm font-semibold text-zinc-800">{t(flow.vocabulary.visa_section)}</p>
-                      <p className="text-xs text-zinc-500">
+                      <p className="text-sm text-zinc-500">
                         {t(flow.vocabulary.visa_hint)}
                       </p>
                     </div>
@@ -907,7 +907,7 @@ export default function CheckInDialog(props: {
                   </div>
                   <div className="grid gap-3 sm:grid-cols-3">
                     <label className="block">
-                      <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Visa type")}</span>
+                      <span className="mb-1 block text-sm font-medium text-zinc-500">{t("Visa type")}</span>
                       <select
                         className={inputCls}
                         value={details.visa_type}
@@ -923,7 +923,7 @@ export default function CheckInDialog(props: {
                       </select>
                     </label>
                     <label className="block">
-                      <span className="mb-1 block text-xs font-medium text-zinc-500">
+                      <span className="mb-1 block text-sm font-medium text-zinc-500">
                         {flow.guest.visa_number
                           ? t("New visa number (leave empty to keep)")
                           : t(flow.vocabulary.visa_number_label)}
@@ -939,7 +939,7 @@ export default function CheckInDialog(props: {
                       />
                     </label>
                     <label className="block">
-                      <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Valid until")}</span>
+                      <span className="mb-1 block text-sm font-medium text-zinc-500">{t("Valid until")}</span>
                       <input
                         className={inputCls}
                         type="date"
@@ -1040,7 +1040,7 @@ export default function CheckInDialog(props: {
                       </li>
                     ))}
                   </ul>
-                  {sellsAlcohol() && <p className="mt-1 text-xs text-zinc-400">{t("Alcohol is always paid by the guest.")}</p>}
+                  {sellsAlcohol() && <p className="mt-1 text-sm text-zinc-400">{t("Alcohol is always paid by the guest.")}</p>}
                 </div>
               )}
               {payer === "OTA prepaid" && (
@@ -1212,7 +1212,7 @@ export default function CheckInDialog(props: {
               </div>
               {flow.keys.manual && (
                 <label className="block">
-                  <span className="mb-1 block text-xs font-medium text-zinc-500">
+                  <span className="mb-1 block text-sm font-medium text-zinc-500">
                     {t("Key card numbers (optional)")}
                   </span>
                   <input className={inputCls} value={keyCards} onChange={(e) => setKeyCards(e.target.value)} />
@@ -1265,10 +1265,10 @@ export default function CheckInDialog(props: {
                 </label>
               ))}
               <label className="block">
-                <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Anything else (optional)")}</span>
+                <span className="mb-1 block text-sm font-medium text-zinc-500">{t("Anything else (optional)")}</span>
                 <textarea className={inputCls} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
               </label>
-              <p className="text-xs text-zinc-400">
+              <p className="text-sm text-zinc-400">
                 {t("Each request becomes a task for the right team. A price goes on the guest's bill.")}
               </p>
             </div>
@@ -1295,7 +1295,7 @@ export default function CheckInDialog(props: {
               />
               {allowCharges === false && (
                 <label className="block">
-                  <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Why (optional)")}</span>
+                  <span className="mb-1 block text-sm font-medium text-zinc-500">{t("Why (optional)")}</span>
                   <input className={inputCls} value={chargesReason} onChange={(e) => setChargesReason(e.target.value)} />
                 </label>
               )}

@@ -707,7 +707,7 @@ export default function GroupControl({
                             {r.is_master && <Star className="size-3.5 shrink-0 text-amber-500" aria-label={translate("Main room")} />}
                           </div>
                           <input
-                            className="w-full rounded-lg border border-zinc-200 px-2 py-0.5 text-xs"
+                            className="w-full rounded-lg border border-zinc-200 px-2 py-0.5 text-sm"
                             aria-label={translate("Phone for {v0}", { v0: r.name })}
                             placeholder={translate("Phone")}
                             value={names[r.name]?.phone ?? ""}

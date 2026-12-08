@@ -1199,24 +1199,24 @@ export default function POS() {
               {reserveOpen && (
                 <div className="mb-2 space-y-1.5 rounded-xl border border-violet-200 bg-violet-50 p-2">
                   <div className="grid grid-cols-2 gap-1.5">
-                    <select className={inputCls + " !py-1 text-xs"} value={resForm.table}
+                    <select className={inputCls + " !py-1 text-sm"} value={resForm.table}
                       onChange={(e) => setResForm({ ...resForm, table: e.target.value })}>
                       <option value="">{translate("Table…")}</option>
                       {tables.filter((t) => !t.temp).map((t) => <option key={t.table} value={t.table}>{t.table}</option>)}
                     </select>
-                    <input className={inputCls + " !py-1 text-xs"} type="datetime-local" value={resForm.at}
+                    <input className={inputCls + " !py-1 text-sm"} type="datetime-local" value={resForm.at}
                       onChange={(e) => setResForm({ ...resForm, at: e.target.value })} />
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
-                    <input className={inputCls + " !py-1 text-xs"} placeholder={t("Guest name")} value={resForm.guest}
+                    <input className={inputCls + " !py-1 text-sm"} placeholder={t("Guest name")} value={resForm.guest}
                       onChange={(e) => setResForm({ ...resForm, guest: e.target.value })} />
-                    <input className={inputCls + " !py-1 text-xs"} placeholder={t("Phone")} value={resForm.phone}
+                    <input className={inputCls + " !py-1 text-sm"} placeholder={t("Phone")} value={resForm.phone}
                       onChange={(e) => setResForm({ ...resForm, phone: e.target.value })} />
                   </div>
                   <div className="flex gap-1.5">
-                    <input className={inputCls + " !w-20 !py-1 text-xs"} placeholder={t("Party")} inputMode="numeric" value={resForm.party}
+                    <input className={inputCls + " !w-20 !py-1 text-sm"} placeholder={t("Party")} inputMode="numeric" value={resForm.party}
                       onChange={(e) => setResForm({ ...resForm, party: e.target.value.replace(/\D/g, "") })} />
-                    <Button className="flex-1 !py-1 text-xs" disabled={busy || !resForm.table || !resForm.guest.trim() || !resForm.at}
+                    <Button className="flex-1 !py-1 text-sm" disabled={busy || !resForm.table || !resForm.guest.trim() || !resForm.at}
                       onClick={saveReservation}>{t("Reserve")}</Button>
                     <Button variant="ghost" className="!px-2 !py-1 text-xs" onClick={() => setReserveOpen(false)}>✕</Button>
                   </div>
@@ -1226,7 +1226,7 @@ export default function POS() {
                 <>
                   <div className="relative mb-2">
                     <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-zinc-400" />
-                    <input className={inputCls + " !py-1 pl-8 text-xs"} placeholder={t("Search table…")}
+                    <input className={inputCls + " !py-1 pl-8 text-sm"} placeholder={t("Search table…")}
                       value={tableQuery} onChange={(e) => setTableQuery(e.target.value)} />
                   </div>
                   <div className="mb-1 flex flex-wrap gap-1">
@@ -1290,7 +1290,7 @@ export default function POS() {
                           </button>
                         ))}
                         {groupName === null && visibleTables.length === 0 && (
-                          <p className="col-span-3 py-3 text-center text-xs text-zinc-400">{t("No tables match.")}</p>
+                          <p className="col-span-3 py-3 text-center text-sm text-zinc-400">{t("No tables match.")}</p>
                         )}
                       </div>
                     </div>
@@ -1309,9 +1309,9 @@ export default function POS() {
                         </div>
                         {t.res_phone && <p className="text-xs text-violet-700">{t.res_phone}</p>}
                         <div className="flex gap-1.5">
-                          <Button className="flex-1 !py-1 text-xs" disabled={busy} onClick={() => seatReservation(t)}>{translate("Seat now")}</Button>
-                          <Button variant="outline" className="!px-2 !py-1 text-xs" disabled={busy} onClick={() => closeReservation(t, "No Show")}>{translate("No show")}</Button>
-                          <Button variant="outline" className="!px-2 !py-1 text-xs text-rose-600" disabled={busy} onClick={() => closeReservation(t, "Cancelled")}>{translate("Cancel")}</Button>
+                          <Button className="flex-1 !py-1 text-sm" disabled={busy} onClick={() => seatReservation(t)}>{translate("Seat now")}</Button>
+                          <Button variant="outline" className="!px-2 !py-1 text-sm" disabled={busy} onClick={() => closeReservation(t, "No Show")}>{translate("No show")}</Button>
+                          <Button variant="outline" className="!px-2 !py-1 text-sm text-rose-600" disabled={busy} onClick={() => closeReservation(t, "Cancelled")}>{translate("Cancel")}</Button>
                         </div>
                       </div>
                     )
@@ -1330,7 +1330,7 @@ export default function POS() {
                     ))}
                   </div>
                   <button onClick={() => { newOrder(); setOrderType("Dine In"); setCustomTable(true) }}
-                    className="w-full rounded-xl border border-dashed border-zinc-300 px-2 py-1.5 text-xs font-medium text-zinc-500 transition hover:border-brand-500 hover:text-brand-700">
+                    className="w-full rounded-xl border border-dashed border-zinc-300 px-2 py-1.5 text-sm font-medium text-zinc-500 transition hover:border-brand-500 hover:text-brand-700">
                     <Plus className="mr-0.5 inline size-3.5" />{translate("Temp table")}</button>
                   {chooser && (() => {
                     const t = tables.find((x) => x.table === chooser)
@@ -1343,19 +1343,19 @@ export default function POS() {
                         </div>
                         {t.orders.map((b) => (
                           <button key={b.order} onClick={() => openTab(b.order)}
-                            className={"flex w-full items-center justify-between rounded-lg border px-2 py-1 text-xs transition " + TILE[b.state]}>
+                            className={"flex w-full items-center justify-between rounded-lg border px-2 py-1 text-sm transition " + TILE[b.state]}>
                             <span>{translate(b.label)}</span><WaitingBadge n={waitingOn(b.order)} /><span className="tabular-nums">{cur()}{fmtAmount(b.order_total)}</span>
                           </button>
                         ))}
                         <button onClick={() => newOrder(t.table)}
-                          className="w-full rounded-lg border border-dashed border-zinc-400 px-2 py-1 text-xs text-zinc-600 hover:border-brand-500 hover:text-brand-700">
+                          className="w-full rounded-lg border border-dashed border-zinc-400 px-2 py-1 text-sm text-zinc-600 hover:border-brand-500 hover:text-brand-700">
                           <Plus className="mr-0.5 inline size-3" />{translate("New bill")}</button>
                       </div>
                     )
                   })()}
                 </>
               ) : (
-                <p className="py-2 text-xs text-zinc-400">{translate("No table layout for this outlet yet - add tables (one per line,")}<code className="mx-1 rounded bg-zinc-100 px-1">T1:4</code>{translate(" = 4 seats) on the POS Outlet.")}</p>
+                <p className="py-2 text-sm text-zinc-400">{translate("No table layout for this outlet yet - add tables (one per line,")}<code className="mx-1 rounded bg-zinc-100 px-1">T1:4</code>{translate(" = 4 seats) on the POS Outlet.")}</p>
               )}
               {looseBills.length > 0 && (
                 <div className="mt-3 border-t border-zinc-100 pt-2">
@@ -1913,7 +1913,7 @@ export default function POS() {
                 <div className="flex h-full min-h-[18rem] flex-col items-center justify-center gap-2 px-4 text-center">
                   <UtensilsCrossed className="size-12 text-zinc-300" />
                   <p className="text-base font-semibold text-zinc-600">{t("No items yet")}</p>
-                  <p className="max-w-[14rem] text-xs text-zinc-400">{t("Select items from the menu")}</p>
+                  <p className="max-w-[14rem] text-sm text-zinc-400">{t("Select items from the menu")}</p>
                 </div>
               ) : (
                 <ul className="space-y-2 pb-3">
@@ -1926,7 +1926,7 @@ export default function POS() {
                           {l.group_ids.length > 0 && (
                             <button type="button" onClick={() => editOptions(l)} disabled={onItsWay(l.key)}
                               aria-label={t("Choices for {name}", { name: l.item_name })}
-                              className="mt-1 flex flex-wrap items-center gap-1 text-left text-xs disabled:opacity-40">
+                              className="mt-1 flex flex-wrap items-center gap-1 text-left text-sm disabled:opacity-40">
                               {l.options.length > 0 ? groupsOf(l.group_ids).flatMap((g) => g.options.filter((o) => l.options.includes(o.name))).map((o) => (
                                 <span key={o.name} className="rounded bg-brand-50 px-1.5 py-0.5 font-semibold text-brand-700">{o.option_name}</span>
                               )) : (
@@ -2092,7 +2092,7 @@ export default function POS() {
               </div>
               <div className="text-right">
                 <div className="text-xs font-semibold uppercase tracking-wide text-zinc-400">{t("Total")}</div>
-                <div className="text-[1.65rem] font-bold tabular-nums leading-none text-zinc-900">{cur()}{fmtAmount(shown.total)}</div>
+                <div className="text-2xl font-bold tabular-nums leading-none text-zinc-900">{cur()}{fmtAmount(shown.total)}</div>
               </div>
             </div>
 
@@ -2406,7 +2406,7 @@ function MenuCard({ it, onAdd }: { it: MenuItem; onAdd: () => void }) {
       <div className="flex flex-1 flex-col justify-between gap-1.5 p-2.5">
         <div className="flex items-start gap-1.5">
           <VegMark veg={it.is_veg} />
-          <span className="line-clamp-2 text-sm font-semibold leading-snug text-zinc-900">{it.item_name}</span>
+          <span className="line-clamp-2 text-base font-semibold leading-snug text-zinc-900">{it.item_name}</span>
         </div>
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm font-bold tabular-nums text-zinc-800">

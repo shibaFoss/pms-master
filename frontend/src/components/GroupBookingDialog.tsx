@@ -615,10 +615,10 @@ export default function GroupBookingDialog(props: {
               </div>
               {pasteOpen && (
                 <div className="space-y-2 rounded-lg bg-zinc-50 p-3">
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-sm text-zinc-500">
                     {t("Copy the Name, Phone, Room type and Other guests columns from Excel (only Name is required) and paste them here, one room per line. Separate other guests with ;")}
                   </p>
-                  <textarea className={`${inputCls} h-32 font-mono text-xs`} value={pasteText}
+                  <textarea className={`${inputCls} h-32 font-mono`} value={pasteText}
                     placeholder={pastePattern}
                     onChange={(e) => setPasteText(e.target.value)} />
                   <div className="flex gap-2">
@@ -634,7 +634,7 @@ export default function GroupBookingDialog(props: {
               {notice && (
                 <div className={`rounded-lg border px-3 py-2 ${noticeShort ? "border-amber-300 bg-amber-50 text-amber-900" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>{notice}</div>
               )}
-              <label className="flex items-center gap-2 text-xs text-zinc-600">
+              <label className="flex items-center gap-2 text-sm text-zinc-600">
                 <input type="checkbox" checked={datesOn} disabled={anyNightly}
                   onChange={(e) => setOwnDates(e.target.checked)} />
                 {t("Some guests stay fewer nights (set their own dates)")}
@@ -659,18 +659,18 @@ export default function GroupBookingDialog(props: {
                           placeholder={t("Empty = name later")}
                           value={rooming[s.key]?.guest_name ?? ""}
                           onChange={(e) => setGuest(s.key, { guest_name: e.target.value })} />
-                        <input className={`${inputCls} mt-1 py-1 text-xs`} aria-label={t("Others staying in room {n}", { n: String(i + 1) })}
+                        <input className={`${inputCls} mt-1 py-1`} aria-label={t("Others staying in room {n}", { n: String(i + 1) })}
                           placeholder={t("Others staying (optional), e.g. Ravi; Meera")}
                           value={rooming[s.key]?.others ?? ""}
                           onChange={(e) => setGuest(s.key, { others: e.target.value })} />
                         {datesOn && (
                           <div className="mt-1 flex items-center gap-1 text-xs">
-                            <input type="date" className={`${inputCls} py-1 text-xs`} aria-label={t("Arrival for room {n}", { n: String(i + 1) })}
+                            <input type="date" className={`${inputCls} py-1`} aria-label={t("Arrival for room {n}", { n: String(i + 1) })}
                               min={g.check_in_date} max={nights[nights.length - 1]}
                               value={rooming[s.key]?.check_in_date || s.auto.ci}
                               onChange={(e) => setGuest(s.key, { check_in_date: e.target.value })} />
                             →
-                            <input type="date" className={`${inputCls} py-1 text-xs`} aria-label={t("Departure for room {n}", { n: String(i + 1) })}
+                            <input type="date" className={`${inputCls} py-1`} aria-label={t("Departure for room {n}", { n: String(i + 1) })}
                               min={addDay(rooming[s.key]?.check_in_date || s.auto.ci)} max={g.check_out_date}
                               value={rooming[s.key]?.check_out_date || s.auto.co}
                               onChange={(e) => setGuest(s.key, { check_out_date: e.target.value })} />

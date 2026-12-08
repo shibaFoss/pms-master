@@ -413,7 +413,7 @@ function NewBill(props: { vendors: Vendor[]; categories: string[]; onClose: () =
             </select>
           </Field>
         </div>
-        {!due && v ? <p className="text-xs text-zinc-500">{translate("Left empty, it is due {n} days after the bill date.", { n: v.payment_terms_days })}</p> : null}
+        {!due && v ? <p className="text-sm text-zinc-500">{translate("Left empty, it is due {n} days after the bill date.", { n: v.payment_terms_days })}</p> : null}
         <Field label="Description"><textarea className={field} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
         <p className="text-right text-zinc-500">{translate("Total about {v0}", { v0: fmtMoney(preview) })}</p>
       </div>
@@ -503,7 +503,7 @@ function PayBill(props: { bill: Bill; onClose: () => void; onPaid: () => void })
           </Field>
           <Field label="Reference"><input className={field} value={reference} onChange={(e) => setReference(e.target.value)} /></Field>
         </div>
-        <p className="text-xs text-zinc-500">{translate("This records the payment. It does not take cash from a till.")}</p>
+        <p className="text-sm text-zinc-500">{translate("This records the payment. It does not take cash from a till.")}</p>
       </div>
     </Sheet>
   )
