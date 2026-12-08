@@ -28,7 +28,7 @@ import frappe
 from frappe import _
 from frappe.utils import now_datetime
 
-from pms_master.authz import assert_property_access, require_perm, require_roles
+from pms_master.authz import assert_property_access, require_perm
 from pms_master.business_date import get_business_date
 
 
@@ -138,7 +138,7 @@ def _summary(property: str, rows: list[dict]) -> dict:
 
 
 @frappe.whitelist()
-@require_roles("Finance", "Front Desk", "Hotel Admin", "Night Auditor", "PMS Master Agent")
+@require_perm("Property", "pms_guests_owing")
 def guests_owing(property: str) -> list[dict]:
 	"""Guest bills still owed after the stay ended: departed, no-show or
 	cancelled with a balance (a no-show fee, a bill left open)."""
@@ -492,7 +492,7 @@ def post_write_off(account: str, folio: str, amount: float, text: str,
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Finance", "Hotel Admin", "PMS Master Agent")
+@require_perm("Property", "pms_write_off_ar_bill")
 def write_off_ar_bill(account: str, folio: str, amount: float,
                       reason: str = "", reason_code: str | None = None,
                       pin: str | None = None):
@@ -687,7 +687,7 @@ def reverse_withholdings(acc, payment: str, why: str) -> list[str]:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Finance", "Hotel Admin")
+@require_perm("Property", "pms_record_withholding_certificate")
 def record_withholding_certificate(tax_withheld: str, certificate_number: str,
                                    certificate_period: str | None = None,
                                    received_on: str | None = None):
@@ -713,7 +713,7 @@ def record_withholding_certificate(tax_withheld: str, certificate_number: str,
 
 
 @frappe.whitelist()
-@require_roles("Finance", "Hotel Admin", "PMS Master Agent")
+@require_perm("Property", "pms_withheld_tax")
 def withheld_tax(property: str, status: str | None = "Awaiting Certificate",
                  account: str | None = None):
 	"""Tax companies withheld from their payments: by default the amounts

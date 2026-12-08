@@ -19,7 +19,7 @@ import frappe
 from frappe.utils import add_to_date, cint, get_datetime, now_datetime
 
 from pms_master import __version__ as PMS_MASTER_VERSION
-from pms_master.authz import require_perm, require_roles
+from pms_master.authz import require_perm
 
 GITHUB_REPO = "shibaFoss/pms-master"
 GITHUB_LATEST = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
@@ -404,7 +404,7 @@ def dismiss_update_nag(tag: str, snooze_days: int = 0):
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("System Manager", "Administrator")
+@require_perm("Property", "pms_take_site_backup")
 def take_site_backup(with_files: int = 1):
 	"""Full site backup before an update. Hard rule: operators (and
 	`deploy/update-bench.sh` / `install.sh update`) must succeed here

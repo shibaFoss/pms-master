@@ -10,7 +10,7 @@ import json
 import frappe
 from frappe.utils import add_days, getdate, nowdate
 
-from pms_master.authz import require_perm, require_roles
+from pms_master.authz import require_perm
 from pms_master.folio import STANDS_ON_ITS_DATE
 
 
@@ -248,8 +248,7 @@ KPI_RANGE_DAYS = 366
 
 
 @frappe.whitelist()
-@require_roles("Front Desk", "Finance", "Revenue Manager", "Night Auditor",
-               "Housekeeping", "PMS Master Agent")
+@require_perm("Property", "pms_business_date")
 def business_date(property: str):
 	"""The property's open business date (the day the night audit closes
 	next) and the calendar date, so a connected app dates what it posts."""
@@ -300,7 +299,7 @@ def write_kpi_snapshot(property: str, date: str) -> str:
 
 
 @frappe.whitelist()
-@require_roles("Finance", "Revenue Manager", "Night Auditor", "PMS Master Agent")
+@require_perm("Property", "pms_kpi_snapshots")
 def kpi_snapshots(property: str, from_date: str, to_date: str | None = None):
 	"""The daily KPI snapshots of closed business dates from_date..to_date
 	(both included, at most 366 days), oldest first. A date with no
@@ -696,7 +695,7 @@ def sla_report(property: str, from_date: str, to_date: str):
 
 
 @frappe.whitelist()
-@require_roles("Revenue Manager", "Hotel Admin", "Front Desk", "PMS Master Agent")
+@require_perm("Property", "pms_booking_link_sources")
 def booking_link_sources(property: str, from_date: str | None = None,
                          to_date: str | None = None):
 	"""Bookings made from booking links, per source tag (#560): how many,

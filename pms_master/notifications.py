@@ -15,7 +15,7 @@ from __future__ import annotations
 import frappe
 from frappe.utils import add_days, cint, get_datetime, now_datetime
 
-from pms_master.authz import ADMIN, assert_property_access, require_roles
+from pms_master.authz import ADMIN, assert_property_access, require_perm
 
 KEEP_DAYS = 30
 
@@ -328,7 +328,7 @@ def visible_modules(property: str, user: str | None = None) -> list[str]:
 
 
 @frappe.whitelist()
-@require_roles(*STAFF)
+@require_perm("Property", "pms_bell")
 def bell(property: str, limit: int = 40) -> dict:
 	"""What this person hasn't opened yet, newest first, and how many. An
 	opened notification leaves the list (open_one); "Mark all read" clears
@@ -362,7 +362,7 @@ def bell(property: str, limit: int = 40) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles(*STAFF)
+@require_perm("Property", "pms_open_one")
 def open_one(property: str, notification: str) -> dict:
 	"""This person opened one notification: it leaves their list only."""
 	assert_property_access(property)
@@ -376,7 +376,7 @@ def open_one(property: str, notification: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles(*STAFF)
+@require_perm("Property", "pms_mark_read")
 def mark_read(property: str) -> dict:
 	"""Everything up to now counts as read for this person."""
 	assert_property_access(property)

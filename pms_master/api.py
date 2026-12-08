@@ -11,7 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, flt, formatdate, get_datetime, getdate, now_datetime, nowdate
 
-from pms_master.authz import act_as, assert_property_access, require_it_admin, require_perm, require_roles
+from pms_master.authz import act_as, assert_property_access, require_it_admin, require_perm
 from pms_master.day_use import hhmm
 from pms_master.install import AGENT_EMAIL
 
@@ -2201,7 +2201,7 @@ _UNCORRECTABLE = ("Room", "Room Levy", "Rate Adjustment", "Allowance",
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Finance", "Front Desk", "PMS Master Agent")
+@require_perm("Property", "pms_correct_folio_charge")
 def correct_folio_charge(folio: str, charge_row: str, reason: str = "",
                          amount: float | None = None,
                          gst_rate: float | None = None,
@@ -3199,7 +3199,7 @@ def _cap_discount_to_open_balance(doc, lines: list[dict]) -> list[dict]:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Finance", "Front Desk", "PMS Master Agent")
+@require_perm("Property", "pms_post_discount")
 def post_discount(folio: str, value: float = 0, kind: str = "Percent",
                   basis: str = "Stay", reason: str = "",
                   reason_code: str | None = None, pin: str | None = None,
@@ -5761,7 +5761,7 @@ def _reverse_check_in_blocker(doc) -> str | None:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Front Desk")
+@require_perm("Property", "pms_reverse_check_in")
 def reverse_check_in(reservation: str, reason: str, pin: str | None = None):
 	"""Undo a check-in made by mistake (wrong guest, wrong room), the same
 	business day and before anything is posted or paid. The stay goes back
@@ -6411,7 +6411,7 @@ OCCUPANCY_ON_BOOKS_MAX_NIGHTS = 90
 
 
 @frappe.whitelist()
-@require_roles("Revenue Manager")
+@require_perm("Property", "pms_occupancy_on_books")
 def occupancy_on_books(property: str, start_date: str, end_date: str | None = None):
 	"""Occupancy on the books per night, start_date to end_date (both
 	nights included, at most 90): confirmed and in-house reservations over
@@ -9500,7 +9500,7 @@ BULK_MAX = 100
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Front Desk", "Night Auditor", "PMS Master Agent")
+@require_perm("Property", "pms_bulk_stays")
 def bulk_stays(action: str, reservations, reason: str = "Guest request"):
 	"""Check in, check out or cancel several stays at once (a group, a busy
 	morning). Each stay goes through the same call as one at a time -

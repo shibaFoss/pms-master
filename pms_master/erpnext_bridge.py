@@ -23,7 +23,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, getdate
 
-from pms_master.authz import assert_property_access, require_roles
+from pms_master.authz import assert_property_access, require_perm
 
 LEDGERS = ("Guest", "Deposit", "AR", "Package")
 
@@ -165,7 +165,7 @@ def _closed_date(prop: str, business_date: str) -> str:
 
 
 @frappe.whitelist()
-@require_roles("Finance", "Hotel Admin")
+@require_perm("Property", "pms_preview_daily_journal")
 def preview_daily_journal(property: str, business_date: str):
 	"""The journal entry a closed business date would post, and the account
 	map keys it still needs. Works without ERPNext."""
@@ -178,7 +178,7 @@ def preview_daily_journal(property: str, business_date: str):
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Finance", "Hotel Admin")
+@require_perm("Property", "pms_post_daily_journal")
 def post_daily_journal(property: str, business_date: str):
 	"""Post a closed business date to ERPNext (night audit does it on its
 	own when the setting is on). Refuses while any key is unmapped, so a
@@ -207,7 +207,7 @@ def _post_day(property: str, business_date: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Finance", "Hotel Admin")
+@require_perm("Property", "pms_reverse_daily_journal")
 def reverse_daily_journal(property: str, business_date: str, reason: str):
 	"""Cancel a business date's journal entry in ERPNext (it writes the
 	reversing GL), so the date can post again after a correction."""
@@ -308,7 +308,7 @@ def after_vendor_bill_change(bill: str) -> None:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Finance", "Hotel Admin")
+@require_perm("Property", "pms_sync_vendor_bills")
 def sync_vendor_bills(property: str):
 	"""Post every approved supplier bill and payment not in ERPNext yet."""
 	assert_property_access(property)
@@ -324,7 +324,7 @@ def sync_vendor_bills(property: str):
 # ── Frappe HR ────────────────────────────────────────────────────────────────
 
 @frappe.whitelist()
-@require_roles("Hotel Admin")
+@require_perm("Property", "pms_staff_employees")
 def staff_employees(property: str):
 	"""PMS Master staff at this property with the HR Employee each is linked to
 	(Employee.user_id), and the Employees not linked to anyone yet."""
@@ -348,7 +348,7 @@ def staff_employees(property: str):
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Hotel Admin")
+@require_perm("Property", "pms_link_employee")
 def link_employee(user: str, employee: str | None = None):
 	"""Link a staff login to its HR Employee (or unlink with no employee).
 	The link is the Employee's own user_id, so HR and PMS Master agree."""

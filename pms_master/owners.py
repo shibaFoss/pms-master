@@ -43,7 +43,7 @@ from frappe.utils import (
 	validate_email_address,
 )
 
-from pms_master.authz import require_roles
+from pms_master.authz import require_perm
 
 OWNER_ROLE = "Owner"
 
@@ -293,7 +293,7 @@ def _portal(docs: list, property: str, from_date: str, to_date: str) -> dict:
 
 
 @frappe.whitelist()
-@require_roles("Hotel Admin")
+@require_perm("Property", "pms_owners_desk")
 def desk(property: str) -> dict:
 	"""Owners and units for the admin screen."""
 	owners = frappe.get_all(
@@ -325,7 +325,7 @@ def desk(property: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Hotel Admin")
+@require_perm("Property", "pms_save_owner")
 def save_owner(property: str, owner_name: str, rooms, users,
                access: str = "Read only", show_guest_contact: int = 0,
                commission_percent: float = 0, name: str | None = None,
@@ -373,7 +373,7 @@ def save_owner(property: str, owner_name: str, rooms, users,
 
 
 @frappe.whitelist()
-@require_roles(OWNER_ROLE)
+@require_perm("Property", "pms_my_portal")
 def my_portal(property: str, from_date: str | None = None,
               to_date: str | None = None) -> dict:
 	"""The signed-in owner's own units. Another owner's units are absent,
@@ -389,7 +389,7 @@ def my_portal(property: str, from_date: str | None = None,
 
 
 @frappe.whitelist()
-@require_roles(OWNER_ROLE)
+@require_perm("Property", "pms_my_overview")
 def my_overview(from_date: str | None = None, to_date: str | None = None,
                 month: str | None = None) -> dict:
 	"""Every property the signed-in owner has units at, side by side (#713):
@@ -505,7 +505,7 @@ def _managed_rooms(user: str, property: str) -> list[str]:
 
 
 @frappe.whitelist()
-@require_roles(OWNER_ROLE)
+@require_perm("Property", "pms_my_statement")
 def my_statement(property: str, month: str) -> dict:
 	"""One calendar month for the signed-in owner: room revenue per unit,
 	commission (the unit's percent, else the owner's), the owner's costs
@@ -563,7 +563,7 @@ def statement(docs: list, property: str, month: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Hotel Admin")
+@require_perm("Property", "pms_add_owner_cost")
 def add_owner_cost(owner: str, posting_date: str, description: str, amount: float,
                    room: str | None = None) -> dict:
 	"""Charge a cost to an owner (cleaning, a repair, a fee). It comes off
@@ -583,7 +583,7 @@ def add_owner_cost(owner: str, posting_date: str, description: str, amount: floa
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles(OWNER_ROLE)
+@require_perm("Property", "pms_block_unit")
 def block_unit(property: str, room: str, from_date: str, to_date: str,
                note: str | None = None) -> dict:
 	"""Hold one of this login's own units. The desk's room-block record
@@ -614,7 +614,7 @@ def block_unit(property: str, room: str, from_date: str, to_date: str,
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles(OWNER_ROLE, scope={"name": "Room Block"})
+@require_perm("Property", "pms_release_block", scope={"name": "Room Block"})
 def release_block(name: str) -> dict:
 	"""Release a hold this owner placed. A maintenance hold stays."""
 	with _without_desk_permission():
@@ -639,7 +639,7 @@ def _room_type_of(room: str) -> str:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles(OWNER_ROLE)
+@require_perm("Property", "pms_book_unit")
 def book_unit(property: str, room: str, check_in_date: str, check_out_date: str,
               guest_name: str, adults: int = 1, children: int = 0,
               phone: str | None = None) -> dict:
@@ -677,7 +677,7 @@ def book_unit(property: str, room: str, check_in_date: str, check_out_date: str,
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles(OWNER_ROLE)
+@require_perm("Property", "pms_set_unit_rate")
 def set_unit_rate(property: str, room_type: str, start_date: str, end_date: str,
                   rate: float, reason: str = "") -> dict:
 	"""A Manage owner sets the nightly rate of a unit type they own outright
