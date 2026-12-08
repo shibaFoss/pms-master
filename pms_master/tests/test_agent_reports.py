@@ -174,7 +174,7 @@ class AgentReportAccessTestCase(AuditTestCase):
 		          | {s["title"] for p in PACKS.values() for s in p["sections"]})
 		for lang in ("es", "ar"):
 			path = Path(frappe.get_app_path("pms_master", "translations", f"{lang}.csv"))
-			have = {row[0] for row in csv.reader(path.open(encoding="utf-8"))}
+			have = {row[0] for row in csv.reader(path.open(encoding="utf-8")) if row}
 			self.assertEqual(labels - have, set(), f"{lang}: run gen_report_translations.py")
 		clear_cache()
 		html = run_report_pack(PROP_A, "front_office", format="html", lang="ar")["content"]

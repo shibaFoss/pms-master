@@ -72,8 +72,10 @@ class PublicBookingTestCase(IntegrationTestCase):
 		self.assertIs(showcase(self.property)["property"]["has_cancellation_tiers"], False)
 
 	def test_link_previews_get_the_hotels_meta_and_staff_pages_stay_private(self):
+		from pms_master.languages import DISABLED_KEY
 		from pms_master.www.pms_master import _with_meta
 
+		frappe.db.set_default(DISABLED_KEY, "[]")
 		frappe.db.set_value("Property", self.property, {"meta_title": "Sea View Inn",
 			"meta_description": "Rooms <b>by</b> the sea.", "og_image": "/files/sea.jpg",
 			"booking_language": "es"})
@@ -128,17 +130,27 @@ class PublicBookingTestCase(IntegrationTestCase):
 	def test_co_branding_uses_the_hotels_own_name_and_never_frappes_default(self):
 		from pms_master.public_api import site_info
 
-		def brand(name):
-			frappe.db.set_single_value("Website Settings", "app_name", name)
+		original_name = frappe.db.get_single_value("Website Settings", "app_name")
+
+		def clear_brand_cache():
 			frappe.clear_document_cache("Website Settings", "Website Settings")
 			if hasattr(frappe.local, "website_settings"):
 				del frappe.local.website_settings
+			frappe.client_cache.clear_cache()
+
+		def brand(name):
+			frappe.db.set_single_value("Website Settings", "app_name", name)
+			clear_brand_cache()
 			return site_info()["brand_name"]
 
-		self.assertIsNone(brand("Frappe"))
-		self.assertIsNone(brand(""))
-		self.assertEqual(brand("Example Hotels"), "Example Hotels")
-		self.assertEqual(site_info()["app"], "pms_master")
+		try:
+			self.assertIsNone(brand("Frappe"))
+			self.assertIsNone(brand(""))
+			self.assertEqual(brand("Example Hotels"), "Example Hotels")
+			self.assertEqual(site_info()["app"], "pms_master")
+		finally:
+			frappe.db.set_single_value("Website Settings", "app_name", original_name or "")
+			clear_brand_cache()
 
 	def test_search_stay_with_multiple_rooms(self):
 		res = search_stay(self.property, self.ci, self.co, rooms=[

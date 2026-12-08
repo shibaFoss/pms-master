@@ -106,6 +106,8 @@ class ReservationCapacityTestCase(IntegrationTestCase):
 			"Reservation", {"property": self.property, "status": "Confirmed"}), 1)
 
 	def test_ota_reference_is_unique_for_a_live_stay(self):
+		frappe.get_doc({"doctype": "Room", "property": self.property,
+		                "room_type": self.room_type, "room_number": "102"}).insert(ignore_permissions=True)
 		first = self.reservation()
 		first.ota_ref = "OTA-ONCE"
 		first.insert(ignore_permissions=True)
@@ -127,6 +129,8 @@ class ReservationCapacityTestCase(IntegrationTestCase):
 
 	def test_duplicate_ota_refs_are_reported_and_not_deleted(self):
 		from pms_master.patches.v47.report_duplicate_ota_refs import execute
+		frappe.get_doc({"doctype": "Room", "property": self.property,
+		                "room_type": self.room_type, "room_number": "102"}).insert(ignore_permissions=True)
 		kept = self.reservation()
 		kept.ota_ref = "OTA-DUP"
 		kept.insert(ignore_permissions=True)

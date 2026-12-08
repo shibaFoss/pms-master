@@ -518,6 +518,7 @@ class ChannexAriFlushTestCase(_AriWorkerMixin, IntegrationTestCase):
 		self.assertEqual(len(self.fake.posts("restrictions")), 2)
 
 	def test_5xx_backs_off_then_sends(self):
+		errors_before = self.error_logs(f"Channex ARI {self.conn.name}")
 		self.fake.fail("restrictions", channex.ChannexError(500, "boom"), times=2)
 		self.season(self.twin, 5)
 		t0 = self.clock[0]
@@ -535,7 +536,7 @@ class ChannexAriFlushTestCase(_AriWorkerMixin, IntegrationTestCase):
 		self.tick(60)
 		self.flush()
 		self.assertEqual(self.rows()[0].status, "Sent")
-		self.assertEqual(self.error_logs(f"Channex ARI {self.conn.name}"), 1)
+		self.assertEqual(self.error_logs(f"Channex ARI {self.conn.name}"), errors_before + 1)
 
 	def test_a_4xx_fails_the_rows(self):
 		self.fake.fail("restrictions", channex.ChannexError(422, "{'details': {'rate': ['invalid']}}"))
@@ -549,6 +550,8 @@ class ChannexAriFlushTestCase(_AriWorkerMixin, IntegrationTestCase):
 		self.assertEqual(self.sent("restrictions", "rp-twin-bar")[day(5)]["rate"], "100.00")
 
 	def test_a_rejected_value_is_not_recorded(self):
+		errors_before = self.error_logs(f"Channex ARI rejected {self.conn.name}")
+
 		def reject_bb(path, payload):
 			return [dict(v, warning={"rate": ["is invalid"]}) for v in payload["values"]
 			        if v.get("rate_plan_id") == "rp-twin-bb"]
@@ -558,7 +561,7 @@ class ChannexAriFlushTestCase(_AriWorkerMixin, IntegrationTestCase):
 		self.assertEqual(self.sent("restrictions", "rp-twin-bar")[day(5)]["rate"], "150.00")
 		self.assertEqual(self.sent("restrictions", "rp-twin-bb")[day(5)]["rate"], "120.00")
 		self.assertIn("rp-twin-bb", self.rows()[0].detail)
-		self.assertEqual(self.error_logs(f"Channex ARI rejected {self.conn.name}"), 1)
+		self.assertEqual(self.error_logs(f"Channex ARI rejected {self.conn.name}"), errors_before + 1)
 
 	def test_a_rolled_back_change_leaves_no_row(self):
 		before = len(self.rows())
@@ -800,10 +803,11 @@ class ChannexAriTriggersTestCase(_AriWorkerMixin, IntegrationTestCase):
 		self.assertIn(res.name, row.reason)
 
 	def test_a_failing_outbox_never_blocks_the_save(self):
+		errors_before = self.error_logs("Channex ARI enqueue")
 		with patch("pms_master.channel_ari._insert_row", side_effect=RuntimeError("outbox down")):
 			season = self.season(self.twin, 5)
 		self.assertTrue(frappe.db.exists("Season", season.name))
-		self.assertEqual(self.error_logs("Channex ARI enqueue"), 1)
+		self.assertEqual(self.error_logs("Channex ARI enqueue"), errors_before + 1)
 
 	def test_deleting_a_mapping_forgets_what_it_sent(self):
 		self.baseline(3)

@@ -49,7 +49,7 @@ def get_context(context):
 # Link previews and most crawlers never run the SPA, so the guest pages get
 # their title, description and image in the HTML itself. Staff screens and
 # tokenized check-in links are kept out of search.
-_GUEST = re.compile(r"^/(?:$|(?:pms_master/)?book(?:/|$)|(?:pms_master/)?stay/([^/]+))")
+_GUEST = re.compile(r"^/(?:$|(?:pms[-_]master/)?book(?:/|$)|(?:pms[-_]master/)?stay/([^/]+))")
 
 
 def _with_meta(html: str, path: str) -> str:

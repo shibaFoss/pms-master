@@ -196,6 +196,58 @@ class PropertyScopeTestCase(IntegrationTestCase):
 			frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- fixture cleanup
 			user.remove_roles("System Manager")
 
+	def test_company_payment_request_is_limited_to_allowed_properties(self):
+		home = _property(HOME)
+		other = _property(OTHER)
+		email = "company.payment.scope@test.local"
+		if not frappe.db.exists("User", email):
+			frappe.get_doc({
+				"doctype": "User", "email": email, "first_name": "Company Payment Scope",
+				"enabled": 1, "user_type": "System User", "send_welcome_email": 0,
+				"roles": [{"role": "Hotel Admin"}],
+			}).insert(ignore_permissions=True)
+		frappe.get_doc({
+			"doctype": "User Permission", "user": email,
+			"allow": "Property", "for_value": home,
+		}).insert(ignore_permissions=True)
+		frappe.clear_cache(user=email)
+		frappe.clear_cache(doctype="Company Payment Request")
+
+		if not frappe.db.exists("Corporate Account", "Company Payment Scope Corporate"):
+			frappe.get_doc({
+				"doctype": "Corporate Account", "company_name": "Company Payment Scope Corporate",
+			}).insert(ignore_permissions=True)
+
+		def ledger_account(prop):
+			doc = frappe.get_doc({
+				"doctype": "City Ledger Account", "property": prop,
+				"company": "Company Payment Scope Corporate",
+				"account_number": "Company Payment " + prop,
+			}).insert(ignore_permissions=True)
+			return doc.name
+
+		def payment_request(prop):
+			return frappe.get_doc({
+				"doctype": "Company Payment Request", "property": prop,
+				"account": ledger_account(prop), "amount": 10, "status": "Pending",
+			}).insert(ignore_permissions=True)
+
+		mine = payment_request(home)
+		theirs = payment_request(other)
+		with patch.dict(frappe.conf, {"pms_master_strict_property_scope": 1}):
+			try:
+				frappe.set_user(email)  # nosemgrep: frappe-setuser -- test restricted user
+				frappe.clear_cache(user=email)
+				listed = frappe.get_list("Company Payment Request", pluck="name", limit_page_length=0)
+				self.assertIn(mine.name, listed)
+				self.assertNotIn(theirs.name, listed)
+				self.assertTrue(frappe.has_permission(
+					"Company Payment Request", "read", doc=mine.name, ignore_share_permissions=True))
+				self.assertFalse(frappe.has_permission(
+					"Company Payment Request", "read", doc=theirs.name, ignore_share_permissions=True))
+			finally:
+				frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- restore test user
+
 	def test_every_property_linked_doctype_is_scoped(self):
 		linked = {
 			row.parent for row in frappe.get_all(
