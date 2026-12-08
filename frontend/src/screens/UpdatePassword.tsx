@@ -199,7 +199,7 @@ function Shell(props: { children: ReactNode }) {
           <img src={asset("pms-master.svg")} alt="PMS Master" className="size-16" />
           <span
             className="text-2xl font-semibold tracking-[0.02em] text-[#111827]"
-            style={{ fontFamily: "Bricolage Grotesque Variable, ui-sans-serif, system-ui, sans-serif" }}
+            style={{ fontFamily: "Noto Sans Variable, ui-sans-serif, system-ui, sans-serif" }}
           >
             PMS Master
           </span>

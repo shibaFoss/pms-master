@@ -1,0 +1,53 @@
+# Local development override - NO image rebuilds while you edit.
+#
+#   docker compose -p pms_master \
+#     -f compose.yaml \
+#     -f overrides/compose.mariadb.yaml \
+#     -f overrides/compose.redis.yaml \
+#     -f overrides/compose.noproxy.yaml \
+#     -f /path/to/pms-master/deploy/compose.dev.yaml \
+#     --env-file ../pms_master.env up -d backend queue-short queue-long scheduler websocket frontend
+#
+# Add:  PMS_MASTER_LOCAL_PATH=/path/to/pms-master   (host checkout root)
+#
+# Then:
+#   Frontend-only edits (CSS/TSX/translations): run `cd frontend && npm run dev`
+#       (Vite, hot reload) at localhost:5173, API proxied to localhost:8080.
+#       No Docker work at all.
+#   Backend Python edits (pms_master/*.py): restart backend only:
+#       docker restart pms_master-backend-1        (~10s, no rebuild)
+#       also restart queue-short/queue-long/scheduler when workers matter
+#   Doctype JSON / patches / hooks / apps.txt changes: `bench migrate`
+#       inside backend (mounted files pick up; still no image rebuild).
+#
+# Remember to unmount (drop this override) before rebuilding/releasing the
+# image: `docker build` + `up` recreate services from the image otherwise
+# shadowed by these host mounts.
+
+name: pms_master
+
+x-pms_master-host-mount: &pms_master_host_mount
+  type: bind
+  source: ${PMS_MASTER_LOCAL_PATH:?set PMS_MASTER_LOCAL_PATH to your pms-master checkout}
+  target: /home/frappe/frappe-bench/apps/pms_master
+  read_only: false
+
+services:
+  backend:
+    volumes:
+      - *pms_master_host_mount
+  queue-short:
+    volumes:
+      - *pms_master_host_mount
+  queue-long:
+    volumes:
+      - *pms_master_host_mount
+  scheduler:
+    volumes:
+      - *pms_master_host_mount
+  websocket:
+    volumes:
+      - *pms_master_host_mount
+  frontend:
+    volumes:
+      - *pms_master_host_mount

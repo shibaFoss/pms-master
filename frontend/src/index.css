@@ -1,5 +1,6 @@
 @import "tailwindcss";
-@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/noto-sans";
+@import "@fontsource-variable/noto-sans-sc";
 @import "@fontsource-variable/noto-sans-devanagari";
 @import "@fontsource-variable/noto-sans-kannada";
 @import "@fontsource-variable/noto-sans-tamil";
@@ -21,22 +22,23 @@
   --color-brand-900: #064b48;
   --color-ink: #111827;
 
-  /* Bricolage Grotesque Variable (weight 200-800, self-hosted) for Latin;
-     the Noto script fonts behind it cover exactly the scripts the UI
-     offers (Hindi, Kannada, Tamil, Arabic) on every OS and in the Docker
-     print/PDF image, instead of whichever system font happens to exist.
-     Browsers fall through per glyph and download only the script in use
-     (unicode-range subsets). CJK keeps the system fallbacks below. */
-  --font-sans: "Bricolage Grotesque Variable", "Noto Sans Devanagari Variable",
-    "Noto Sans Kannada Variable", "Noto Sans Tamil Variable",
-    "Noto Sans Arabic Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+  /* Noto Sans Variable (weight 100-900, self-hosted) for Latin +
+     Vietnamese; the Noto script fonts behind it cover exactly the scripts
+     the UI offers (Chinese SC, Hindi, Kannada, Tamil, Arabic) on every OS
+     and in the Docker print/PDF image, instead of whichever system font
+     happens to exist. Browsers fall through per glyph and download only
+     the script in use (unicode-range subsets). */
+  --font-sans: "Noto Sans Variable", "Noto Sans SC Variable",
+    "Noto Sans Devanagari Variable", "Noto Sans Kannada Variable",
+    "Noto Sans Tamil Variable", "Noto Sans Arabic Variable",
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     Roboto, "Helvetica Neue", Arial, "Noto Sans", "Noto Sans SC",
     "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB",
     "Source Han Sans SC", "WenQuanYi Micro Hei", sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji";
 
   /* One coherent type scale. Leading follows each font's natural metrics
-     (measured from the font files): Bricolage Latin 1.20, Tamil 1.24,
+     (measured from the font files): Noto Sans Latin 1.36, Tamil 1.24,
      Devanagari 1.30, Kannada 1.35 - so small text sits at 1.33-1.36 and
      headings tighten toward the natural 1.2, instead of Tailwind's
      inherited 1.5 everywhere. Minimum UI text is text-xs (12px): no
@@ -73,8 +75,8 @@
 html {
   font-feature-settings: "tnum" 1; /* tabular numbers for counts and money */
   font-optical-sizing: auto;
-  /* Natural-ish base leading (Bricolage's own metrics are 1.20; 1.35
-     keeps multi-line text readable without the airy 1.5 default). */
+  /* Natural-ish base leading (Noto Sans's own metrics are ~1.36;
+     1.35 keeps multi-line text readable without the airy 1.5 default). */
   line-height: 1.35;
 }
 
