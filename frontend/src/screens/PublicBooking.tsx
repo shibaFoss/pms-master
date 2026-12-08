@@ -1532,7 +1532,7 @@ export default function PublicBooking() {
                               <span className="font-medium text-zinc-800">{t("Room {n}", { n: idx + 1 })}</span>
                               <div className="flex items-center gap-2">
                                 <div className="flex items-center gap-1">
-                                  <span className="text-zinc-500 text-[11px] font-medium">{t("Adults")}:</span>
+                                  <span className="text-zinc-500 text-xs font-medium">{t("Adults")}:</span>
                                   <div className="flex h-9 items-stretch rounded border border-zinc-200">
                                     <button
                                       type="button"
@@ -1554,7 +1554,7 @@ export default function PublicBooking() {
                                   </div>
                                 </div>
                                 <div className="flex items-center gap-1">
-                                  <span className="text-zinc-500 text-[11px] font-medium">{t("Children")}:</span>
+                                  <span className="text-zinc-500 text-xs font-medium">{t("Children")}:</span>
                                   <div className="flex h-9 items-stretch rounded border border-zinc-200">
                                     <button
                                       type="button"
@@ -1578,13 +1578,13 @@ export default function PublicBooking() {
                               </div>
                             </div>
                             {p.adults < 1 && (
-                              <p role="alert" className="text-[11px] font-medium text-amber-700 bg-amber-50 p-1.5 rounded border border-amber-200">
+                              <p role="alert" className="text-xs font-medium text-amber-700 bg-amber-50 p-1.5 rounded border border-amber-200">
                                 {t("Each room must have at least 1 adult.")}
                               </p>
                             )}
                             {p.children > 0 && (
                               <div className="pt-2 border-t border-zinc-100">
-                                <span className="text-[11px] font-medium text-zinc-500 mb-1 block">
+                                <span className="text-xs font-medium text-zinc-500 mb-1 block">
                                   {t("Room {n} children ages", { n: idx + 1 })}:
                                 </span>
                                 <ChildAges
@@ -1718,7 +1718,7 @@ export default function PublicBooking() {
               {p.property_name}
             </h1>
             {p.description && (
-              <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-zinc-600">{p.description}</p>
+              <p className="mt-3 max-w-2xl text-base leading-relaxed text-zinc-600">{p.description}</p>
             )}
             {p.permit_id && (
               <p className="mt-2 text-xs text-zinc-500">{t("Permit / registration ID")}: {p.permit_id}</p>
@@ -2727,7 +2727,7 @@ export default function PublicBooking() {
                             <div className="flex items-center gap-1.5">
                               <span className="truncate text-sm font-medium text-zinc-800">{exp.experience_name}</span>
                               {exp.category && (
-                                <span className="shrink-0 rounded-full bg-zinc-100 px-1.5 py-0.5 text-[10px] text-zinc-500">
+                                <span className="shrink-0 rounded-full bg-zinc-100 px-1.5 py-0.5 text-xs text-zinc-500">
                                   {translate(exp.category)}
                                 </span>
                               )}

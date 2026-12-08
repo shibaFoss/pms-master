@@ -145,7 +145,7 @@ function StayStrip({ rows }: { rows: ResRow[] }) {
           />
         ))}
       </div>
-      <div className="mt-1.5 flex gap-3 text-[10px] text-zinc-400">
+      <div className="mt-1.5 flex gap-3 text-xs text-zinc-400">
         <span>
           <span className="mr-1 inline-block size-2 rounded-sm bg-brand-600 align-middle" />{translate("stayed")}</span>
         <span>
@@ -347,7 +347,7 @@ function StatCell(props: { label: string; value: string }) {
   return (
     <div>
       <div className="text-lg font-semibold leading-tight">{props.value}</div>
-      <div className="text-[10px] font-medium uppercase tracking-widest text-zinc-400">
+      <div className="text-xs font-medium uppercase tracking-widest text-zinc-400">
         {translate(props.label)}
       </div>
     </div>

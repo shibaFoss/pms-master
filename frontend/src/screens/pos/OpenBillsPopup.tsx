@@ -156,7 +156,7 @@ export default function OpenBillsPopup({
                       )}
                     >
                       <span className="truncate text-sm font-bold text-zinc-900">{translate(o.label)}</span>
-                      <span className="mt-1 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-zinc-600">
+                      <span className="mt-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-zinc-600">
                         <Clock className="size-3.5" />
                         {tag}
                         <WaitingBadge n={waitingOn(o.name)} className="normal-case" />
@@ -215,7 +215,7 @@ export default function OpenBillsPopup({
                         <div className="min-w-0">
                           <div
                             className={cn(
-                              "text-[15px] font-medium text-zinc-900",
+                              "text-base font-medium text-zinc-900",
                               !!it.voided && "line-through",
                             )}
                           >

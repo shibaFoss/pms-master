@@ -508,12 +508,12 @@ export default function HkApp() {
                     <BedDouble className="size-4" aria-hidden />
                   )}
                 </div>
-                <div className="mt-0.5 text-[10px] font-medium uppercase tracking-wide opacity-70">
+                <div className="mt-0.5 text-xs font-medium uppercase tracking-wide opacity-70">
                   {t(r.housekeeping_status)}
                 </div>
                 <div className="mt-1 flex items-center justify-center gap-1">
                   {r.arrival_today && (
-                    <span className="inline-flex items-center gap-0.5 text-[9px] font-medium">
+                    <span className="inline-flex items-center gap-0.5 text-xs font-medium">
                       <Plane className="size-3" aria-label={translate("Arrival today")} />
                       {r.eta || ""}
                     </span>

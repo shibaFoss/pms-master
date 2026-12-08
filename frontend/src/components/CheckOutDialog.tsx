@@ -1020,10 +1020,10 @@ export default function CheckOutDialog(props: {
                             <span className="font-medium">{t(line.charge_type)}</span>
                             {line.description ? <span className="text-zinc-500">: {line.description}</span> : null}
                             {line.is_alcohol ? (
-                              <span className="ms-1 text-[10px] font-semibold uppercase text-rose-600">{t("Guest only")}</span>
+                              <span className="ms-1 text-xs font-semibold uppercase text-rose-600">{t("Guest only")}</span>
                             ) : null}
                             {line.posts_at_checkout ? (
-                              <span className="ms-1 text-[10px] font-semibold uppercase text-amber-700">
+                              <span className="ms-1 text-xs font-semibold uppercase text-amber-700">
                                 {t("At check-out")}
                               </span>
                             ) : null}
@@ -1425,7 +1425,7 @@ export default function CheckOutDialog(props: {
                     return next
                   })}>
                   {t("Tick all")}
-                  <kbd className="ms-1.5 rounded border border-zinc-300 bg-zinc-50 px-1 py-0.5 text-[10px] font-semibold text-zinc-500">A</kbd>
+                  <kbd className="ms-1.5 rounded border border-zinc-300 bg-zinc-50 px-1 py-0.5 text-xs font-semibold text-zinc-500">A</kbd>
                 </Button>
               </div>
               {guestSteps.map((s, i) => {
@@ -1448,7 +1448,7 @@ export default function CheckOutDialog(props: {
                       <span className="flex items-center gap-2">
                         <span className="block text-sm font-semibold text-zinc-800">{t(s.title)}</span>
                         {hotkey && (
-                          <kbd className="rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-zinc-500"
+                          <kbd className="rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-xs font-semibold tabular-nums text-zinc-500"
                             title={t("Press {key} to tick", { key: hotkey })}>
                             {hotkey}
                           </kbd>

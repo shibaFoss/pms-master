@@ -528,7 +528,7 @@ export default function TapeChart() {
             })}
           </div>
           {/* house position: sold/capacity per day, demand premium, overbooking */}
-          <div className="flex border-b border-zinc-200 bg-white text-[10px]">
+          <div className="flex border-b border-zinc-200 bg-white text-xs">
             <div className="w-[130px] shrink-0 px-3 py-1 font-medium uppercase tracking-wide text-zinc-400">
               {t("Position")}
             </div>
@@ -582,7 +582,7 @@ export default function TapeChart() {
                             "bg-brand-50 outline-2 -outline-offset-2 outline-brand-600/40")}>
                         <div className="w-[130px] shrink-0 px-3 py-2.5">
                           <span className="text-sm font-semibold">{room.room_number}</span>
-                          <span className={cn("ms-1.5 align-middle text-[9px] font-medium uppercase",
+                          <span className={cn("ms-1.5 align-middle text-xs font-medium uppercase",
                             room.housekeeping_status === "Dirty" ? "text-amber-600"
                               : room.housekeeping_status === "Out of Order" ? "text-rose-600"
                                 : "text-zinc-400")}>
@@ -615,7 +615,7 @@ export default function TapeChart() {
                                 backgroundImage:
                                   "repeating-linear-gradient(45deg, #d4d4d8 0 6px, #e4e4e7 6px 12px)",
                               }}
-                              className="absolute top-1.5 flex h-8 items-center gap-1 truncate rounded-md border border-zinc-300 px-1.5 text-start text-[11px] font-medium text-zinc-600"
+                              className="absolute top-1.5 flex h-8 items-center gap-1 truncate rounded-md border border-zinc-300 px-1.5 text-start text-xs font-medium text-zinc-600"
                               title={`${t(k.reason)}${k.note ? ` · ${k.note}` : ""} · ${k.from_date} → ${k.to_date}`}>
                               <Lock className="size-3 shrink-0" aria-hidden />
                               <span className="truncate">{k.reason}</span>
@@ -771,7 +771,7 @@ export default function TapeChart() {
                 <div className="text-right">
                   <div className="text-sm font-semibold">{t("Room {n}", { n: p.room_number })}</div>
                   {p.needs_review === 1 && (
-                    <span className="text-[10px] font-medium uppercase tracking-wide text-amber-600">
+                    <span className="text-xs font-medium uppercase tracking-wide text-amber-600">
                       {t("Review")}
                     </span>
                   )}
@@ -1049,7 +1049,7 @@ function TapeHourly({
           <div key={room.name} className="relative flex border-b border-zinc-100">
             <div className="w-[130px] shrink-0 px-3 py-3">
               <span className="text-sm font-semibold">{room.room_number}</span>
-              <span className="ms-1.5 text-[9px] uppercase text-zinc-400">
+              <span className="ms-1.5 text-xs uppercase text-zinc-400">
                 {room.room_type_name}
               </span>
             </div>

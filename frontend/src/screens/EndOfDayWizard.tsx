@@ -113,7 +113,7 @@ function StepTable({
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-zinc-200 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+            <tr className="border-b border-zinc-200 text-xs font-medium uppercase tracking-wider text-zinc-500">
               {cols.map((c) => (
                 <th key={c.key} className={cn("px-2 py-2 text-start", right(c))}>
                   <button

@@ -760,7 +760,7 @@ export default function RegistrationCard() {
             <h2 className={sectionCls}>{t("Occupants")}</h2>
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-zinc-300 text-left text-[11px] uppercase tracking-wider text-zinc-400">
+                <tr className="border-b border-zinc-300 text-left text-xs uppercase tracking-wider text-zinc-400">
                   <th className="py-1 pe-3 font-medium">{t("Name")}</th>
                   <th className="py-1 pe-3 font-medium">{t("Age")}</th>
                   <th className="py-1 pe-3 font-medium">{t("Gender")}</th>
@@ -793,7 +793,7 @@ export default function RegistrationCard() {
             </table>
           </section>
 
-          <p className="mt-6 text-[11px] leading-relaxed text-zinc-500">
+          <p className="mt-6 text-xs leading-relaxed text-zinc-500">
             {t("I certify the above details are correct. I agree to the hotel's policies on check-out time, damage to property and applicable taxes, and consent to my details being kept in the guest register as required by law.")}
           </p>
 
@@ -806,7 +806,7 @@ export default function RegistrationCard() {
               </div>
               <div className="border-t border-zinc-400 pt-1">
                 {t("Guest signature")}
-                {d.signature && <span className="block text-[10px] text-zinc-400">{t("signed online at pre-check-in")}</span>}
+                {d.signature && <span className="block text-xs text-zinc-400">{t("signed online at pre-check-in")}</span>}
               </div>
             </div>
             <div className="text-center text-xs text-zinc-500">
@@ -825,7 +825,7 @@ export default function RegistrationCard() {
                 <li key={c.label} className="flex items-start gap-2">
                   <span
                     className={cn(
-                      "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",
+                      "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full text-xs font-bold",
                       c.ok ? "bg-emerald-100 text-emerald-700" : "bg-zinc-100 text-zinc-400",
                     )}
                     aria-hidden

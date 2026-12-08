@@ -190,7 +190,7 @@ export default function OpsSLA() {
             ].map(([label, val, tone]) => (
               <Card key={label}>
                 <CardContent className="p-4">
-                  <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                  <div className="text-xs font-medium uppercase tracking-wider text-zinc-400">
                     {translate(label)}
                   </div>
                   <div className={`mt-1 text-2xl font-bold ${tone}`}>{val}</div>
@@ -293,7 +293,7 @@ export default function OpsSLA() {
                       <div className={`text-xl font-bold tabular-nums ${a.label === "Over 7 days" && a.count ? "text-rose-600" : "text-zinc-800"}`}>
                         {a.count}
                       </div>
-                      <div className="text-[11px] text-zinc-500">{translate(a.label)}</div>
+                      <div className="text-xs text-zinc-500">{translate(a.label)}</div>
                     </div>
                   ))}
                 </div>

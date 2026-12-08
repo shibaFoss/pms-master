@@ -157,7 +157,7 @@ export function CalendarView(props: {
                         <div className="text-sm font-semibold leading-none">
                           {c.available}
                         </div>
-                        <div className="mt-0.5 text-[10px] leading-none opacity-70">
+                        <div className="mt-0.5 text-xs leading-none opacity-70">
                           {cur()}{inr(c.rate)}
                         </div>
                       </button>

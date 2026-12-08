@@ -115,7 +115,7 @@ const fmt = (n: number) => (Math.round(n * 1000) / 1000).toString()
 function StatusChip({ s }: { s: Status }) {
   useUILanguage()
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide", TONE[s])}>
+    <span className={cn("inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-black uppercase tracking-wide", TONE[s])}>
       {s === "NEGATIVE" && <TriangleAlert className="size-3" />}{translate(s)}
     </span>
   )

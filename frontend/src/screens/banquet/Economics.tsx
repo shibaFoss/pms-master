@@ -229,10 +229,10 @@ export default function Economics({
                     <td className="py-1.5 pr-3">
                       {l.item_name}
                       {l.is_supplementary && (
-                        <span className="ml-1.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">{translate("on the night")}</span>
+                        <span className="ml-1.5 rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-700">{translate("on the night")}</span>
                       )}
                       {!l.chargeable && (
-                        <span className="ml-1.5 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">{translate("free")}</span>
+                        <span className="ml-1.5 rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700">{translate("free")}</span>
                       )}
                     </td>
                     <td className="py-1.5 pr-3 text-right tabular-nums text-zinc-400">
@@ -346,7 +346,7 @@ function Tile({
   useUILanguage()
   return (
     <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3">
-      <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+      <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">
         {translate(label)}
       </p>
       <p className={"mt-1 text-xl font-semibold tabular-nums " + tone}>{value}</p>

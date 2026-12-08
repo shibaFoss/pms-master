@@ -112,7 +112,7 @@ function StayCard({ reservation }: { reservation: string }) {
               <CalendarDays className="size-3.5" aria-hidden />
               {day(stay.check_in_date)} - {day(stay.check_out_date)}
             </span>
-            <span className="font-mono text-[11px] text-zinc-400">{stay.name}</span>
+            <span className="font-mono text-xs text-zinc-400">{stay.name}</span>
           </div>
         </div>
         <Badge tone={STATUS_TONE[stay.status] ?? "zinc"}>{t(stay.status)}</Badge>
@@ -231,7 +231,7 @@ function QuoteCard({ card }: { card: Extract<AgentCard, { type: "quote" }> }) {
         <div className="text-right">
           <div className="text-sm font-semibold tabular-nums text-zinc-900">{money(card.total ?? 0)}</div>
           {!!card.deposit && (
-            <div className="text-[11px] text-zinc-500">
+            <div className="text-xs text-zinc-500">
               {t("+ {amount} refundable deposit", { amount: money(card.deposit) })}
             </div>
           )}

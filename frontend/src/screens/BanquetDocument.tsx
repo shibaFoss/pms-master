@@ -255,7 +255,7 @@ export default function BanquetDocument() {
             the note that says it needs no wet signature */}
         {showsMoney && !doc.signatures && (
           <footer className="mt-10 flex items-end justify-between gap-6 border-t border-zinc-200 pt-4">
-            <p className="max-w-sm text-[11px] leading-relaxed text-zinc-400">
+            <p className="max-w-sm text-xs leading-relaxed text-zinc-400">
               {doc.header.footer}
               {doc.header.invoice_footer && (
                 <span className="mt-2 block whitespace-pre-line">
@@ -267,7 +267,7 @@ export default function BanquetDocument() {
               <div className="mb-1 h-10 w-44 border-b border-zinc-300" />
               <p className="text-xs">{translate("For ")}{doc.property.legal_name || doc.property.property_name}
               </p>
-              <p className="text-[11px] text-zinc-400">{translate("Authorised signatory")}</p>
+              <p className="text-xs text-zinc-400">{translate("Authorised signatory")}</p>
             </div>
           </footer>
         )}
@@ -373,7 +373,7 @@ function Letterhead({ doc }: { doc: Doc }) {
             </tbody>
           </table>
           {!h.is_final && h.kind !== "pack_list" && h.kind !== "beo" && (
-            <p className="mt-1.5 max-w-48 text-[11px] text-amber-700">{translate("Draft - no number issued yet.")}</p>
+            <p className="mt-1.5 max-w-48 text-xs text-amber-700">{translate("Draft - no number issued yet.")}</p>
           )}
         </div>
       </div>
@@ -498,7 +498,7 @@ function RunSheet({ doc }: { doc: Doc }) {
       <div className="grid gap-2 sm:grid-cols-4">
         {moments.map(([k, v]) => (
           <div key={k} className="rounded-lg border border-zinc-200 px-3 py-2">
-            <p className="text-[11px] uppercase tracking-wider text-zinc-400">
+            <p className="text-xs uppercase tracking-wider text-zinc-400">
               {translate(k)}
             </p>
             <p className="mt-0.5 font-medium tabular-nums">
@@ -551,7 +551,7 @@ function Lines({ doc, showsMoney }: { doc: Doc; showsMoney: boolean }) {
                   {l.item_name}
                 </span>
                 {!l.chargeable && (
-                  <span className="ml-1.5 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">{translate("complimentary")}</span>
+                  <span className="ml-1.5 rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700">{translate("complimentary")}</span>
                 )}
                 {l.description && (
                   <p className="text-xs text-zinc-400">{l.description}</p>
@@ -561,7 +561,7 @@ function Lines({ doc, showsMoney }: { doc: Doc; showsMoney: boolean }) {
                 )}
               </td>
               {showsMoney && (
-                <td className="py-1.5 font-mono text-[11px] text-zinc-400">
+                <td className="py-1.5 font-mono text-xs text-zinc-400">
                   {l.service_code ?? ""}
                 </td>
               )}
@@ -869,7 +869,7 @@ function MenuCardSheet({ name, card }: { name: string; card: MenuCard }) {
               <h2 className="text-sm font-semibold uppercase tracking-[0.2em]">
                 {m.menu_name}
               </h2>
-              <p className="mt-0.5 text-[11px] text-zinc-400">
+              <p className="mt-0.5 text-xs text-zinc-400">
                 {[translate(m.meal_period), translate(m.food_type), translate(m.service_style), m.cuisine]
                   .filter(Boolean)
                   .join(" · ")}
@@ -878,7 +878,7 @@ function MenuCardSheet({ name, card }: { name: string; card: MenuCard }) {
               <div className="mt-4 space-y-3">
                 {m.courses.map((c, j) => (
                   <div key={j}>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-zinc-500">
+                    <p className="text-xs font-semibold uppercase tracking-[0.15em] text-zinc-500">
                       {translate(c.course)}
                       {c.choice_of ? translate(" - choose {v0}", { v0: String(c.choice_of) }) : ""}
                       {c.is_live_counter && (
@@ -890,7 +890,7 @@ function MenuCardSheet({ name, card }: { name: string; card: MenuCard }) {
                 ))}
               </div>
               {m.inclusions && (
-                <p className="mt-3 text-[11px] text-zinc-400">{translate("Includes ")}{m.inclusions}
+                <p className="mt-3 text-xs text-zinc-400">{translate("Includes ")}{m.inclusions}
                 </p>
               )}
             </section>
@@ -922,7 +922,7 @@ function MenuCardSheet({ name, card }: { name: string; card: MenuCard }) {
             <div key={i} className="text-center">
               <div className="h-12 border-b border-zinc-400" />
               <p className="mt-1 text-xs font-medium">{s.for}</p>
-              <p className="text-[11px] text-zinc-400">{translate(s.role)}</p>
+              <p className="text-xs text-zinc-400">{translate(s.role)}</p>
             </div>
           ))}
         </div>

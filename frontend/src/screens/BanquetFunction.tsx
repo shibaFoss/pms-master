@@ -262,7 +262,7 @@ function Money({
   useUILanguage()
   return (
     <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3">
-      <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+      <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">
         {translate(label)}
       </p>
       <p className={"mt-1 text-xl font-semibold tabular-nums " + tone}>
@@ -1124,7 +1124,7 @@ function ItemsTab({
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-zinc-200 text-left text-[11px] uppercase tracking-wider text-zinc-400">
+                  <tr className="border-b border-zinc-200 text-left text-xs uppercase tracking-wider text-zinc-400">
                     <th className="w-36 py-2 pr-2 font-medium">{translate("Type")}</th>
                     <th className="min-w-56 py-2 pr-2 font-medium">{translate("Item")}</th>
                     <th className="w-20 py-2 pr-2 text-right font-medium">{translate("Qty")}</th>
@@ -1174,7 +1174,7 @@ function ItemsTab({
                         />
                         {l.banquet_menu && (
                           <button
-                            className="mt-0.5 block text-[11px] font-medium text-brand-700 hover:underline"
+                            className="mt-0.5 block text-xs font-medium text-brand-700 hover:underline"
                             onClick={() => setComposing(l.banquet_menu)}
                           >
                             {fn.selections?.some(
@@ -1888,7 +1888,7 @@ function MoneyTab({
                     <td className="py-2">
                       {translate(r.kind)}
                       {r.kind === "Security Deposit" && (
-                        <span className="ml-1.5 rounded bg-violet-50 px-1.5 py-0.5 text-[10px] font-medium text-violet-700">{translate("held")}</span>
+                        <span className="ml-1.5 rounded bg-violet-50 px-1.5 py-0.5 text-xs font-medium text-violet-700">{translate("held")}</span>
                       )}
                     </td>
                     <td className="py-2 text-zinc-500">{translate(r.mode)}</td>
@@ -2477,7 +2477,7 @@ function ChecklistPanel({
       <CardContent className="space-y-4">
         {board.departments.map((dept) => (
           <div key={dept.department}>
-            <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-zinc-400">
               {translate(dept.department)}
             </p>
             <ul className="space-y-1.5">
@@ -2658,11 +2658,11 @@ function ReceiptPrint({
           <div className="mt-10 grid grid-cols-2 gap-12">
             <div className="text-center">
               <div className="h-10 border-b border-zinc-400" />
-              <p className="mt-1 text-[11px] text-zinc-400">{translate("Customer")}</p>
+              <p className="mt-1 text-xs text-zinc-400">{translate("Customer")}</p>
             </div>
             <div className="text-center">
               <div className="h-10 border-b border-zinc-400" />
-              <p className="mt-1 text-[11px] text-zinc-400">{translate("For ")}{doc.property.property_name}
+              <p className="mt-1 text-xs text-zinc-400">{translate("For ")}{doc.property.property_name}
               </p>
             </div>
           </div>

@@ -152,7 +152,7 @@ function ChoiceButtons(props: {
       {loose.length > 0 && <div className="flex flex-wrap gap-1.5">{loose.map(button)}</div>}
       {groups.map((g) => (
         <div key={g.name}>
-          <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-400">{g.name}</div>
+          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-400">{g.name}</div>
           <div className="flex flex-wrap gap-1.5">{g.items.map(button)}</div>
         </div>
       ))}
@@ -754,7 +754,7 @@ export default function Assistant() {
                           <span
                             key={j}
                             className={cn(
-                              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]",
+                              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs",
                               a.ok
                                 ? "bg-emerald-100 text-emerald-700"
                                 : "bg-rose-100 text-rose-700",

@@ -164,7 +164,7 @@ export function Steps({
                 <span className="flex items-center gap-2">
                   <span
                     className={
-                      "flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold " +
+                      "flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold " +
                       (s.done
                         ? "bg-emerald-600 text-white"
                         : active

@@ -193,7 +193,7 @@ function Totals({ data }: { data: BanquetRegister }) {
     <div className="mb-4 flex flex-wrap gap-x-8 gap-y-2 rounded-xl bg-zinc-50 px-4 py-3">
       {cells.map(([k, v]) => (
         <div key={k}>
-          <p className="text-[11px] uppercase tracking-wider text-zinc-400">{translate(k)}</p>
+          <p className="text-xs uppercase tracking-wider text-zinc-400">{translate(k)}</p>
           <p className="text-lg font-semibold tabular-nums">{v}</p>
         </div>
       ))}

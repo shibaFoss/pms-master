@@ -575,7 +575,7 @@ function PortalPanel() {
                   const held = blocks.some((b) => b.room === unit.room && covers(day, b.from_date, b.to_date))
                   return (
                     <div key={day} title={day}
-                      className={"rounded px-1 py-1 text-center text-[10px] " +
+                      className={"rounded px-1 py-1 text-center text-xs " +
                         (stay ? "bg-zinc-900 text-white" : held ? "bg-amber-100 text-amber-900" : "bg-zinc-100 text-zinc-500")}>
                       {day.slice(8)}
                     </div>

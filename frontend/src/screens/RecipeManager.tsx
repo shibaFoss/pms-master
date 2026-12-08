@@ -161,7 +161,7 @@ export default function RecipeManager({ onClose }: { onClose: () => void }) {
                       picked?.name === d.name && "bg-brand-50 ring-1 ring-brand-200")}>
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-sm font-semibold text-zinc-800">{d.item_name}</span>
-                      <span className={cn("shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold",
+                      <span className={cn("shrink-0 rounded px-1.5 py-0.5 text-xs font-bold",
                         d.lines ? "bg-emerald-50 text-emerald-700" : "bg-zinc-100 text-zinc-400")}>
                         {d.lines || "-"}
                       </span>

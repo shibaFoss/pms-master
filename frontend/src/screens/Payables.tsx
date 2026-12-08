@@ -115,7 +115,7 @@ export default function Payables() {
     <div className="w-full space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">{translate("Books")}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">{translate("Books")}</p>
           <h1 className="text-2xl font-semibold">{translate("Payables")}</h1>
           <p className="text-sm text-zinc-500">{translate("Supplier bills the hotel pays later. Cash paid from the till stays in Petty Cash.")}</p>
         </div>
@@ -257,7 +257,7 @@ export default function Payables() {
                   >
                     <td className="py-2 pr-3 font-medium">
                       {v.vendor_name}
-                      {v.disabled ? <span className="ml-2 rounded bg-zinc-100 px-1.5 py-0.5 text-[10px]">{translate("Disabled")}</span> : null}
+                      {v.disabled ? <span className="ml-2 rounded bg-zinc-100 px-1.5 py-0.5 text-xs">{translate("Disabled")}</span> : null}
                     </td>
                     <td className="py-2 pr-3">{translate(v.expense_category)}</td>
                     <td className="py-2 pr-3 text-zinc-600">
@@ -317,7 +317,7 @@ function StatusBadge({ status }: { status: string }) {
     Paid: "bg-emerald-50 text-emerald-800",
     Cancelled: "bg-zinc-100 text-zinc-500",
   }
-  return <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${tone[status] ?? ""}`}>{translate(status)}</span>
+  return <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${tone[status] ?? ""}`}>{translate(status)}</span>
 }
 
 function Footer(props: { busy: boolean; disabled?: boolean; label: string; onClose: () => void; onSave: () => void }) {

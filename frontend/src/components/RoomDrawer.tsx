@@ -343,7 +343,7 @@ function StatusTab({
               >
                 {t(s)}
                 {s === status && (
-                  <span className="block text-[11px] font-medium opacity-70">{t("Now")}</span>
+                  <span className="block text-xs font-medium opacity-70">{t("Now")}</span>
                 )}
               </button>
             ))}
@@ -593,7 +593,7 @@ function Money(props: { label: string; value?: number; strong?: boolean }) {
   useUILanguage()
   return (
     <div className="rounded-lg bg-zinc-50 px-3 py-2">
-      <div className="text-[11px] text-zinc-500">{translate(props.label)}</div>
+      <div className="text-xs text-zinc-500">{translate(props.label)}</div>
       <div
         className={cn(
           "tabular-nums font-semibold",
@@ -683,11 +683,11 @@ function AvailabilityTab({ room }: { room: string }) {
                     c.state === "free" && "border-zinc-200 bg-white text-zinc-700",
                   )}
                 >
-                  <div className="text-[10px] uppercase opacity-70">
+                  <div className="text-xs uppercase opacity-70">
                     {dt.toLocaleDateString(uiDateLocale(loc), { weekday: "short" })}
                   </div>
                   <div className="text-sm font-semibold tabular-nums">{dt.getDate()}</div>
-                  <div className="truncate text-[10px]">
+                  <div className="truncate text-xs">
                     {c.state === "booked"
                       ? c.arrives
                         ? t("Arrives")
@@ -777,7 +777,7 @@ function HistoryTab({ room }: { room: string }) {
                     <div className="tabular-nums text-sm font-semibold text-zinc-800">
                       {fmtMoney(s.revenue)}
                     </div>
-                    <div className="text-[11px] text-zinc-400">
+                    <div className="text-xs text-zinc-400">
                       {s.revenue_source === "posted" ? t("room revenue") : t("booked, not posted yet")}
                     </div>
                   </div>

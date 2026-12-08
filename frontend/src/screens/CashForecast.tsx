@@ -80,7 +80,7 @@ export default function CashForecast() {
   return (
     <div className="w-full space-y-5">
       <div>
-        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">{translate("Books")}</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">{translate("Books")}</p>
         <h1 className="text-2xl font-semibold">{translate("Cash outlook")}</h1>
         <p className="text-sm text-zinc-500">{translate("Money expected in and out, day by day. Overdue items are counted today.")}</p>
       </div>

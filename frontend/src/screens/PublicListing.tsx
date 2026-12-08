@@ -518,7 +518,7 @@ export default function PublicListing() {
             </div>
 
             {(isSite ? p.description : primary?.description) && (
-              <p className="text-[15px] leading-relaxed text-zinc-600">
+              <p className="text-base leading-relaxed text-zinc-600">
                 {isSite ? p.description : primary?.description}
               </p>
             )}

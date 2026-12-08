@@ -16,7 +16,7 @@ export default function AllowanceApprovals() {
   return (
     <div className="w-full max-w-3xl space-y-4">
       <div>
-        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">{t("Billing")}</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">{t("Billing")}</p>
         <h1 className="text-2xl font-semibold">{t("Allowances to approve")}</h1>
         <p className="text-sm text-zinc-500">
           {t("Nothing is taken off a bill until a manager approves it. A rejection is kept with who and why.")}

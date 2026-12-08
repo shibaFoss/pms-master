@@ -217,7 +217,7 @@ function TicketSheet({
               [t("SLA"), d.breached || d.overdue ? t("Breached") : t("Within")],
             ].map(([k, v]) => (
               <div key={k} className="rounded-lg border border-zinc-200 px-3 py-2">
-                <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">{translate(k)}</p>
+                <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">{translate(k)}</p>
                 <p className={cn("mt-0.5 font-semibold tabular-nums", !!(d.overdue || d.breached) && k === t("SLA") && "text-rose-600")}>{v}</p>
               </div>
             ))}

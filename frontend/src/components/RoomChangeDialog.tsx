@@ -261,7 +261,7 @@ export default function RoomChangeDialog(props: {
                       </div>
                       <span
                         className={cn(
-                          "mt-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-medium",
+                          "mt-1 inline-block rounded px-1.5 py-0.5 text-xs font-medium",
                           r.free ? hkTone[r.housekeeping_status ?? ""] ?? "bg-zinc-100 text-zinc-600" : "bg-zinc-100 text-zinc-500",
                         )}
                       >

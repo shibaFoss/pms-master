@@ -128,7 +128,7 @@ function Stat(props: { label: string; value: string; sub?: string }) {
   return (
     <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3">
       <div className="text-xl font-semibold">{props.value}</div>
-      <div className="text-[10px] font-medium uppercase tracking-widest text-zinc-400">
+      <div className="text-xs font-medium uppercase tracking-widest text-zinc-400">
         {translate(props.label)}
       </div>
       {props.sub && <div className="mt-0.5 text-xs text-zinc-500">{translate(props.sub)}</div>}

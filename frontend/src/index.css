@@ -1,5 +1,9 @@
 @import "tailwindcss";
 @import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/noto-sans-devanagari";
+@import "@fontsource-variable/noto-sans-kannada";
+@import "@fontsource-variable/noto-sans-tamil";
+@import "@fontsource-variable/noto-sans-arabic";
 
 /* Theme toggle uses <html class="dark"> (see lib/theme.ts). Without this,
    Tailwind v4's dark: variants follow prefers-color-scheme — or worse, paint
@@ -17,15 +21,41 @@
   --color-brand-900: #064b48;
   --color-ink: #111827;
 
-  /* Bricolage Grotesque Variable (weight 200-800, self-hosted) first; CJK
-     fallbacks keep Chinese and other scripts readable on Linux, Windows,
-     macOS, and the Docker image used for print/PDF output. Scripts the
-     Latin font does not cover (Arabic, Indic, CJK) fall through per-glyph. */
-  --font-sans: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+  /* Bricolage Grotesque Variable (weight 200-800, self-hosted) for Latin;
+     the Noto script fonts behind it cover exactly the scripts the UI
+     offers (Hindi, Kannada, Tamil, Arabic) on every OS and in the Docker
+     print/PDF image, instead of whichever system font happens to exist.
+     Browsers fall through per glyph and download only the script in use
+     (unicode-range subsets). CJK keeps the system fallbacks below. */
+  --font-sans: "Bricolage Grotesque Variable", "Noto Sans Devanagari Variable",
+    "Noto Sans Kannada Variable", "Noto Sans Tamil Variable",
+    "Noto Sans Arabic Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     Roboto, "Helvetica Neue", Arial, "Noto Sans", "Noto Sans SC",
     "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB",
     "Source Han Sans SC", "WenQuanYi Micro Hei", sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji";
+
+  /* One coherent type scale. Leading follows each font's natural metrics
+     (measured from the font files): Bricolage Latin 1.20, Tamil 1.24,
+     Devanagari 1.30, Kannada 1.35 - so small text sits at 1.33-1.36 and
+     headings tighten toward the natural 1.2, instead of Tailwind's
+     inherited 1.5 everywhere. Minimum UI text is text-xs (12px): no
+     one-off arbitrary px sizes. Per-language leading overrides for
+     Kannada/Arabic live under html[lang=...] below. */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.1875rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.625rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.8125rem;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 2.25rem;
 
   /* Warm neutrals, not stock cool zinc. Dark mode + print remap these below. */
   --color-zinc-50: #fbfaf7;
@@ -43,6 +73,22 @@
 html {
   font-feature-settings: "tnum" 1; /* tabular numbers for counts and money */
   font-optical-sizing: auto;
+  /* Natural-ish base leading (Bricolage's own metrics are 1.20; 1.35
+     keeps multi-line text readable without the airy 1.5 default). */
+  line-height: 1.35;
+}
+
+/* Scripts taller than Latin: give their small text the room their glyphs
+   need (measured natural leading: Kannada 1.35, Arabic ~2.1 with stacked
+   diacritics - 1.7 keeps single-line labels clean without ballooning
+   paragraphs). Hindi (1.30) and Tamil (1.24) fit the default scale. */
+html[lang="kn"] {
+  --text-xs--line-height: 1.0625rem;
+}
+html[lang="ar"] {
+  --text-xs--line-height: 1.25rem;
+  --text-sm--line-height: 1.5rem;
+  --text-base--line-height: 1.75rem;
 }
 
 /* Dark mode: every utility reads its color from a CSS variable, so

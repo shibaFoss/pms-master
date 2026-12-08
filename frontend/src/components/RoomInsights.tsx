@@ -204,7 +204,7 @@ export default function RoomInsights(props: { onOpenRoom: (room: string) => void
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-start text-[11px] uppercase tracking-wider text-zinc-400">
+                    <tr className="text-start text-xs uppercase tracking-wider text-zinc-400">
                       <th className="pb-2 text-start font-medium">{t("Room")}</th>
                       <th className="pb-2 text-start font-medium">{t("Type")}</th>
                       {cols

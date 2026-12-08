@@ -198,7 +198,7 @@ export default function MenuComposer({
                   <h3 className="flex items-center gap-1.5 text-sm font-semibold">
                     {translate(c.course)}
                     {c.is_live_counter && (
-                      <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">
+                      <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-700">
                         <Flame className="size-3" />{translate("live")}</span>
                     )}
                   </h3>
@@ -243,7 +243,7 @@ export default function MenuComposer({
                             <span className="flex items-center gap-1.5 font-medium">
                               {o.dish_name}
                               {o.is_default && !on && (
-                                <span className="text-[10px] font-normal text-zinc-400">{translate("standard")}</span>
+                                <span className="text-xs font-normal text-zinc-400">{translate("standard")}</span>
                               )}
                             </span>
                             <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-zinc-400">

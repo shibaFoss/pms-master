@@ -93,7 +93,7 @@ export function DataTable({
         className={cn("w-full min-w-[var(--table-min)] table-fixed text-sm print:min-w-0", dense && "text-xs")}
       >
         <thead>
-          <tr className="border-b border-zinc-200 text-start text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+          <tr className="border-b border-zinc-200 text-start text-xs font-medium uppercase tracking-wider text-zinc-500">
             {cols.map((c, i) => (
               <th
                 key={c.key}
@@ -157,7 +157,7 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
   const { t } = useT()
   return (
     <div className="rounded-lg border border-zinc-200 px-3 py-2">
-      <div className="text-[11px] uppercase tracking-wider text-zinc-500">{t(label)}</div>
+      <div className="text-xs uppercase tracking-wider text-zinc-500">{t(label)}</div>
       <div className="mt-0.5 text-lg font-semibold tabular-nums text-zinc-900">{value}</div>
     </div>
   )
@@ -588,7 +588,7 @@ function Exceptions({ p }: { p: Pack }) {
     <div>
       {p.notes && (
         <div className="mb-3 rounded-lg border border-zinc-200 px-3 py-2 text-sm">
-          <div className="text-[11px] uppercase tracking-wider text-zinc-500">{t("Notes for the manager")}</div>
+          <div className="text-xs uppercase tracking-wider text-zinc-500">{t("Notes for the manager")}</div>
           <p className="mt-1 whitespace-pre-wrap">{p.notes}</p>
         </div>
       )}

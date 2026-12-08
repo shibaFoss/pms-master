@@ -69,7 +69,7 @@ export default function ManagementBooks({ view }: { view: "pnl" | "balance" }) {
     <div className="w-full space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">{translate("Books")}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">{translate("Books")}</p>
           <h1 className="text-2xl font-semibold">{translate(view === "pnl" ? "Profit and loss" : "Balance sheet")}</h1>
           <p className="text-sm text-zinc-500">{translate("Management view from what PMS Master records. Not statutory accounts.")}</p>
         </div>

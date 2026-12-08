@@ -159,7 +159,7 @@ export default function RateCalendar() {
                           >
                             {n0(x.rate)}
                             {rs.length > 0 && (
-                              <span className="ms-1 text-[10px] font-semibold text-rose-700" aria-label={t("Restricted")}>R</span>
+                              <span className="ms-1 text-xs font-semibold text-rose-700" aria-label={t("Restricted")}>R</span>
                             )}
                             {(x.season || x.demand) && (
                               <span className="ms-1 inline-block size-1.5 rounded-full bg-current align-middle opacity-60" aria-hidden />

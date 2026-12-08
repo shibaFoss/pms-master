@@ -142,7 +142,7 @@ export default function Ledgers() {
     <div className="w-full space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">{translate("Books")}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">{translate("Books")}</p>
           <h1 className="text-2xl font-semibold">{translate("Books check")}</h1>
           <p className="text-sm text-zinc-500">{translate("Guest, deposit, company and package ledgers against every folio")}</p>
         </div>

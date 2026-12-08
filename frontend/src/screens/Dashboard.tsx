@@ -208,7 +208,7 @@ export default function Dashboard() {
                   [t("Rooms sold"), inr(prop.statistics.rooms_sold_mtd)],
                 ].map(([k, v]) => (
                   <div key={String(k)}>
-                    <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">{translate(k)}</div>
+                    <div className="text-xs font-medium uppercase tracking-wider text-zinc-400">{translate(k)}</div>
                     <div className="mt-0.5 text-lg font-semibold text-zinc-800">{v}</div>
                   </div>
                 ))}
@@ -404,7 +404,7 @@ function Comparison({ data }: { data: NonNullable<PropDash["comparison"]> }) {
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-[11px] text-zinc-400">
+        <p className="mt-2 text-xs text-zinc-400">
           {t("{this} against {last}. Year to date starts {fy}.", {
             this: range(p.from_date, p.to_date),
             last: range(p.ly_from_date, p.ly_to_date),

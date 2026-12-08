@@ -296,7 +296,7 @@ export default function SettingsHub() {
               aria-label={t("Search settings")}
               className="w-full rounded-lg border border-zinc-200 bg-white py-1.5 ps-9 pe-8 text-sm placeholder:text-zinc-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
             />
-            <kbd className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 rounded border border-zinc-200 px-1.5 text-[10px] text-zinc-400">/</kbd>
+            <kbd className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 rounded border border-zinc-200 px-1.5 text-xs text-zinc-400">/</kbd>
             {searchOpen && q.trim() && (
               <div className="absolute inset-x-0 top-full z-40 mt-1 max-h-96 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-1 shadow-lg lg:w-96">
                 {hits.length === 0 ? (
@@ -354,7 +354,7 @@ export default function SettingsHub() {
               if (!items.length) return null
               return (
                 <div key={g.id}>
-                  <p className="mb-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">{t(g.label)}</p>
+                  <p className="mb-1 px-2.5 text-xs font-semibold uppercase tracking-wider text-zinc-400">{t(g.label)}</p>
                   <ul className="space-y-0.5">
                     {items.map((n) => (
                       <li key={n.id}>
@@ -371,7 +371,7 @@ export default function SettingsHub() {
                         >
                           <n.icon className="size-4 shrink-0" aria-hidden />
                           <span className="flex-1 truncate">{t(n.title)}</span>
-                          {n.off && <span className="text-[10px] font-medium uppercase text-zinc-400">{t("Off")}</span>}
+                          {n.off && <span className="text-xs font-medium uppercase text-zinc-400">{t("Off")}</span>}
                         </button>
                       </li>
                     ))}
@@ -381,7 +381,7 @@ export default function SettingsHub() {
             })}
             {schema.is_it_admin && (
               <div>
-                <p className="mb-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">{t("IT")}</p>
+                <p className="mb-1 px-2.5 text-xs font-semibold uppercase tracking-wider text-zinc-400">{t("IT")}</p>
                 <Link
                   to="/developers"
                   className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"

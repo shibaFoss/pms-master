@@ -126,7 +126,7 @@ export default function NotificationBell({ property }: { property: string }) {
       >
         <Bell className="size-4" aria-hidden />
         {data.unread > 0 && (
-          <span className="absolute -end-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-semibold leading-none text-white">
+          <span className="absolute -end-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-xs font-semibold leading-none text-white">
             {data.unread > 99 ? "99+" : data.unread}
           </span>
         )}

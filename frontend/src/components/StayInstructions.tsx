@@ -79,7 +79,7 @@ export default function StayInstructions({
         <ul className="divide-y divide-zinc-100">
           {rows.map((r) => (
             <li key={r.name} className="flex items-start gap-3 py-2">
-              <span className="mt-0.5 shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-[11px] font-medium text-zinc-600">
+              <span className="mt-0.5 shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-xs font-medium text-zinc-600">
                 {translate(r.department)}
               </span>
               <div className="min-w-0 flex-1">

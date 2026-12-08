@@ -446,7 +446,7 @@ export function CommandPalette() {
           {searching ? (
             <Loader2 className="size-4 animate-spin text-zinc-400" aria-hidden />
           ) : (
-            <kbd className="hidden rounded-md border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-[10px] font-medium text-zinc-500 md:inline">
+            <kbd className="hidden rounded-md border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-xs font-medium text-zinc-500 md:inline">
               esc
             </kbd>
           )}
@@ -470,7 +470,7 @@ export function CommandPalette() {
             (grp) =>
               grp.items.length > 0 && (
                 <div key={grp.title} className="mb-2">
-                  <div className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
+                  <div className="px-2 pb-1 pt-2 text-xs font-semibold uppercase tracking-widest text-zinc-400">
                     {translate(grp.title)}
                   </div>
                   <ul>
@@ -511,7 +511,7 @@ export function CommandPalette() {
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-zinc-100 bg-zinc-50 px-3 py-2 text-[11px] text-zinc-500">
+        <div className="flex items-center justify-between border-t border-zinc-100 bg-zinc-50 px-3 py-2 text-xs text-zinc-500">
           <span className="inline-flex items-center gap-1.5">
             <CmdIcon className="size-3" aria-hidden />
             <kbd className="rounded bg-white px-1 font-mono">K</kbd>

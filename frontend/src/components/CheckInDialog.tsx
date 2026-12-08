@@ -748,7 +748,7 @@ export default function CheckInDialog(props: {
                 {translateUI(flowSteps.find((s) => s.key === step.step_key)?.label)}
                 <span
                   className={cn(
-                    "rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase",
+                    "rounded-full border px-2 py-0.5 text-xs font-semibold uppercase",
                     hardStep
                       ? "border-rose-200 bg-rose-50 text-rose-700"
                       : step.is_blocking
@@ -1110,7 +1110,7 @@ export default function CheckInDialog(props: {
                           )}
                         >
                           <span className="block text-lg font-semibold">{x.room_number}</span>
-                          <span className={cn("mt-1 inline-block rounded-full border px-2 py-0.5 text-[11px] font-semibold", hkTone[x.housekeeping_status] ?? "border-zinc-200 text-zinc-600")}>
+                          <span className={cn("mt-1 inline-block rounded-full border px-2 py-0.5 text-xs font-semibold", hkTone[x.housekeeping_status] ?? "border-zinc-200 text-zinc-600")}>
                             {t(x.housekeeping_status || "Unknown")}
                           </span>
                         </button>

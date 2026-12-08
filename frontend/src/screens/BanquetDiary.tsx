@@ -216,7 +216,7 @@ function FunctionChip({ b }: { b: BanquetCalendarCell }) {
   return (
     <div
       className={
-        "mb-1 rounded-md px-1.5 py-1 text-[11px] leading-tight ring-1 ring-inset " +
+        "mb-1 rounded-md px-1.5 py-1 text-xs leading-tight ring-1 ring-inset " +
         (STATUS_TONE[b.status] ?? "bg-zinc-100 text-zinc-600 ring-zinc-500/20") +
         (b.status === "Tentative" ? " border-dashed" : "")
       }
@@ -234,7 +234,7 @@ function FunctionChip({ b }: { b: BanquetCalendarCell }) {
         )}
       </div>
       <div className="truncate">{b.customer_name}</div>
-      <div className="truncate text-[10px] opacity-80">
+      <div className="truncate text-xs opacity-80">
         {b.start_time || "-"}
         {b.pax ? translate(" · {v0}p", { v0: String(b.pax) }) : ""}
       </div>

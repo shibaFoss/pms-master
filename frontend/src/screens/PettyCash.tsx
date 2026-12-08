@@ -117,7 +117,7 @@ export default function PettyCash() {
     <div className="w-full max-w-none space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">
             {t("Cashier")}
           </p>
           <h1 className="text-2xl font-semibold tracking-tight">{t("Petty Cash")}</h1>
@@ -152,7 +152,7 @@ export default function PettyCash() {
             key={label}
             className="rounded-xl border border-zinc-200 bg-white px-3 py-2.5"
           >
-            <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">
+            <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">
               {translate(label)}
             </p>
             <p className="mt-0.5 text-lg font-semibold tabular-nums text-zinc-900">

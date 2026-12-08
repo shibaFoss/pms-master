@@ -144,7 +144,7 @@ export default function CurrencyDesk() {
   return (
     <div className="w-full space-y-4">
       <div>
-        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">{translate("Cashier")}</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">{translate("Cashier")}</p>
         <h1 className="text-2xl font-semibold">{translate("Currency Desk")}</h1>
       </div>
       {err ? <p className="text-sm text-rose-600">{translate(err)}</p> : null}

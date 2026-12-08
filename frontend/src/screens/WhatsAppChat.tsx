@@ -160,7 +160,7 @@ export default function WhatsAppChat() {
                       <span className="truncate text-sm font-semibold text-zinc-800">
                         {thread.guest_name}
                       </span>
-                      <span className="shrink-0 text-[11px] text-zinc-400">
+                      <span className="shrink-0 text-xs text-zinc-400">
                         {fmtTime(thread.last_at)}
                       </span>
                     </div>
@@ -209,7 +209,7 @@ export default function WhatsAppChat() {
                   {m.message_type === "Template" && (
                     <p
                       className={cn(
-                        "mb-0.5 text-[10px] font-semibold uppercase tracking-wide",
+                        "mb-0.5 text-xs font-semibold uppercase tracking-wide",
                         m.direction === "Outbound"
                           ? "text-brand-100"
                           : "text-zinc-400",
@@ -220,7 +220,7 @@ export default function WhatsAppChat() {
                   <p className="whitespace-pre-wrap">{m.content}</p>
                   <p
                     className={cn(
-                      "mt-1 text-right text-[10px]",
+                      "mt-1 text-right text-xs",
                       m.direction === "Outbound"
                         ? "text-brand-100"
                         : "text-zinc-400",
@@ -230,7 +230,7 @@ export default function WhatsAppChat() {
                     {m.direction === "Outbound" && ` · ${translate(m.status)}`}
                   </p>
                   {m.status === "Failed" && m.error && (
-                    <p className="mt-0.5 text-[11px] text-rose-200">{translate(m.error)}</p>
+                    <p className="mt-0.5 text-xs text-rose-200">{translate(m.error)}</p>
                   )}
                 </div>
               ))}

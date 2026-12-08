@@ -112,7 +112,7 @@ function SearchShortcut() {
     >
       <Search className="size-4 shrink-0" aria-hidden />
       <span className="truncate whitespace-nowrap">{t("Search guests, bookings, screens, settings…")}</span>
-      <kbd className="ml-auto hidden rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-zinc-500 md:inline">
+      <kbd className="ml-auto hidden rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-xs font-semibold text-zinc-500 md:inline">
         {combo}
       </kbd>
     </button>
@@ -172,7 +172,7 @@ function AccountMenu({
         title={user}
         className="inline-flex max-w-[11rem] items-center gap-1.5 rounded-lg px-1.5 py-1 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
       >
-        <Avatar name={user} className="size-7 text-[10px]" />
+        <Avatar name={user} className="size-7 text-xs" />
         <span className="hidden min-w-0 truncate text-xs font-medium sm:inline">
           {user}
         </span>
@@ -205,7 +205,7 @@ function AccountMenu({
               {dark ? t("Switch to light mode") : t("Switch to dark mode")}
             </span>
             {getTheme() === "system" ? (
-              <span className="text-[10px] text-zinc-400">{t("System")}</span>
+              <span className="text-xs text-zinc-400">{t("System")}</span>
             ) : null}
           </button>
           <button
@@ -357,7 +357,7 @@ function AppSwitcher({ apps, current }: { apps: AppDef[]; current: AppDef }) {
                   </span>
                   <span
                     className={cn(
-                      "line-clamp-2 min-h-7 text-[11px] font-medium leading-tight",
+                      "line-clamp-2 min-h-8 text-xs font-medium leading-tight",
                       active ? "text-zinc-900" : "text-zinc-600",
                     )}
                   >
@@ -381,7 +381,7 @@ function AppSwitcher({ apps, current }: { apps: AppDef[]; current: AppDef }) {
                   <span className="flex size-9 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600">
                     <ConnectedAppIcon src={app.icon} />
                   </span>
-                  <span className="text-[11px] font-medium leading-tight text-zinc-600">
+                  <span className="text-xs font-medium leading-tight text-zinc-600">
                     {app.name}
                   </span>
                 </a>
@@ -566,7 +566,7 @@ export default function AppShell() {
             </span>
             <span className="truncate" title={t(item.label)}>{t(item.label)}</span>
             <span className={cn(
-              "ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+              "ml-auto rounded-full px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide",
               isActive ? "bg-white/20 text-white" : "bg-brand-100 text-brand-700",
             )}>{t("AI")}</span>
           </>
@@ -605,7 +605,7 @@ export default function AppShell() {
     return groups.map((g, gi) => (
       <div key={g.label ?? `ungrouped-${gi}`} className={gi > 0 ? "mt-3" : undefined}>
         {g.label ? (
-          <div className="mb-1 px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+          <div className="mb-1 px-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">
             {t(g.label)}
           </div>
         ) : null}
@@ -625,7 +625,7 @@ export default function AppShell() {
       {brand.name ? (
         <span className="min-w-0 leading-tight">
           <span className="block truncate text-sm font-semibold text-zinc-900">{brand.name}</span>
-          <span className="block text-[10px] font-semibold tracking-[0.2em] text-brand-600">PMS Master</span>
+          <span className="block text-xs font-semibold tracking-[0.2em] text-brand-600">PMS Master</span>
         </span>
       ) : (
         <span className="text-lg font-semibold tracking-tight text-zinc-900">
@@ -658,7 +658,7 @@ export default function AppShell() {
       </div>
       {build ? (
         <p
-          className="px-2.5 pt-2 text-[11px] text-zinc-400"
+          className="px-2.5 pt-2 text-xs text-zinc-400"
           title={t("The PMS Master version this site is running")}
         >
           PMS Master v{build}

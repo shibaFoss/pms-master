@@ -318,7 +318,7 @@ export default function CRS() {
                   x.property === leg.property && x.check_in_date === leg.check_in_date)
                 return (
                   <li key={i} className="flex flex-wrap items-center gap-2 rounded-lg bg-zinc-50 px-3 py-2 text-sm">
-                    <span className="flex size-5 items-center justify-center rounded-full bg-brand-600 text-[11px] font-semibold text-white">{i + 1}</span>
+                    <span className="flex size-5 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white">{i + 1}</span>
                     <span className="font-medium">{leg.property_name}</span>
                     <span className="text-zinc-500">{leg.room_type_name} · {leg.check_in_date} → {leg.check_out_date}</span>
                     {q && q.available < 1 && <Badge tone="rose">{t("No room free")}</Badge>}
@@ -407,7 +407,7 @@ export default function CRS() {
                       </div>
                       <div className="text-right">
                         <div className="text-sm font-semibold">{amt(rt.total, moneyOf(p))}</div>
-                        <div className="text-[11px] text-zinc-400">{t("total, taxes in")}</div>
+                        <div className="text-xs text-zinc-400">{t("total, taxes in")}</div>
                       </div>
                       <Button variant="outline"
                         onClick={() => { setBooking({ property: p.property, property_name: p.property_name, rt, money: moneyOf(p) }); setGuest({ name: "", phone: "" }) }}>
@@ -609,7 +609,7 @@ function TripSheet({ name, onClose, onChanged }: { name: string; onClose: () => 
             {d.legs.map((l, i) => (
               <li key={l.reservation} className="rounded-lg border border-zinc-200 p-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="flex size-5 items-center justify-center rounded-full bg-zinc-800 text-[11px] font-semibold text-white">{i + 1}</span>
+                  <span className="flex size-5 items-center justify-center rounded-full bg-zinc-800 text-xs font-semibold text-white">{i + 1}</span>
                   <span className="font-semibold">{l.property_name}</span>
                   {l.city && <span className="text-xs text-zinc-400">{l.city}</span>}
                   <Badge className="ml-auto" tone={STATUS_TONE[l.status] ?? "zinc"}>{statusLabel(l.status)}</Badge>

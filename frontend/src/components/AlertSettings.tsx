@@ -46,7 +46,7 @@ export default function AlertSettings() {
             className="mt-1 text-xs font-medium text-brand-700 hover:underline">
             {t("Test sound")}
           </button>
-          <p className="mt-2 text-[11px] text-zinc-400">{t("These apply to this device only.")}</p>
+          <p className="mt-2 text-xs text-zinc-400">{t("These apply to this device only.")}</p>
         </div>
       )}
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open}

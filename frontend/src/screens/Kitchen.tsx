@@ -213,7 +213,7 @@ function AllergyBadge({ hits }: { hits: string[] }) {
   const { t } = useT()
   if (!hits.length) return null
   return (
-    <span className="inline-flex items-center gap-1 rounded bg-rose-600 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">
+    <span className="inline-flex items-center gap-1 rounded bg-rose-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">
       <TriangleAlert className="size-3" />{hits.join(" · ")} {t("allergy")}
     </span>
   )
@@ -226,7 +226,7 @@ function StationHead({ station, count }: { station: string; count: number }) {
     <div className="flex items-center gap-2 pt-3">
       <Icon className="size-4 text-zinc-400" />
       <span className="text-xs font-black uppercase tracking-wider text-zinc-500">{t(station)}</span>
-      <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-bold text-zinc-500">
+      <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-xs font-bold text-zinc-500">
         {tn(count, "{n} item", "{n} items")}
       </span>
     </div>
@@ -386,7 +386,7 @@ function TicketDetail({ order, onClose, onAction, busy, now, stations }: {
               {ready ? translate("{v0}m ago", { v0: String(Math.floor(readySecs(order, now) / 60)) })
                 : secs === null ? "-" : translate("{v0}m", { v0: String(Math.floor(secs / 60)) })}
             </div>
-            <div className={cn("mt-1 text-[10px] font-bold uppercase tracking-widest",
+            <div className={cn("mt-1 text-xs font-bold uppercase tracking-widest",
               ready ? tone.text : "text-zinc-400")}>{ready ? t("READY") : t("elapsed")}</div>
           </div>
           <button onClick={onClose} aria-label={t("Back to board")}
@@ -746,10 +746,10 @@ export default function Kitchen() {
                 <button onClick={() => setOpenOrder(o.name)}
                   className="w-full px-3 py-2 text-left hover:bg-zinc-50">
                   <div className="flex items-start justify-between gap-2">
-                    <span className="min-w-0 text-[10px] font-black uppercase tracking-wider text-zinc-400">
+                    <span className="min-w-0 text-xs font-black uppercase tracking-wider text-zinc-400">
                       {o.kot_no ? translate("KOT {v0} · ", { v0: String(o.kot_no) }) : ""}{o.order_type}
                     </span>
-                    <span className={cn("shrink-0 text-[10px] font-black uppercase tracking-wider",
+                    <span className={cn("shrink-0 text-xs font-black uppercase tracking-wider",
                       waiting ? "text-amber-700" : tone.text)}>
                       {ready ? t("READY") : waiting
                         ? (statusWord(secs) === "LATE" ? t("LATE") : t("WAITING"))
@@ -774,7 +774,7 @@ export default function Kitchen() {
                   {(() => {
                     const tl = timeline(o)
                     return (
-                      <div className="truncate text-[11px] tabular-nums text-zinc-500">
+                      <div className="truncate text-xs tabular-nums text-zinc-500">
                         {[tl.fired ? translate("Fired {time}", { time: clockOf(tl.fired) }) : null,
                           tl.started ? translate("Started {time}", { time: clockOf(tl.started) }) : null]
                           .filter(Boolean).join(" · ")}
@@ -784,7 +784,7 @@ export default function Kitchen() {
                   {tags.length > 0 && (
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       {tags.map((t) => (
-                        <span key={t} className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zinc-500">
+                        <span key={t} className="rounded bg-zinc-100 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-zinc-500">
                           {translate(t)}
                         </span>
                       ))}
@@ -810,7 +810,7 @@ export default function Kitchen() {
                 <div className="flex-1 border-t border-zinc-100 px-3">
                   {groupBy(live, (i) => i.course, courses).map(([course, items]) => (
                     <div key={course}>
-                      <div className="pt-2 text-[10px] font-black uppercase tracking-wider text-zinc-400">
+                      <div className="pt-2 text-xs font-black uppercase tracking-wider text-zinc-400">
                         {t(course)}
                       </div>
                       <ul className="divide-y divide-zinc-50">
@@ -824,7 +824,7 @@ export default function Kitchen() {
                 </div>
 
                 {p.total > 0 && (
-                  <div className="px-3 py-1 text-right text-[11px] font-bold tabular-nums text-zinc-400">
+                  <div className="px-3 py-1 text-right text-xs font-bold tabular-nums text-zinc-400">
                     {p.done} {t("of")} {p.total} {t("ready")}
                   </div>
                 )}
@@ -838,7 +838,7 @@ export default function Kitchen() {
                 {o.held_courses.map((course) => (
                   <div key={course} className="mx-2 mb-2 rounded-lg border border-dashed border-amber-300 bg-amber-50/50 p-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1 truncate text-[10px] font-black uppercase tracking-wider text-amber-700">
+                      <span className="inline-flex items-center gap-1 truncate text-xs font-black uppercase tracking-wider text-amber-700">
                         <Lock className="size-3" />{t("{course} held · {n}", {
                           course,
                           n: held.filter((i) => i.course === course).length,

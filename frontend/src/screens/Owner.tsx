@@ -252,7 +252,7 @@ export default function Owner() {
                 const inner = (
                   <>
                     <div className="text-xl font-semibold tabular-nums text-zinc-900">{n}</div>
-                    <div className="truncate text-[11px] text-zinc-500">{label}</div>
+                    <div className="truncate text-xs text-zinc-500">{label}</div>
                   </>
                 )
                 const cls = "rounded-xl bg-zinc-50 px-1 py-2"

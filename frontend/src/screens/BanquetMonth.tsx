@@ -141,13 +141,13 @@ export default function BanquetMonth() {
                 <table className="w-full table-fixed border-separate border-spacing-0 text-sm">
                   <thead>
                     <tr>
-                      <th className="sticky left-0 z-20 w-28 bg-white p-2 text-left text-[11px] font-medium uppercase tracking-wider text-zinc-500">{translate("Hall")}</th>
-                      <th className="sticky left-28 z-20 w-20 bg-white p-2 text-left text-[11px] font-medium uppercase tracking-wider text-zinc-500">{translate("Session")}</th>
+                      <th className="sticky left-0 z-20 w-28 bg-white p-2 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">{translate("Hall")}</th>
+                      <th className="sticky left-28 z-20 w-20 bg-white p-2 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">{translate("Session")}</th>
                       {data.dates.map((d) => (
                         <th
                           key={d}
                           className={
-                            "border-b border-zinc-200 px-0 pb-1.5 text-center text-[10px] font-medium " +
+                            "border-b border-zinc-200 px-0 pb-1.5 text-center text-xs font-medium " +
                             (d === today()
                               ? "bg-brand-50 text-brand-700"
                               : weekend(d)
@@ -155,7 +155,7 @@ export default function BanquetMonth() {
                                 : "text-zinc-400")
                           }
                         >
-                          <div className="text-[9px] uppercase">
+                          <div className="text-xs uppercase">
                             {new Date(d + "T00:00:00")
                               .toLocaleDateString(uiDateLocale("en-US"), { weekday: "narrow" })}
                           </div>
@@ -178,7 +178,7 @@ export default function BanquetMonth() {
                               <div className="truncate font-medium" title={translate(r.venue_name)}>
                                 {r.venue_name}
                               </div>
-                              <div className="text-[11px] leading-tight text-zinc-400">
+                              <div className="text-xs leading-tight text-zinc-400">
                                 {r.capacity ? <>{r.capacity}{translate(" pax")}<br /></> : null}
                                 {inr(r.base_price)}
                               </div>
@@ -292,7 +292,7 @@ function Slot({
         }
       >
         {extra > 0 && (
-          <span className="text-[9px] font-semibold">+{extra + 1}</span>
+          <span className="text-xs font-semibold">+{extra + 1}</span>
         )}
       </button>
       {showing && cell && (
@@ -312,7 +312,7 @@ function Slot({
             )}
           </div>
           {cell.spans_day && (
-            <div className="mt-0.5 text-[10px] text-white/50">{translate("Part of a multi-day function")}</div>
+            <div className="mt-0.5 text-xs text-white/50">{translate("Part of a multi-day function")}</div>
           )}
         </div>
       )}

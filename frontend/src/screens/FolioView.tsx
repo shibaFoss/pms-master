@@ -815,7 +815,7 @@ export default function FolioView() {
           <div className="mb-4 flex items-center justify-center gap-3">
             <span
               className={
-                "rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] " +
+                "rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] " +
                 (doc?.is_final
                   ? "bg-zinc-900 text-white"
                   : "border border-dashed border-amber-400 bg-amber-50 text-amber-700")
@@ -1374,7 +1374,7 @@ export default function FolioView() {
               )}
               {data.statutory && (
                 <div className="flex items-center justify-end gap-3 pt-2">
-                  <div className="text-right text-[10px] leading-tight text-zinc-400">
+                  <div className="text-right text-xs leading-tight text-zinc-400">
                     <p>{translate("ZATCA · ICV ")}{data.statutory.icv}</p>
                     <p className="font-mono">{data.statutory.uuid}</p>
                   </div>
@@ -1413,7 +1413,7 @@ export default function FolioView() {
                     <span>
                       {p.posting_date} · {translate(p.mode)}
                       {p.payment_kind && p.payment_kind !== "Payment" && (
-                        <span className={"ml-1.5 rounded px-1.5 py-0.5 text-[10px] font-semibold " +
+                        <span className={"ml-1.5 rounded px-1.5 py-0.5 text-xs font-semibold " +
                           (p.payment_kind === "Refund" ? "bg-rose-50 text-rose-600"
                             : p.payment_kind === "Security Deposit" ? "bg-violet-50 text-violet-700"
                               : "bg-sky-50 text-sky-700")}>

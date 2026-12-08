@@ -358,13 +358,13 @@ function RoomTile({ r, onOpen }: { r: BoardRoom; onOpen: () => void }) {
       <div className="mt-auto w-full pt-1">
         {who && <div className="truncate text-sm font-semibold">{who}</div>}
         <div className="flex flex-wrap items-center gap-1">
-          <span className="truncate text-[11px] font-medium uppercase tracking-wide opacity-90">
+          <span className="truncate text-xs font-medium uppercase tracking-wide opacity-90">
             {r.block ? t("Out of service") : t(r.housekeeping_status)}
           </span>
           {r.stay?.departing_today && (
             <span
               className={cn(
-                "inline-flex items-center gap-0.5 rounded px-1 text-[10px] font-semibold",
+                "inline-flex items-center gap-0.5 rounded px-1 text-xs font-semibold",
                 occupied ? "bg-white/20" : "bg-amber-200 text-amber-900",
               )}
             >
@@ -375,7 +375,7 @@ function RoomTile({ r, onOpen }: { r: BoardRoom; onOpen: () => void }) {
           {r.arrival && (
             <span
               className={cn(
-                "inline-flex items-center gap-0.5 rounded px-1 text-[10px] font-semibold",
+                "inline-flex items-center gap-0.5 rounded px-1 text-xs font-semibold",
                 occupied ? "bg-white/20" : "bg-sky-200 text-sky-900",
               )}
             >

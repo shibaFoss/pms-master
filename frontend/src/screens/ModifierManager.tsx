@@ -194,7 +194,7 @@ export default function ModifierManager({ onClose, onChanged }: { onClose: () =>
               {[...byOutlet.entries()].map(([outlet, list]) => (
                 <div key={outlet} className="mb-2">
                   {byOutlet.size > 1 && (
-                    <div className="px-2 pb-1 pt-2 text-[10px] font-bold uppercase tracking-wide text-zinc-400">{outletLabel(outlet)}</div>
+                    <div className="px-2 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-zinc-400">{outletLabel(outlet)}</div>
                   )}
                   <ul className="space-y-1">
                     {list.map((g) => (
@@ -208,7 +208,7 @@ export default function ModifierManager({ onClose, onChanged }: { onClose: () =>
                               {g.options.map((o) => o.option_name).join(" · ") || translate("No choices")}
                             </div>
                           </div>
-                          <div className="flex shrink-0 flex-col items-end gap-0.5 text-[10px] font-bold">
+                          <div className="flex shrink-0 flex-col items-end gap-0.5 text-xs font-bold">
                             {!!g.required && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-800">{translate("Required")}</span>}
                             <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-500">{translate("{n} dishes", { n: g.items.length })}</span>
                           </div>

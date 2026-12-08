@@ -107,7 +107,7 @@ export default function ModifierSheet({
               <fieldset key={g.name}>
                 <legend className="mb-2 flex w-full flex-wrap items-baseline gap-x-2">
                   <span className="text-sm font-bold text-zinc-900">{g.group_name}</span>
-                  <span className={cn("rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide",
+                  <span className={cn("rounded px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide",
                     g.required ? "bg-amber-100 text-amber-800" : "bg-zinc-100 text-zinc-500")}>
                     {g.required ? t("Required") : t("Optional")}
                   </span>

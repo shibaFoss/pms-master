@@ -74,7 +74,7 @@ function Kpi({ icon: Icon, label, value, sub, tone }: {
   useUILanguage()
   return (
     <div className="rounded-xl border border-zinc-200 bg-white p-3">
-      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-zinc-400">
+      <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-zinc-400">
         <Icon className={cn("size-3.5",
           tone === "amber" ? "text-amber-500" : tone === "rose" ? "text-rose-500" : "text-brand-600")} />
         {translate(label)}
@@ -216,7 +216,7 @@ export default function PosDashboard() {
                       </span>
                       <span className="flex shrink-0 items-center gap-2 tabular-nums">
                         <span className="font-semibold">{cur()}{inr(b.order_total)}</span>
-                        <span className={cn("rounded px-1 text-[10px] font-bold",
+                        <span className={cn("rounded px-1 text-xs font-bold",
                           Date.now() - new Date(b.creation.replace(" ", "T")).getTime() > 90 * 60000
                             ? "bg-rose-50 text-rose-600" : "bg-zinc-100 text-zinc-500")}>
                           {ago(b.creation)}

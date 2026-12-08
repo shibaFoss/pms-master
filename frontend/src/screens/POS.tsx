@@ -1191,7 +1191,7 @@ export default function POS() {
                 <h3 className="text-xs font-bold uppercase tracking-wide text-zinc-500">{t("Running tables")}</h3>
                 {tables.length > 0 && (
                   <button onClick={() => setReserveOpen((v) => !v)}
-                    className="rounded-lg border border-zinc-200 px-2 py-0.5 text-[11px] font-medium text-zinc-600 hover:border-violet-400 hover:text-violet-700">
+                    className="rounded-lg border border-zinc-200 px-2 py-0.5 text-xs font-medium text-zinc-600 hover:border-violet-400 hover:text-violet-700">
                     + {t("Reserve")}
                   </button>
                 )}
@@ -1233,7 +1233,7 @@ export default function POS() {
                     {([["all", t("All ({n})", { n: tables.length })], ["available", t("Available ({n})", { n: availableCount })],
                        ["occupied", t("Occupied ({n})", { n: tables.length - availableCount })]] as const).map(([k, l]) => (
                       <button key={k} onClick={() => setTableFilter(k)}
-                        className={"rounded-full px-2 py-0.5 text-[11px] font-medium " +
+                        className={"rounded-full px-2 py-0.5 text-xs font-medium " +
                           (tableFilter === k ? "bg-brand-600 text-white" : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200")}>
                         {l}
                       </button>
@@ -1243,7 +1243,7 @@ export default function POS() {
                     <div className="mb-2 flex flex-wrap gap-1">
                       {["All", ...areas].map((a) => (
                         <button key={a} onClick={() => setAreaFilter(a)}
-                          className={"rounded-full px-2 py-0.5 text-[11px] " +
+                          className={"rounded-full px-2 py-0.5 text-xs " +
                             (areaFilter === a ? "bg-zinc-800 font-medium text-white" : "bg-white text-zinc-500 ring-1 ring-zinc-200 hover:ring-zinc-400")}>
                           {a === "All" ? t("All") : a}
                         </button>
@@ -1253,7 +1253,7 @@ export default function POS() {
                   {tableGroups.map(([groupName, group]) => (
                     <div key={groupName ?? "_"} className="mb-2">
                       {groupName && (
-                        <h4 className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-zinc-400">{groupName}</h4>
+                        <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-400">{groupName}</h4>
                       )}
                       <div className="grid grid-cols-3 gap-2">
                         {group.map((tile) => (
@@ -1268,17 +1268,17 @@ export default function POS() {
                               (tile.orders.some((b) => b.order === selected) || chooser === tile.table ? " ring-2 ring-brand-600 ring-offset-1" :
                                 tile.bills === 0 && selected === null && table === tile.table ? " ring-2 ring-brand-600 ring-offset-1" : "")}>
                             {tile.bills > 1 && (
-                              <span className="absolute -right-1.5 -top-1.5 flex items-center gap-0.5 rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                              <span className="absolute -right-1.5 -top-1.5 flex items-center gap-0.5 rounded-full bg-brand-600 px-1.5 py-0.5 text-xs font-bold text-white">
                                 <Users className="size-2.5" />{tile.bills}
                               </span>
                             )}
                             <div className="flex items-baseline justify-between gap-1">
                               <span className="truncate text-sm font-bold">{tile.table}</span>
                               {tile.bills > 0 && tile.since && (
-                                <span className="shrink-0 text-[9px] font-medium opacity-60">{ago(tile.since)}</span>
+                                <span className="shrink-0 text-xs font-medium opacity-60">{ago(tile.since)}</span>
                               )}
                             </div>
-                            <div className="truncate text-[10px] opacity-70">
+                            <div className="truncate text-xs opacity-70">
                               {tile.bills > 0
                                 ? <>{cur()}{fmtAmount(tile.order_total)}{tile.guests ? <> · <Users className="inline size-2.5" />{tile.guests}</> : null}</>
                                 : tile.state === "reserved" ? `${t("Res")} ${tile.res_time} · ${tile.res_guest || ""}`
@@ -1307,7 +1307,7 @@ export default function POS() {
                           </span>
                           <button onClick={() => setResTile(null)} className="text-violet-400 hover:text-violet-700">✕</button>
                         </div>
-                        {t.res_phone && <p className="text-[11px] text-violet-700">{t.res_phone}</p>}
+                        {t.res_phone && <p className="text-xs text-violet-700">{t.res_phone}</p>}
                         <div className="flex gap-1.5">
                           <Button className="flex-1 !py-1 text-xs" disabled={busy} onClick={() => seatReservation(t)}>{translate("Seat now")}</Button>
                           <Button variant="outline" className="!px-2 !py-1 text-xs" disabled={busy} onClick={() => closeReservation(t, "No Show")}>{translate("No show")}</Button>
@@ -1317,7 +1317,7 @@ export default function POS() {
                     )
                   })()}
                   {/* what the tile colours mean */}
-                  <div className="mb-2 flex flex-wrap gap-x-2.5 gap-y-1 text-[10px] text-zinc-500">
+                  <div className="mb-2 flex flex-wrap gap-x-2.5 gap-y-1 text-xs text-zinc-500">
                     {([["Vacant", "border border-zinc-300 bg-white"],
                        ["Running", "border border-amber-300 bg-amber-50"],
                        ["In kitchen", "border border-sky-300 bg-sky-50"],
@@ -1359,7 +1359,7 @@ export default function POS() {
               )}
               {looseBills.length > 0 && (
                 <div className="mt-3 border-t border-zinc-100 pt-2">
-                  <h4 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-400">{translate("Rooms · takeaway · delivery")}</h4>
+                  <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-400">{translate("Rooms · takeaway · delivery")}</h4>
                   <div className="flex flex-wrap gap-1">
                     {looseBills.map((o) => (
                       <button key={o.name} onClick={() => openTab(o.name)}
@@ -1379,7 +1379,7 @@ export default function POS() {
                 <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-zinc-500">{t("Open bills")}</h3>
                 {runningBills.length > 0 && (
                   <div className="mb-2">
-                    <p className="mb-1 text-[10px] font-semibold uppercase text-amber-700">{t("Open, not sent to kitchen")}</p>
+                    <p className="mb-1 text-xs font-semibold uppercase text-amber-700">{t("Open, not sent to kitchen")}</p>
                     <ul className="space-y-1">
                       {runningBills.map((o) => (
                         <li key={o.name}>
@@ -1390,7 +1390,7 @@ export default function POS() {
                             <span className={cn("min-w-0 truncate font-semibold", o.stale ? "text-rose-900" : "text-amber-900")}>{translate(o.label)}</span>
                             <span className="flex shrink-0 items-center gap-1.5">
                               <WaitingBadge n={waitingOn(o.name)} />
-                              <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] font-semibold",
+                              <span className={cn("rounded-full px-1.5 py-0.5 text-xs font-semibold",
                                 o.stale ? "bg-rose-600 text-white" : "bg-amber-200 text-amber-900")}
                                 title={t("Not sent to the kitchen for {mins} min", { mins: o.age_min ?? 0 })}>
                                 {ago(o.creation)}
@@ -1402,13 +1402,13 @@ export default function POS() {
                       ))}
                     </ul>
                     {runningBills.some((o) => o.stale) && (
-                      <p className="mt-1 text-[11px] text-rose-700">{t("Red bills were never sent. Send them, or cancel with a reason.")}</p>
+                      <p className="mt-1 text-xs text-rose-700">{t("Red bills were never sent. Send them, or cancel with a reason.")}</p>
                     )}
                   </div>
                 )}
                 {kitchenBills.length > 0 && (
                   <div>
-                    <p className="mb-1 text-[10px] font-semibold uppercase text-sky-700">{t("In kitchen / not settled")}</p>
+                    <p className="mb-1 text-xs font-semibold uppercase text-sky-700">{t("In kitchen / not settled")}</p>
                     <ul className="space-y-1">
                       {kitchenBills.map((o) => (
                         <li key={o.name}>
@@ -1435,7 +1435,7 @@ export default function POS() {
               <div className="mb-2 flex items-center justify-between">
                 <h3 className="text-xs font-bold uppercase tracking-wide text-zinc-500">{t("Recent")}</h3>
                 <button onClick={() => { setTablesOpen(false); setPanel("orders") }}
-                  className="text-[11px] font-semibold text-brand-700 hover:underline">
+                  className="text-xs font-semibold text-brand-700 hover:underline">
                   {t("All orders")}
                 </button>
               </div>
@@ -1452,9 +1452,9 @@ export default function POS() {
                       <span className="flex shrink-0 items-center gap-1.5 tabular-nums">
                         <WaitingBadge n={waitingOn(r.name)} />
                         <span className="font-semibold">{cur()}{fmtAmount(r.order_total)}</span>
-                        {r.nc ? <span className="rounded bg-amber-50 px-1 text-[10px] font-bold text-amber-700">{translate("NC")}</span>
-                          : r.paid ? <span className="rounded bg-emerald-50 px-1 text-[10px] font-medium text-emerald-700">{translate(r.payment_mode)}</span>
-                            : r.status === "Cancelled" ? <span className="rounded bg-rose-50 px-1 text-[10px] font-medium text-rose-600">✕</span>
+                        {r.nc ? <span className="rounded bg-amber-50 px-1 text-xs font-bold text-amber-700">{translate("NC")}</span>
+                          : r.paid ? <span className="rounded bg-emerald-50 px-1 text-xs font-medium text-emerald-700">{translate(r.payment_mode)}</span>
+                            : r.status === "Cancelled" ? <span className="rounded bg-rose-50 px-1 text-xs font-medium text-rose-600">✕</span>
                               : null}
                         <span className="text-zinc-400">{ago(r.modified)}</span>
                       </span>
@@ -1497,7 +1497,7 @@ export default function POS() {
             className="hidden items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 md:inline-flex">
             <LayoutGrid className="size-4" />{t("Tables")}
             {tables.filter((x) => x.state !== "vacant" && x.state !== "cleaning").length > 0 && (
-              <span className="rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+              <span className="rounded-full bg-brand-600 px-1.5 py-0.5 text-xs font-bold text-white">
                 {tables.filter((x) => x.state !== "vacant" && x.state !== "cleaning").length}
               </span>
             )}
@@ -1525,7 +1525,7 @@ export default function POS() {
           </button>
           <Button onClick={() => newOrder()}>
             <Plus className="size-4" />{t("New Bill")}
-            <kbd className="rounded bg-white/20 px-1 text-[10px]">F2</kbd>
+            <kbd className="rounded bg-white/20 px-1 text-xs">F2</kbd>
           </Button>
           <div className="relative">
             <button type="button" onClick={() => setMoreOpen((v) => !v)}
@@ -1541,7 +1541,7 @@ export default function POS() {
               <>
                 <div className="fixed inset-0 z-20" onClick={() => setMoreOpen(false)} aria-hidden />
                 <div className="absolute right-0 top-full z-30 mt-1 w-72 max-h-[min(70vh,28rem)] overflow-y-auto rounded-xl border border-zinc-200 bg-white py-1 shadow-lg">
-                  <div className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-400">
+                  <div className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-400">
                     {t("Open bills")}{open.length > 0 ? ` · ${open.length}` : ""}
                   </div>
                   {open.length === 0 ? (
@@ -1561,7 +1561,7 @@ export default function POS() {
                           )}>
                           <span className="min-w-0 flex-1 truncate font-medium">{translate(o.label)}</span>
                           <WaitingBadge n={waitingOn(o.name)} />
-                          <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-zinc-400">{translate(hint)}</span>
+                          <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-zinc-400">{translate(hint)}</span>
                           <span className="shrink-0 tabular-nums text-xs font-semibold text-zinc-700">{cur()}{fmtAmount(o.order_total)}</span>
                         </button>
                       )
@@ -1609,7 +1609,7 @@ export default function POS() {
                     <LogOut className="size-4 text-zinc-500" />
                     {t("Leave POS")}
                   </button>
-                  <p className="border-t border-zinc-100 px-3 py-2 text-[10px] leading-snug text-zinc-400">
+                  <p className="border-t border-zinc-100 px-3 py-2 text-xs leading-snug text-zinc-400">
                     <Keyboard className="me-1 inline size-3 align-text-bottom" />{translate("F2 New · F3 Bills · F4 Settle · Esc menus")}</p>
                 </div>
               </>
@@ -1673,7 +1673,7 @@ export default function POS() {
         )}>
           {/* long side categories */}
           <nav className="hidden w-[9.5rem] shrink-0 flex-col overflow-y-auto border-e border-zinc-100 bg-zinc-50/80 sm:flex lg:w-44" aria-label={t("Categories")}>
-            <p className="sticky top-0 z-10 border-b border-zinc-100 bg-zinc-50/95 px-3 py-2.5 text-[10px] font-bold uppercase tracking-wide text-zinc-400">
+            <p className="sticky top-0 z-10 border-b border-zinc-100 bg-zinc-50/95 px-3 py-2.5 text-xs font-bold uppercase tracking-wide text-zinc-400">
               {t("Menu")}
             </p>
             {(["All", ...cats.map((c) => c.category)] as string[]).map((c) => {
@@ -1688,7 +1688,7 @@ export default function POS() {
                       : "font-medium text-zinc-700 hover:bg-white hover:text-brand-800",
                   )}>
                   <span className="min-w-0 truncate">{c === "All" ? t("All") : c}</span>
-                  <span className={cn("shrink-0 tabular-nums text-[11px]", active ? "text-white/80" : "text-zinc-400")}>
+                  <span className={cn("shrink-0 tabular-nums text-xs", active ? "text-white/80" : "text-zinc-400")}>
                     {count}
                   </span>
                 </button>
@@ -1740,7 +1740,7 @@ export default function POS() {
                 <div className="min-w-0 flex-1">
                   <div className="flex min-w-0 items-baseline gap-1.5">
                     <h2 className="truncate text-sm font-bold text-zinc-900">{translate(orderLabel(detail))}</h2>
-                    <span className="shrink-0 truncate text-[11px] text-zinc-500">
+                    <span className="shrink-0 truncate text-xs text-zinc-500">
                       {detail.kot_no ? translate("KOT #{v0} · ", { v0: String(detail.kot_no) }) : ""}{translate(detail.status)}
                       {detail.guests ? ` · ${detail.guests}` : ""}
                     </span>
@@ -1754,7 +1754,7 @@ export default function POS() {
                   {detail.table_no && detail.status !== "Delivered" && (
                     <button type="button" title={t("New bill on this table")}
                       onClick={() => newOrder(detail.table_no!)}
-                      className="rounded-md border border-dashed border-zinc-300 px-1.5 py-0.5 text-[10px] font-medium text-zinc-500 hover:border-brand-500 hover:text-brand-700">
+                      className="rounded-md border border-dashed border-zinc-300 px-1.5 py-0.5 text-xs font-medium text-zinc-500 hover:border-brand-500 hover:text-brand-700">
                       + {t("bill")}
                     </button>
                   )}
@@ -1797,7 +1797,7 @@ export default function POS() {
                       </div>
                     </div>
                     {tables.some((x) => x.bills > 0) && (
-                      <p className="text-[10px] leading-snug text-zinc-400">
+                      <p className="text-xs leading-snug text-zinc-400">
                         {t("Pick a table with an open bill to add items to it.")}
                       </p>
                     )}
@@ -1807,7 +1807,7 @@ export default function POS() {
                       return (
                         <div className="space-y-1 rounded-lg border border-brand-200 bg-brand-50/50 p-2">
                           <div className="flex items-center justify-between gap-2">
-                            <p className="text-[11px] font-semibold text-brand-800">
+                            <p className="text-xs font-semibold text-brand-800">
                               {t("Table {n} has {count} bills", { n: tile.table, count: tile.bills })}
                             </p>
                             <button type="button" className="text-zinc-400 hover:text-zinc-600"
@@ -1860,7 +1860,7 @@ export default function POS() {
               const blocked = stay && Number(stay.room_charges_allowed ?? 1) === 0
               return (
                 <button type="button" onClick={() => setPanel("guest")}
-                  className={cn("flex w-full items-center gap-1.5 rounded-md border px-2 py-1 text-start text-[11px] transition",
+                  className={cn("flex w-full items-center gap-1.5 rounded-md border px-2 py-1 text-start text-xs transition",
                     name ? "border-zinc-200 bg-zinc-50 hover:border-brand-400" : "border-dashed border-zinc-300 text-zinc-500 hover:border-brand-500 hover:text-brand-700")}>
                   {roomId ? <BedDouble className="size-3 shrink-0 text-violet-600" /> : <UserRound className="size-3 shrink-0" />}
                   <span className="min-w-0 flex-1 truncate">
@@ -1868,7 +1868,7 @@ export default function POS() {
                       ? <><span className="font-semibold text-zinc-800">{name}</span>{stay ? <span className="text-zinc-500"> · {t("Room {n}", { n: stay.room_number })}</span> : null}</>
                       : roomId ? t("In-house guest") : t("Add customer (phone or name)")}
                   </span>
-                  {blocked && <span className="shrink-0 rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">{t("No room charges")}</span>}
+                  {blocked && <span className="shrink-0 rounded-full bg-rose-100 px-1.5 py-0.5 text-xs font-semibold text-rose-700">{t("No room charges")}</span>}
                 </button>
               )
             })()}
@@ -1886,7 +1886,7 @@ export default function POS() {
                 </datalist>
                 {canAddWaiter && (
                   <button type="button" onClick={() => { void addWaiterToList() }}
-                    className="shrink-0 rounded-md border border-zinc-300 px-2 py-1 text-[11px] font-semibold text-zinc-600 hover:border-brand-500 hover:text-brand-700">
+                    className="shrink-0 rounded-md border border-zinc-300 px-2 py-1 text-xs font-semibold text-zinc-600 hover:border-brand-500 hover:text-brand-700">
                     {t("Add to list")}
                   </button>
                 )}
@@ -1898,12 +1898,12 @@ export default function POS() {
           {/* row 2 - THIS is the cart: tall scroll, large readable lines */}
           <div className="flex min-h-0 flex-col overflow-hidden bg-zinc-50/60">
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-zinc-200/80 bg-white px-3 py-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-wide text-zinc-600">
+              <span className="text-xs font-bold uppercase tracking-wide text-zinc-600">
                 {t("Items")} · {cart.reduce((s, l) => s + l.qty, 0) + (detail?.items.filter((i) => !i.voided).length ?? 0)}
               </span>
               {cart.length > 0 && (
                 <button type="button" onClick={() => setCart([])} disabled={cart.some((l) => onItsWay(l.key))}
-                  className="text-[11px] font-semibold text-zinc-500 hover:text-rose-600 disabled:opacity-40">
+                  className="text-xs font-semibold text-zinc-500 hover:text-rose-600 disabled:opacity-40">
                   {t("Clear new")}
                 </button>
               )}
@@ -1967,7 +1967,7 @@ export default function POS() {
                   {selected && detail && detail.items.length > 0 && (
                     <>
                       {cart.length > 0 && (
-                        <li className="list-none pt-1 text-[10px] font-bold uppercase tracking-wide text-zinc-400">
+                        <li className="list-none pt-1 text-xs font-bold uppercase tracking-wide text-zinc-400">
                           {t("Already on bill")}
                         </li>
                       )}
@@ -1994,7 +1994,7 @@ export default function POS() {
                                 checked={splitSel.has(it.row)} onChange={() => toggleSplitSel(it.row)} />
                             )}
                             <div className="min-w-0">
-                              <div className={cn("text-[15px] font-bold text-zinc-900", !!it.voided && "line-through")}>
+                              <div className={cn("text-base font-bold text-zinc-900", !!it.voided && "line-through")}>
                                 {Math.round(it.qty)}× {it.item_name}
                               </div>
                               {!!it.modifiers?.length && (
@@ -2013,7 +2013,7 @@ export default function POS() {
                                   </span>
                                   {!splitMode && it.kot_status === "Prepared" && !it.picked_up_at && detail.status !== "Cancelled" && (
                                     <button type="button" disabled={busy} onClick={() => { void pickedUp(it.row) }}
-                                      className="rounded-full border border-brand-300 bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700 hover:bg-brand-100">
+                                      className="rounded-full border border-brand-300 bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 hover:bg-brand-100">
                                       {t("Picked up")}
                                     </button>
                                   )}
@@ -2071,7 +2071,7 @@ export default function POS() {
           {/* row 3 - compact totals + actions only */}
           <div className="border-t border-zinc-200 bg-white px-3 py-2">
             <div className="mb-2 flex items-end justify-between gap-2">
-              <div className="min-w-0 text-[11px] leading-snug text-zinc-500">
+              <div className="min-w-0 text-xs leading-snug text-zinc-500">
                 <div>{t("Subtotal")} {cur()}{fmtAmount(fig.subtotal - fig.discount)}{shown.levy ? <> · {levyLabel} {cur()}{fmtAmount(fig.levy)}</> : null}{shown.tax ? <> · {loc.tax_label} {cur()}{fmtAmount(fig.taxes[0])}</> : null}{showRounding ? <> · {t("Rounding")} {cur()}{fmtAmount(fig.rounding)}</> : null}</div>
                 {discOpen ? (
                   <span className="mt-1 flex items-center gap-1">
@@ -2091,7 +2091,7 @@ export default function POS() {
                 )}
               </div>
               <div className="text-right">
-                <div className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">{t("Total")}</div>
+                <div className="text-xs font-semibold uppercase tracking-wide text-zinc-400">{t("Total")}</div>
                 <div className="text-[1.65rem] font-bold tabular-nums leading-none text-zinc-900">{cur()}{fmtAmount(shown.total)}</div>
               </div>
             </div>
@@ -2251,7 +2251,7 @@ export default function POS() {
       {mobilePane !== "bill" && (cart.length > 0 || selected) && (
         <div className="sticky bottom-2 z-30 flex shrink-0 items-center gap-2 rounded-xl border border-brand-200 bg-white p-2 shadow-lg md:hidden">
           <button type="button" onClick={() => setMobilePane("bill")} className="min-w-0 flex-1 text-left">
-            <div className="truncate text-[10px] font-semibold uppercase tracking-wide text-brand-700">
+            <div className="truncate text-xs font-semibold uppercase tracking-wide text-brand-700">
               {cart.length > 0
                 ? `+ ${cart[0].item_name}${cart[0].qty > 1 ? ` ×${cart[0].qty}` : ""}`
                 : tn(Math.round(billItemCount), "{n} item", "{n} items") + (selected && detail ? ` · ${orderLabel(detail)}` : "")}
@@ -2369,11 +2369,11 @@ function RunningStrip({
             className={"inline-flex h-9 max-w-[11rem] shrink-0 items-center gap-2 rounded-lg border px-2.5 text-left " + tone +
               (selected === o.name ? " ring-2 ring-brand-600 ring-offset-1" : "")}>
             <span className="min-w-0 truncate text-xs font-bold">{translate(o.label)}</span>
-            <span className="shrink-0 text-[10px] font-semibold tabular-nums opacity-80">
+            <span className="shrink-0 text-xs font-semibold tabular-nums opacity-80">
               {cur()}{fmtAmount(o.order_total)}
             </span>
             {waitingOn(o.name) ? <WaitingBadge n={waitingOn(o.name)} />
-              : <span className="hidden shrink-0 text-[10px] font-bold uppercase tracking-wide opacity-70 sm:inline">{tag}</span>}
+              : <span className="hidden shrink-0 text-xs font-bold uppercase tracking-wide opacity-70 sm:inline">{tag}</span>}
           </button>
         )
       })}

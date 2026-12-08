@@ -118,7 +118,7 @@ export default function ReportsHub() {
       )}
       {sections.map((s) => (
         <section key={s.title}>
-          <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">{t(s.title)}</h2>
+          <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">{t(s.title)}</h2>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {s.items.map((r) => (
               <Link

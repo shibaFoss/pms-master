@@ -554,7 +554,7 @@ export default function GroupBookingDialog(props: {
                       <div className="flex flex-wrap gap-2 sm:col-span-4">
                         {nights.map((d) => (
                           <label key={d} className="block w-20">
-                            <span className="block text-[11px] text-zinc-500">{d.slice(5)}</span>
+                            <span className="block text-xs text-zinc-500">{d.slice(5)}</span>
                             <input type="number" min={0} className={`${inputCls} py-1`} value={b.nightly?.[d] ?? 0}
                               onChange={(e) => setBlock(i, { nightly: { ...b.nightly, [d]: Math.max(0, Number(e.target.value) || 0) } })} />
                           </label>

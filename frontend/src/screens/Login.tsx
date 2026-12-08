@@ -234,7 +234,7 @@ export default function Login(props: { onSuccess: () => void }) {
 
 
         {version && (
-          <p className="mt-6 text-center text-[11px] text-[#57524B]">
+          <p className="mt-6 text-center text-xs text-[#57524B]">
             PMS Master v{version}
           </p>
         )}

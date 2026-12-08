@@ -83,7 +83,7 @@ export default function VoidAllowanceReport() {
     <div className="w-full space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">
             {t("Reports")}
           </p>
           <h1 className="text-2xl font-semibold">{t("Voids & Allowances")}</h1>

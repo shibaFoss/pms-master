@@ -227,7 +227,7 @@ export function Field({
         {translate(label)}
       </span>
       {children}
-      {hint && <span className="mt-1 block text-[11px] text-zinc-400">{translate(hint)}</span>}
+      {hint && <span className="mt-1 block text-xs text-zinc-400">{translate(hint)}</span>}
     </label>
   )
 }
@@ -273,7 +273,7 @@ export function Stat({
   useUILanguage()
   return (
     <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3">
-      <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+      <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">
         {translate(label)}
       </p>
       <p className={"mt-1 text-xl font-semibold tabular-nums " + tone}>{value}</p>

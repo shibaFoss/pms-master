@@ -256,7 +256,7 @@ function AccountList() {
     <div className="w-full space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">{translate("Books")}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">{translate("Books")}</p>
           <h1 className="text-2xl font-semibold">{translate("Receivables")}</h1>
           <p className="text-sm text-zinc-500">
             {translate("Company accounts billed on credit")}
@@ -341,9 +341,9 @@ function AccountList() {
               { key: "company_name", label: translate("Company"), render: (r) => (<div className="text-start">
                 <Link className="font-medium hover:underline" to={`/receivables/${encodeURIComponent(r.name)}`}
                   onClick={(e) => e.stopPropagation()}>{r.company_name}</Link>
-                {r.restricted ? <span className="ms-2 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">{translate("Restricted")}</span> : null}
-                {overLimit(r) ? <span className="ms-2 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-medium text-rose-700">{translate("Over limit")}</span> : null}
-                <span className="block font-mono text-[11px] text-zinc-400">{[r.account_number, r.contact_name].filter(Boolean).join(" · ")}</span>
+                {r.restricted ? <span className="ms-2 rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800">{translate("Restricted")}</span> : null}
+                {overLimit(r) ? <span className="ms-2 rounded bg-rose-50 px-1.5 py-0.5 text-xs font-medium text-rose-700">{translate("Over limit")}</span> : null}
+                <span className="block font-mono text-xs text-zinc-400">{[r.account_number, r.contact_name].filter(Boolean).join(" · ")}</span>
               </div>) },
               { key: "account_number", label: translate("Account"), hidden: true },
               { key: "contact_email", label: translate("Contact email"), hidden: true },
@@ -552,7 +552,7 @@ function AccountPage({ account }: { account: string }) {
                 render: (it) => <span className="font-mono text-xs">{it.invoice_number || it.folio}</span> },
               { key: "guest_name", label: translate("For"), render: (it) => it.folio_type === "Account"
                 ? <span className="text-zinc-500">{translate("Direct invoice")}</span>
-                : <>{it.guest_name || "-"}{it.reservation ? <span className="block font-mono text-[11px] text-zinc-400">{it.reservation}</span> : null}</> },
+                : <>{it.guest_name || "-"}{it.reservation ? <span className="block font-mono text-xs text-zinc-400">{it.reservation}</span> : null}</> },
               { key: "invoice_date", label: translate("Billed on") },
               { key: "due_date", label: translate("Due"), render: (it) => it.days_overdue ? (
                 <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${it.days_overdue > 30 ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-800"}`}>
@@ -633,7 +633,7 @@ function AccountPage({ account }: { account: string }) {
                     {p.received_on && p.received_on !== p.posting_date
                       ? <span className="ml-1 text-xs text-zinc-500">({translate("received {v0}", { v0: p.received_on })})</span>
                       : null}
-                    {p.reversed ? <span className="ml-2 rounded bg-zinc-100 px-1.5 text-[11px] text-zinc-600">{translate("Reversed")}</span> : null}
+                    {p.reversed ? <span className="ml-2 rounded bg-zinc-100 px-1.5 text-xs text-zinc-600">{translate("Reversed")}</span> : null}
                   </span>
                   <span className="flex items-center gap-2">
                     <span className={`tabular-nums ${p.reverses ? "text-rose-700" : ""}`}>

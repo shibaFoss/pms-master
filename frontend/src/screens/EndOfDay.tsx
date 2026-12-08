@@ -31,7 +31,7 @@ function Count({ label, n, warn }: { label: string; n: number; warn?: boolean })
   const { t } = useT()
   return (
     <div className="rounded-lg border border-zinc-200 px-3 py-2">
-      <div className="text-[11px] uppercase tracking-wider text-zinc-500">{t(label)}</div>
+      <div className="text-xs uppercase tracking-wider text-zinc-500">{t(label)}</div>
       <div className={`mt-0.5 text-lg font-semibold tabular-nums ${n && warn ? "text-rose-600" : "text-zinc-900"}`}>
         {n}
       </div>

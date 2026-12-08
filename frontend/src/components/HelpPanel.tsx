@@ -118,7 +118,7 @@ export default function HelpPanel() {
           <div className="flex items-center gap-2 border-b border-zinc-100 px-4 py-3">
             <HelpCircle className="size-4 text-brand-600" />
             <span className="text-sm font-semibold">{translate("How-to help")}</span>
-            <span className="ml-auto text-[10px] uppercase tracking-wider text-zinc-400">{translate("explains, doesn't act")}</span>
+            <span className="ml-auto text-xs uppercase tracking-wider text-zinc-400">{translate("explains, doesn't act")}</span>
           </div>
 
           <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">

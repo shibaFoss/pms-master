@@ -1103,7 +1103,7 @@ function DishSheet({
           <div className="mb-2 flex items-center justify-between">
             <div>
               <p className="text-xs font-medium text-zinc-500">{translate("Recipe - one portion")}</p>
-              <p className="text-[11px] text-zinc-400">{translate("Quantities are per portion, in each ingredient's own unit.")}</p>
+              <p className="text-xs text-zinc-400">{translate("Quantities are per portion, in each ingredient's own unit.")}</p>
             </div>
             <Button
               variant="outline"

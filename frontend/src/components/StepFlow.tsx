@@ -108,7 +108,7 @@ export function StepFlowHeader(props: {
                 <span
                   aria-hidden
                   className={cn(
-                    "flex size-4 items-center justify-center rounded-full text-[10px] font-semibold",
+                    "flex size-4 items-center justify-center rounded-full text-xs font-semibold",
                     status === "current" && "bg-brand-600 text-white",
                     status === "done" && "bg-emerald-500 text-white",
                     status === "skipped" && "bg-zinc-200 text-zinc-500",

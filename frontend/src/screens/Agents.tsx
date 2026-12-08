@@ -377,7 +377,7 @@ export function ActivityTab({ property }: { property: string }) {
                               ],
                             ] as [string, string][]).map(([k, v]) => (
                               <div key={k}>
-                                <dt className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                                <dt className="text-xs font-medium uppercase tracking-wider text-zinc-400">
                                   {translate(k)}
                                 </dt>
                                 <dd className="text-zinc-700">{v}</dd>
@@ -386,7 +386,7 @@ export function ActivityTab({ property }: { property: string }) {
                           </dl>
                           {detail.rationale && (
                             <p className="text-zinc-600">
-                              <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">{translate("Why:")}{" "}
+                              <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">{translate("Why:")}{" "}
                               </span>
                               {detail.rationale}
                             </p>
@@ -401,7 +401,7 @@ export function ActivityTab({ property }: { property: string }) {
                               ).map(([label, snap]) =>
                                 snap == null ? null : (
                                   <div key={label as string}>
-                                    <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                                    <p className="mb-1 text-xs font-medium uppercase tracking-wider text-zinc-400">
                                       {translate(label)}
                                     </p>
                                     <pre className="max-h-56 overflow-auto rounded-lg border border-zinc-200 bg-white p-2.5 text-xs leading-relaxed text-zinc-700">

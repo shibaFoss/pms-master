@@ -1254,7 +1254,7 @@ export function BookingDialog(props: {
                               >
                                 <span className="font-medium">{h.full_name}</span>
                                 {Boolean(h.blacklisted) && (
-                                  <span className="rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-rose-700">
+                                  <span className="rounded-full bg-rose-100 px-1.5 py-0.5 text-xs font-semibold uppercase text-rose-700">
                                     {t("Blacklisted")}
                                   </span>
                                 )}
@@ -2525,7 +2525,7 @@ export function BookingDialog(props: {
                 </div>
 
                 {quote ? (
-                  <div className="space-y-2.5 text-[15px]">
+                  <div className="space-y-2.5 text-base">
                     <div className="flex justify-between gap-3 text-zinc-600">
                       <span className="min-w-0 truncate">
                         {roomTypeName} ·{" "}
