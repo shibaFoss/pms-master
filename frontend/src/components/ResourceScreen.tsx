@@ -21,6 +21,7 @@ import { useAuth } from "../lib/auth"
 import { downloadCsv } from "../lib/csv"
 import { Input, Select, SearchInput } from "./ui/input"
 import { Banner } from "./ui/toast"
+import { cn } from "../lib/utils"
 
 const BACKDATE_ROLES = ["Finance", "Hotel Admin", "System Manager", "Administrator"]
 
@@ -456,10 +457,14 @@ const cellValue = (v: unknown, t: (s: string) => string = translate) =>
 export function ResourceScreen({
   config,
   headerAction,
+  hideHeader,
 }: {
   config: ScreenConfig
   /** Extra control rendered in the header next to New (e.g. a bulk import). */
   headerAction?: ReactNode
+  /** The page renders its own title above the card (standard section-page
+   *  pattern); skip the in-card title block, keep any header actions. */
+  hideHeader?: boolean
 }) {
   const { t, lang } = useT()
   const { roles } = useAuth()
@@ -703,9 +708,11 @@ export function ResourceScreen({
 
   return (
     <Card>
+      {(!hideHeader || headerAction || config.allowCreate !== false) && (
       <CardHeader className="flex-wrap gap-x-4 gap-y-2">
         {/* the title and description take the room the buttons leave and wrap inside it, so a long description
             never squeezes the buttons (a button's label stays on one line); on a phone the buttons drop below */}
+        {!hideHeader && (
         <div className="min-w-0 flex-1 basis-56">
           <CardTitle>{t(config.title)}</CardTitle>
           {config.description && (
@@ -714,7 +721,8 @@ export function ResourceScreen({
             </p>
           )}
         </div>
-        <div className="flex max-w-full flex-none flex-wrap items-center gap-2">
+        )}
+        <div className={cn("flex max-w-full flex-none flex-wrap items-center gap-2", hideHeader && "ms-auto")}>
           {headerAction}
           {config.allowCreate !== false && (
             <Button onClick={() => openEdit("new")}>
@@ -724,6 +732,7 @@ export function ResourceScreen({
           )}
         </div>
       </CardHeader>
+      )}
       <CardContent>
         {error && !editing && (
           <Banner kind="error" className="mb-3">

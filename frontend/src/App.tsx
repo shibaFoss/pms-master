@@ -100,6 +100,7 @@ const Receivables = lazy(() => import("./screens/Receivables"))
 const FolioHistory = lazy(() => import("./screens/FolioHistory"))
 const CurrencyDesk = lazy(() => import("./screens/CurrencyDesk"))
 import ConnectionBanner from "./components/ConnectionBanner"
+import { PageHeader } from "./components/ui/page-header"
 import ErrorBoundary from "./components/ErrorBoundary"
 
 
@@ -233,7 +234,16 @@ export default function App() {
           <Route path="tape" element={<TapeChart />} />
           <Route
             path="reservations"
-            element={<ConfiguredScreen config="reservationsConfig" />}
+            element={
+              <>
+                <PageHeader
+                  title="Reservations"
+                  description="All bookings. Create new ones with the New booking button above."
+                  className="mb-4"
+                />
+                <ConfiguredScreen config="reservationsConfig" hideHeader />
+              </>
+            }
           />
           <Route path="grc/:name" element={<RegistrationCard />} />
           <Route path="group-quote/:name" element={<GroupQuotation />} />
