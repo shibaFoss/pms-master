@@ -96,7 +96,7 @@ function ChoiceButtons(props: {
         "rounded-xl border px-3 py-1.5 text-left text-sm transition disabled:cursor-default",
         c.goto === "menu"
           ? "border-transparent text-zinc-500 hover:text-zinc-800"
-          : "border-brand-200 bg-white text-zinc-800 shadow-sm hover:border-brand-400 hover:bg-brand-50",
+          : "border-brand-200 bg-white text-zinc-800 hover:border-brand-400 hover:bg-brand-50",
       )}
     >
       <span className="block font-medium">{c.label}</span>
@@ -575,7 +575,7 @@ export default function Assistant() {
     // fills the viewport under the top bar + page header; only panes scroll
     <div className="flex h-[calc(100dvh-11rem)] min-h-[440px] gap-4">
       {/* conversations */}
-      <div className="hidden w-60 shrink-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm md:flex">
+      <div className="hidden w-60 shrink-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white md:flex">
         <div className="border-b border-zinc-100 p-2">
           <button
             onClick={newChat}
@@ -616,7 +616,7 @@ export default function Assistant() {
       </div>
 
       {/* chat */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white ">
         <div className="flex items-center gap-2 border-b border-zinc-100 px-4 py-2.5 text-xs text-zinc-500">
           <span
             className={cn(
@@ -653,7 +653,7 @@ export default function Assistant() {
                   <button
                     key={tl.id}
                     onClick={() => startFlow(tl.id, tl.label)}
-                    className="flex items-start gap-2.5 rounded-xl border border-zinc-200 bg-white px-3 py-3 text-left shadow-sm transition hover:border-brand-400 hover:bg-brand-50/40"
+                    className="flex items-start gap-2.5 rounded-xl border border-zinc-200 bg-white px-3 py-3 text-left transition hover:border-brand-400 hover:bg-brand-50/40"
                   >
                     <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 ring-1 ring-brand-100">
                       <tl.icon className="size-4 text-brand-600" aria-hidden />
@@ -704,7 +704,7 @@ export default function Assistant() {
               )}
               <div
                 className={cn(
-                  "max-w-[75%] rounded-2xl px-4 py-2.5 text-sm shadow-sm",
+                  "max-w-[75%] rounded-2xl px-4 py-2.5 text-sm ",
                   m.role === "user"
                     ? "whitespace-pre-wrap rounded-br-md bg-brand-600 text-white"
                     : "space-y-2 rounded-bl-md border border-zinc-100 bg-white text-zinc-800",
@@ -864,7 +864,7 @@ export default function Assistant() {
             submit(input)
           }}
         >
-          <div className="flex items-center gap-2 rounded-2xl border border-zinc-200 bg-white px-4 py-1.5 shadow-sm transition focus-within:border-brand-400 focus-within:ring-2 focus-within:ring-brand-100">
+          <div className="flex items-center gap-2 rounded-2xl border border-zinc-200 bg-white px-4 py-1.5 transition focus-within:border-brand-400 focus-within:ring-2 focus-within:ring-brand-100">
             <input
               ref={inputRef}
               className="flex-1 bg-transparent py-2 text-sm outline-none text-zinc-900 placeholder:text-zinc-400 disabled:cursor-not-allowed"

@@ -64,7 +64,7 @@ const day = (d: string, opts: Intl.DateTimeFormatOptions) =>
 
 function Section({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm", className)}>
+    <section className={cn("rounded-2xl border border-zinc-200 bg-white p-4 ", className)}>
       <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-zinc-500">{title}</h2>
       {children}
     </section>

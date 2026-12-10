@@ -1038,7 +1038,7 @@ export function BookingDialog(props: {
                   className={
                     "rounded-md px-3 py-1.5 transition-colors " +
                     (walkIn === m.on
-                      ? "bg-white text-zinc-900 shadow-sm"
+                      ? "bg-white text-zinc-900 "
                       : "text-zinc-500 hover:text-zinc-800")
                   }
                 >
@@ -1516,7 +1516,7 @@ export function BookingDialog(props: {
                       className={
                         "rounded-md px-3 py-1.5 font-medium " +
                         (dayUse === du
-                          ? "bg-white text-brand-800 shadow-sm"
+                          ? "bg-white text-brand-800 "
                           : "text-zinc-500 hover:text-zinc-700")
                       }
                     >
@@ -2575,7 +2575,7 @@ export function BookingDialog(props: {
                       </div>
                     )}
 
-                    <div className="mt-3 rounded-xl border border-zinc-200 bg-white px-4 py-3.5 shadow-sm">
+                    <div className="mt-3 rounded-xl border border-zinc-200 bg-white px-4 py-3.5 ">
                       <div className="flex items-baseline justify-between gap-2">
                         <span>{t("Total")}{moreRooms.length > 0 ? t(" · all rooms") : ""}</span>
                         <span className="text-3xl font-semibold tabular-nums tracking-tight text-zinc-900">

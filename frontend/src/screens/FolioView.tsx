@@ -475,7 +475,7 @@ export default function FolioView() {
                     key={s.name}
                     className={
                       "group flex items-center rounded-md " +
-                      (active ? "bg-white shadow-sm" : "")
+                      (active ? "bg-white " : "")
                     }
                   >
                     <Link

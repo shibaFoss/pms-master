@@ -152,7 +152,7 @@ function MapBlock({
       <h2 className="text-xl font-semibold text-zinc-900">{t("Where you’ll be")}</h2>
       {address && <p className="text-sm text-zinc-600">{address}</p>}
       {lat != null && lng != null && (
-        <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 ">
           <iframe
             title={t("Map")}
             className="h-64 w-full border-0"
@@ -192,7 +192,7 @@ function HostBlock({
   const display = formatPhoneDisplay(phone, country)
   const tel = formatPhoneTel(phone, country)
   return (
-    <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+    <section className="rounded-2xl border border-zinc-200 bg-white p-5 ">
       <h2 className="text-lg font-semibold text-zinc-900">{t("Host & caretaker")}</h2>
       <p className="mt-1 text-sm text-zinc-500">
         {t("Coordinated by {brand}", { brand })}
@@ -452,7 +452,7 @@ export default function PublicListing() {
 
       <div className="mx-auto max-w-5xl px-5 pb-20 pt-6">
         {/* Photo plane */}
-        <div className="mb-6 overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 shadow-sm">
+        <div className="mb-6 overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 ">
           {hero ? (
             <img
               src={hero}
@@ -546,7 +546,7 @@ export default function PublicListing() {
                     return (
                       <div
                         key={rt.name}
-                        className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm sm:grid sm:grid-cols-5"
+                        className="overflow-hidden rounded-2xl border border-zinc-200 bg-white sm:grid sm:grid-cols-5"
                       >
                         <div className="relative bg-zinc-100 sm:col-span-2">
                           {rt.media[0] ? (
@@ -629,7 +629,7 @@ export default function PublicListing() {
             />
 
             {(p.house_rules || p.pets_policy || p.children_policy) && (
-              <section className="rounded-2xl border border-zinc-200 bg-white p-5 text-sm shadow-sm">
+              <section className="rounded-2xl border border-zinc-200 bg-white p-5 text-sm ">
                 <h2 className="mb-3 text-lg font-semibold text-zinc-900">
                   {t("House rules")}
                 </h2>
@@ -664,7 +664,7 @@ export default function PublicListing() {
           </div>
 
           <aside className="lg:col-span-2">
-            <div className="sticky top-20 space-y-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-md">
+            <div className="sticky top-20 space-y-4 rounded-2xl border border-zinc-200 bg-white p-5 ">
               <div>
                 <p className="text-2xl font-semibold tabular-nums text-zinc-900">
                   {cur()}

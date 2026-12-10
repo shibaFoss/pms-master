@@ -268,7 +268,7 @@ function PropertyChooser({
             <Link
               key={p.name}
               to={linkFor(p.property_slug)}
-              className="group overflow-hidden rounded-2xl border border-zinc-200 bg-white transition hover:border-zinc-300 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+              className="group overflow-hidden rounded-2xl border border-zinc-200 bg-white transition hover:border-zinc-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
             >
               <div className="relative aspect-[4/3] overflow-hidden bg-zinc-100">
                 {p.hero_image ? (
@@ -284,7 +284,7 @@ function PropertyChooser({
                   </div>
                 )}
                 {p.property_kind && (
-                  <span className="absolute start-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-medium text-zinc-700 shadow-sm">
+                  <span className="absolute start-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-medium text-zinc-700 ">
                     {p.property_kind === "Short Term Rental" ? t("Villa / home") : translate(p.property_kind)}
                   </span>
                 )}
@@ -1387,7 +1387,7 @@ export default function PublicBooking() {
             onClick={() => setEditing((e) => !e)}
             aria-expanded={editing}
             aria-controls="stay-editor"
-            className="ms-auto flex min-w-0 items-center gap-2 rounded-full border border-zinc-300 bg-white py-1.5 ps-3.5 pe-1.5 text-sm shadow-sm hover:border-zinc-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 sm:ms-6"
+            className="ms-auto flex min-w-0 items-center gap-2 rounded-full border border-zinc-300 bg-white py-1.5 ps-3.5 pe-1.5 text-sm hover:border-zinc-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 sm:ms-6"
           >
             <CalendarDays className="size-4 shrink-0 text-zinc-500" aria-hidden />
             <span className="truncate font-medium text-zinc-800">
@@ -1522,7 +1522,7 @@ export default function PublicBooking() {
                       </div>
                       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                         {roomParties.map((p, idx) => (
-                          <div key={idx} className="rounded-lg bg-white p-2.5 border border-zinc-200 shadow-sm space-y-2">
+                          <div key={idx} className="rounded-lg bg-white p-2.5 border border-zinc-200 space-y-2">
                             <div className="flex items-center justify-between">
                               <span className="font-medium text-zinc-800">{t("Room {n}", { n: idx + 1 })}</span>
                               <div className="flex items-center gap-2">
@@ -1681,7 +1681,7 @@ export default function PublicBooking() {
               <button
                 type="button"
                 onClick={() => setLightbox({ photos: heroPhotos, start: 0, title: p.property_name })}
-                className="absolute bottom-3 end-3 inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-800 shadow-sm hover:bg-zinc-50"
+                className="absolute bottom-3 end-3 inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50"
               >
                 <Images className="size-4" aria-hidden />
                 {t("See all {n} photos", { n: heroPhotos.length })}
@@ -1774,7 +1774,7 @@ export default function PublicBooking() {
                       <Link
                         key={site.slug ?? site.name}
                         to={stayPath}
-                        className="group overflow-hidden rounded-2xl border border-zinc-200 bg-white transition hover:border-zinc-300 hover:shadow-lg"
+                        className="group overflow-hidden rounded-2xl border border-zinc-200 bg-white transition hover:border-zinc-300 "
                       >
                         <div className="relative aspect-[4/3] overflow-hidden bg-zinc-100">
                           {site.cover_image ? (
@@ -1859,7 +1859,7 @@ export default function PublicBooking() {
                 )}
 
                 {isMulti && (
-                  <div className="mt-5 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
+                  <div className="mt-5 rounded-2xl border border-zinc-200 bg-white p-4 ">
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                       <div>
                         <h4 className="font-semibold text-zinc-900">
@@ -2446,7 +2446,7 @@ export default function PublicBooking() {
           {/* booking summary: a sidebar on desktop */}
           {catalogMode !== "sites" && (
             <aside className="hidden lg:block">
-              <div className="sticky top-20 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+              <div className="sticky top-20 rounded-2xl border border-zinc-200 bg-white p-5 ">
                 <h2 className="text-base font-semibold text-zinc-900">{t("Your stay")}</h2>
                 {hasSummary ? (
                   <div className="mt-4">

@@ -738,7 +738,7 @@ export default function Today() {
           // stray tap used to mark a room Clean or Out of Order
           onClick={() => setRoomMenu((m) => (m === room.name ? null : room.name))}
           className={cn(
-            "w-full cursor-pointer rounded-lg border px-2 pb-1.5 pt-2 text-start transition-transform",
+            "h-full w-full cursor-pointer rounded-lg border px-2 pb-1.5 pt-2 text-start transition-transform",
             "hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
             occupied
               ? "border-brand-600 bg-brand-600 text-white"
@@ -998,7 +998,7 @@ export default function Today() {
       <Card>
         <CardHeader>
           <CardTitle>{t("Arrivals")}</CardTitle>
-          <Link to="/in-house?tab=arrivals" className="text-xs font-medium text-brand-700 hover:underline">{t("View all")}</Link>
+          <Link to="/in-house?tab=arrivals" className="text-sm font-medium text-brand-700 hover:underline">{t("View all")}</Link>
         </CardHeader>
         <CardContent className="pt-1">
           <BulkStays
@@ -1037,7 +1037,7 @@ export default function Today() {
       <Card>
         <CardHeader>
           <CardTitle>{t("Departures")}</CardTitle>
-          <Link to="/in-house?tab=departures" className="text-xs font-medium text-brand-700 hover:underline">{t("View all")}</Link>
+          <Link to="/in-house?tab=departures" className="text-sm font-medium text-brand-700 hover:underline">{t("View all")}</Link>
         </CardHeader>
         <CardContent className="pt-1">
           <BulkStays
@@ -1132,7 +1132,7 @@ export default function Today() {
       <Card>
         <CardHeader>
           <CardTitle>{t("In-house guests")}</CardTitle>
-          <Link to="/in-house?tab=in-house" className="text-xs font-medium text-brand-700 hover:underline">
+          <Link to="/in-house?tab=in-house" className="text-sm font-medium text-brand-700 hover:underline">
             {t("{n} staying", { n: inhouseN })}
           </Link>
         </CardHeader>
@@ -1145,7 +1145,7 @@ export default function Today() {
       <Card>
         <CardHeader>
           <CardTitle>{t("Housekeeping")}</CardTitle>
-          <span className="text-xs text-zinc-400">
+          <span className="text-sm text-zinc-400">
             {t("{pct}% occupied · {occupied} of {total}", {
               pct: occupancyPct,
               occupied: occupied ?? 0,

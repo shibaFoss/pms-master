@@ -205,7 +205,7 @@ export default function RoomChangeDialog(props: {
                 onClick={() => setScope(k)}
                 className={cn(
                   "rounded-md px-3 py-1.5 font-medium",
-                  scope === k ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500",
+                  scope === k ? "bg-white text-zinc-900 " : "text-zinc-500",
                 )}
               >
                 {translate(label)}

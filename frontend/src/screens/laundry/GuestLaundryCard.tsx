@@ -57,7 +57,7 @@ export function GuestLaundryCard({ token }: Readonly<{ token: string }>) {
   }
 
   return (
-    <div className="mb-5 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
+    <div className="mb-5 rounded-xl border border-zinc-200 bg-white p-4 ">
       <div className="flex items-center gap-2">
         <Shirt className="size-5 text-brand-600" aria-hidden />
         <p className="font-medium">{translate("Laundry")}</p>

@@ -201,7 +201,7 @@ export default function WhatsAppChat() {
                 <div
                   key={m.name}
                   className={cn(
-                    "max-w-[78%] rounded-2xl px-3.5 py-2 text-sm shadow-sm",
+                    "max-w-[78%] rounded-2xl px-3.5 py-2 text-sm ",
                     m.direction === "Outbound"
                       ? "ml-auto rounded-br-md bg-brand-600 text-white"
                       : "rounded-bl-md border border-zinc-200 bg-white text-zinc-800",

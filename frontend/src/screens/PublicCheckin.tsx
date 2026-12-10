@@ -232,7 +232,7 @@ export default function PublicCheckin() {
     <div className="min-h-screen bg-zinc-50 px-4 py-8">
       <div className="mx-auto max-w-lg">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex size-12 items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
+          <div className="flex size-12 items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-white ">
             {p.logo_url ? (
               <img src={p.logo_url} alt="" className="size-full object-contain p-1" />
             ) : (
@@ -248,7 +248,7 @@ export default function PublicCheckin() {
           <LanguageSwitcher />
         </div>
 
-        <div className="mb-5 rounded-xl border border-zinc-200 bg-white p-4 text-sm shadow-sm">
+        <div className="mb-5 rounded-xl border border-zinc-200 bg-white p-4 text-sm ">
           <p className="font-medium">
             {guest.full_name} · {t("{type} room", { type: stay.room_type })}
           </p>
@@ -280,7 +280,7 @@ export default function PublicCheckin() {
             </p>
           </Banner>
         ) : (
-          <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
+          <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5 ">
             <p className="text-sm text-zinc-500">
               {t("Save time at the desk - fill your details now, show the ID once on arrival.")}
             </p>

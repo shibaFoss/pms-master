@@ -257,7 +257,7 @@ export default function PosSidePanel({
               <button key={k} onClick={() => onTab(k)}
                 className={cn("flex items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-semibold transition",
                   wide ? "px-4" : "flex-1",
-                  tab === k ? "bg-brand-600 text-white shadow-sm" : "text-zinc-600 hover:bg-white")}>
+                  tab === k ? "bg-brand-600 text-white " : "text-zinc-600 hover:bg-white")}>
                 <Icon className="size-4" />{l}
               </button>
             ))}
@@ -466,7 +466,7 @@ function OrdersTab({ outlet, refreshKey, onOpenBill, onHistory, waitingOn }: {
               <li key={r.name}>
                 <button type="button"
                   onClick={() => (r.state === "open" || r.state === "sent") ? onOpenBill(r.name) : setViewing(r.name)}
-                  className={cn("w-full rounded-2xl border bg-white px-3.5 py-2.5 text-start shadow-sm transition hover:border-brand-400",
+                  className={cn("w-full rounded-2xl border bg-white px-3.5 py-2.5 text-start transition hover:border-brand-400",
                     r.stale ? "border-rose-300" : "border-zinc-200")}>
                   <div className="flex items-center justify-between gap-2">
                     <span className="min-w-0 truncate text-base font-semibold text-zinc-800">

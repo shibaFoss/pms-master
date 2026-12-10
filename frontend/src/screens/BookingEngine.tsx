@@ -176,7 +176,7 @@ export default function BookingEngine() {
             <p className="text-xs text-zinc-500">{translate("Configure your direct-booking page settings.")}</p>
           </div>
           <div className="flex items-center gap-3">
-            <label className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 shadow-sm cursor-pointer hover:bg-zinc-50">
+            <label className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 cursor-pointer hover:bg-zinc-50">
               <input
                 type="checkbox"
                 className="size-4 accent-brand-600 rounded"
@@ -187,7 +187,7 @@ export default function BookingEngine() {
               href={`/book`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-zinc-200 px-3.5 py-1.5 text-sm font-medium text-zinc-700 shadow-sm hover:bg-zinc-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-zinc-200 px-3.5 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
             >
               <Eye className="size-4 text-zinc-500" />{translate("Preview Page")}</a>
           </div>

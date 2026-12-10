@@ -537,7 +537,7 @@ export default function AppShell() {
           cn(
             "my-1 flex items-center gap-2.5 rounded-lg border px-2 py-1.5 text-sm font-semibold transition-colors",
             isActive
-              ? "border-brand-700 bg-brand-600 text-white shadow-sm"
+              ? "border-brand-700 bg-brand-600 text-white "
               : "border-brand-100 bg-gradient-to-r from-brand-50 to-white text-brand-800 hover:border-brand-200 hover:from-brand-100",
           )
         }

@@ -169,7 +169,7 @@ export default function Laundry() {
   const recent = board?.recent ?? []
 
   const OrderCard = ({ o }: { o: LaundryOrder }) => (
-    <li className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
+    <li className="rounded-2xl border border-zinc-200 bg-white p-4 ">
       <div className="flex items-center gap-3">
         {/* house orders have no room: the label is the name, not the number */}
         {o.order_type === "House" ? (
@@ -398,7 +398,7 @@ export default function Laundry() {
             className={cn(
               "rounded-lg px-4 py-1.5 transition",
               tab === id
-                ? "bg-white text-zinc-900 shadow-sm"
+                ? "bg-white text-zinc-900 "
                 : "text-zinc-500 hover:text-zinc-700",
             )}
             onClick={() => setTab(id)}
@@ -765,7 +765,7 @@ function OrderTypeToggle({
           className={cn(
             "flex-1 rounded-md px-3 py-1.5",
             value === ot
-              ? "bg-white text-zinc-900 shadow-sm"
+              ? "bg-white text-zinc-900 "
               : "text-zinc-500",
           )}
           onClick={() => onChange(ot)}

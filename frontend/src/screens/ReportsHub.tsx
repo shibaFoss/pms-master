@@ -109,7 +109,7 @@ export default function ReportsHub() {
               <Link
                 key={r.to}
                 to={r.to}
-                className="group flex gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm transition-colors hover:border-brand-300"
+                className="group flex gap-3 rounded-xl border border-zinc-200 bg-white p-4 transition-colors hover:border-brand-300"
               >
                 <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700">
                   <r.icon className="size-4" aria-hidden />

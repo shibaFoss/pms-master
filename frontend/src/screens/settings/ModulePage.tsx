@@ -278,7 +278,7 @@ export function ModulePage({
               <Link
                 key={r.to}
                 to={r.to}
-                className="group flex items-center justify-between rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-medium text-zinc-700 shadow-sm hover:border-brand-300 hover:text-brand-700"
+                className="group flex items-center justify-between rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-medium text-zinc-700 hover:border-brand-300 hover:text-brand-700"
               >
                 {t(r.label)}
                 <ArrowUpRight className="size-4 text-zinc-400 group-hover:text-brand-600" aria-hidden />

@@ -196,7 +196,7 @@ export default function InHouse() {
         </Banner>
       )}
 
-      <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white ">
         {shown.length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-zinc-400">
             {tab === "arrivals"

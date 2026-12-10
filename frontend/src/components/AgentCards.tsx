@@ -100,7 +100,7 @@ function StayCard({ reservation }: { reservation: string }) {
   }
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-3 shadow-sm">
+    <div className="rounded-xl border border-zinc-200 bg-white p-3 ">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="truncate text-sm font-semibold text-zinc-900">{stay.guest?.full_name}</div>
@@ -216,7 +216,7 @@ function QuoteCard({ card }: { card: Extract<AgentCard, { type: "quote" }> }) {
   const { t } = useT()
   const shell = useOutletContext<ShellContext | undefined>()
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-3 shadow-sm">
+    <div className="rounded-xl border border-zinc-200 bg-white p-3 ">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-sm font-semibold text-zinc-900">{card.room_type}</div>

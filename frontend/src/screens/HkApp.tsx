@@ -198,7 +198,7 @@ export default function HkApp() {
   const pool = (data?.tasks ?? []).filter((t) => t.claimable)
 
   const TaskCard = ({ task }: { task: HkTask }) => (
-    <li className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
+    <li className="rounded-2xl border border-zinc-200 bg-white p-4 ">
       <div className="flex items-center gap-3">
         <span className="text-3xl font-bold tabular-nums">{task.room_number}</span>
         <div className="min-w-0 flex-1">

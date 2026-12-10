@@ -271,7 +271,7 @@ export default function GoLiveImport({
             onClick={() => setTab(tb.id)}
             className={cn(
               "flex-1 rounded-lg px-3 py-2 text-left text-sm transition",
-              tab === tb.id ? "bg-white font-semibold text-zinc-900 shadow-sm" : "text-zinc-600 hover:text-zinc-900",
+              tab === tb.id ? "bg-white font-semibold text-zinc-900 " : "text-zinc-600 hover:text-zinc-900",
             )}
           >
             <span className="block">{t(tb.label)}</span>

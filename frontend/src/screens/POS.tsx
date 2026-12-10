@@ -1475,7 +1475,7 @@ export default function POS() {
             {outlets.map((o) => <option key={o.name} value={o.name}>{o.outlet_name}</option>)}
           </Select>
         </h1>
-        <div className="flex rounded-xl border border-zinc-200 bg-white p-1 shadow-sm">
+        <div className="flex rounded-xl border border-zinc-200 bg-white p-1 ">
           {ORDER_TYPES.map((ot) => (
             <button key={ot} onClick={() => { setOrderType(ot); if (selected) newOrder(); }}
               className={"rounded-lg px-3 py-1.5 text-sm transition " +
@@ -1613,7 +1613,7 @@ export default function POS() {
       </div>
 
       {/* phone: pane switcher */}
-      <div className="flex shrink-0 rounded-xl border border-zinc-200 bg-white p-1 shadow-sm md:hidden">
+      <div className="flex shrink-0 rounded-xl border border-zinc-200 bg-white p-1 md:hidden">
         {([["tables", t("Tables")], ["menu", t("Menu")], ["bill", t("Bill")]] as const).map(([k, l]) => (
           <button key={k} onClick={() => setMobilePane(k)}
             className={cn("flex-1 rounded-lg px-3 py-2 text-sm font-medium transition",
@@ -1662,7 +1662,7 @@ export default function POS() {
 
         {/* ── menu: category rail + item grid (the long add-items surface) ── */}
         <div className={cn(
-          "flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm",
+          "flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl border border-zinc-200 bg-white ",
           mobilePane === "menu" ? "flex" : "hidden md:flex",
         )}>
           {/* long side categories */}
@@ -1723,7 +1723,7 @@ export default function POS() {
 
         {/* ── right cart: header | tall item scroll | pay footer (Restro-style) ── */}
         <div className={cn(
-          "grid h-full min-h-0 w-full grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm",
+          "grid h-full min-h-0 w-full grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-2xl border border-zinc-200 bg-white ",
           "md:w-[min(42vw,36rem)] md:shrink-0 md:basis-[min(42vw,36rem)]",
           mobilePane === "bill" ? "grid" : "hidden md:grid",
         )}>
@@ -1913,7 +1913,7 @@ export default function POS() {
                 <ul className="space-y-2 pb-3">
                   {cart.map((l) => (
                     <li key={l.key}
-                      className="rounded-xl border border-zinc-200 bg-white p-3 shadow-sm">
+                      className="rounded-xl border border-zinc-200 bg-white p-3 ">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
                           <div className="text-base font-bold leading-snug text-zinc-900">{l.item_name}</div>
@@ -2394,7 +2394,7 @@ function VegMark({ veg }: { veg: number }) {
 function MenuCard({ it, onAdd }: { it: MenuItem; onAdd: () => void }) {
   return (
     <button type="button" onClick={onAdd}
-      className="group flex min-h-[5rem] flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white text-left shadow-sm transition hover:border-brand-500 hover:shadow-md active:scale-[0.98]">
+      className="group flex min-h-[5rem] flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white text-left transition hover:border-brand-500 active:scale-[0.98]">
       {it.image && <img src={it.image} alt="" className="h-20 w-full object-cover" />}
       <div className="flex flex-1 flex-col justify-between gap-1.5 p-2.5">
         <div className="flex items-start gap-1.5">

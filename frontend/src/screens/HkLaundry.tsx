@@ -70,7 +70,7 @@ export default function HkLaundry({ rooms }: { rooms: Room[] }) {
   }
 
   const OrderCard = ({ o }: { o: LaundryOrder }) => (
-    <li className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
+    <li className="rounded-2xl border border-zinc-200 bg-white p-4 ">
       <div className="flex items-center gap-3">
         <span className="text-2xl font-bold tabular-nums">{o.room_no}</span>
         <div className="min-w-0 flex-1">

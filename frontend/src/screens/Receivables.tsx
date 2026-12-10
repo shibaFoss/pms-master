@@ -531,7 +531,7 @@ function AccountPage({ account }: { account: string }) {
           ["history", translate("Account history")],
         ] as const).map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-            className={`rounded-md px-3 py-1.5 ${tab === k ? "bg-white font-medium shadow-sm" : "text-zinc-600 hover:text-zinc-900"}`}>
+            className={`rounded-md px-3 py-1.5 ${tab === k ? "bg-white font-medium " : "text-zinc-600 hover:text-zinc-900"}`}>
             {label}
           </button>
         ))}

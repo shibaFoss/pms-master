@@ -618,7 +618,7 @@ export default function RegistrationCard() {
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]">
         {/* ── the printable card ─────────────────────────────── */}
-        <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm print:border-0 print:p-0 print:shadow-none">
+        <div className="rounded-xl border border-zinc-200 bg-white p-6 print:border-0 print:p-0 print:shadow-none">
           <div className="mb-5 flex items-start justify-between gap-4 border-b border-zinc-300 pb-4">
             <div className="flex items-start gap-3">
               {d.property.logo_url && (

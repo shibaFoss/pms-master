@@ -34,7 +34,7 @@ export default function AlertSettings() {
   return (
     <div className="px-1">
       {open && (
-        <div className="mb-2 rounded-xl border border-zinc-200 bg-white p-3 shadow-sm">
+        <div className="mb-2 rounded-xl border border-zinc-200 bg-white p-3 ">
           <Switch pref="notify" title={t("Notifications")}
             hint={t("An alert on screen when a booking, ticket or laundry order comes in.")} />
           <Switch pref="sound" disabled={!notify} title={t("Notification sound")}

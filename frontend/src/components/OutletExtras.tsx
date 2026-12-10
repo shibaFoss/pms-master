@@ -65,7 +65,7 @@ function BillPreview({ design, bits }: { design: Design; bits: Bits }) {
   }, [doc])
 
   return (
-    <div className="mx-auto mt-3 overflow-hidden border border-zinc-300 bg-white shadow-sm"
+    <div className="mx-auto mt-3 overflow-hidden border border-zinc-300 bg-white "
       style={{ width: 302 * SCALE, height: height * SCALE }}>
       <iframe ref={ref} title={t("Receipt design")} srcDoc={doc} sandbox="allow-same-origin" tabIndex={-1}
         style={{ width: "80mm", height, border: 0, background: "#fff", transform: `scale(${SCALE})`, transformOrigin: "0 0" }} />
