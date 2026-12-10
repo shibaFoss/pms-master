@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { Check, ExternalLink, Lightbulb, Loader2, Printer, TriangleAlert } from "lucide-react"
+import { ArrowRight, Building2, Check, CheckCheck, ExternalLink, Loader2, Plus, Printer, RotateCcw, Scissors, ShieldAlert, TriangleAlert, Wallet, X } from "lucide-react"
 import { call, newIdempotencyKey } from "../lib/api"
 import { MAX_LINES, allocate, isCash, splitProblem, splitTotals, type PayLine } from "../lib/splitPayment"
 import { checkOutWithCredit } from "./CreditCheckout"
@@ -257,7 +257,7 @@ function Section(props: { title: string; tone?: "warn" | "info" | "ok"; children
     <section
       className={cn(
         "rounded-xl border p-3 sm:p-4",
-        props.tone === "warn" && "border-amber-200 bg-amber-50/60",
+        props.tone === "warn" && "border-amber-200 bg-accent-50",
         props.tone === "info" && "border-sky-200 bg-sky-50/50",
         props.tone === "ok" && "border-emerald-200 bg-emerald-50/60",
         !props.tone && "border-zinc-200",
@@ -764,7 +764,7 @@ export default function CheckOutDialog(props: {
 
   const footer = (
     <StepFlowFooter
-      start={<Button variant="outline" onClick={close}>{checkedOut ? t("Close") : t("Cancel")}</Button>}
+      start={<Button variant="outline" onClick={close}><X className="size-4" aria-hidden />{checkedOut ? t("Close") : t("Cancel")}</Button>}
       error={error}
       busy={busy || !ctx}
       onBack={!flow.isFirst && !(checkedOut && current === "invoice") ? flow.back : undefined}
@@ -812,7 +812,6 @@ export default function CheckOutDialog(props: {
 
           {ctx.sop.next_tip && !checkedOut && !tipIsGroupNote && (
             <Banner kind="warning">
-              <Lightbulb className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
               <p>{t(ctx.sop.next_tip)}</p>
             </Banner>
           )}
@@ -887,6 +886,7 @@ export default function CheckOutDialog(props: {
                   onDone={() => { setChangingCompany(false); setCompanyOk(false); void load() }} />
               ) : (
                 <Button variant="outline" onClick={() => setChangingCompany(true)}>
+                  <Building2 className="size-4" aria-hidden />
                   {t("Change company")}
                 </Button>
               ))}
@@ -993,11 +993,13 @@ export default function CheckOutDialog(props: {
                           <span className="flex flex-wrap items-center gap-2">
                             {b.can_mark_ready && (
                               <Button variant="outline" disabled={busy} onClick={() => void markReady(b)}>
+                                <Check className="size-4" aria-hidden />
                                 {t("Bag is back: mark ready")}
                               </Button>
                             )}
                             {b.can_post_to_room && (
                               <Button variant="outline" disabled={busy} onClick={() => void postToRoom(b)}>
+                                <ArrowRight className="size-4" aria-hidden />
                                 {b.kind === "laundry" ? t("Hand back and post to room") : t("Post to room")}
                               </Button>
                             )}
@@ -1017,6 +1019,7 @@ export default function CheckOutDialog(props: {
                                 <Button variant="ghost"
                                   disabled={busy || !ctx.till.open || !!cardProblem(outletModes[b.name] || b.pay_modes[0], outletCards[b.name]?.network)}
                                   onClick={() => void payAtOutlet(b)}>
+                                  <Wallet className="size-4" aria-hidden />
                                   {t("Settle separately")}
                                 </Button>
                               </>
@@ -1150,6 +1153,7 @@ export default function CheckOutDialog(props: {
                       onChange={(e) => setEarlyReason(e.target.value)}/>
                   </label>
                   <Button disabled={busy || !earlyReason.trim()} onClick={() => void shortenStay()}>
+                    <Scissors className="size-4" aria-hidden />
                     {t("Shorten the stay")}
                   </Button>
                   {!earlyProblems.length && (
@@ -1201,6 +1205,7 @@ export default function CheckOutDialog(props: {
                     )}
                     <div className="sm:col-span-3">
                       <Button disabled={busy || !(Number(lateAmt) > 0)} onClick={() => void addLateFee()}>
+                        <Plus className="size-4" aria-hidden />
                         {t("Add late check-out fee")}
                       </Button>
                     </div>
@@ -1276,6 +1281,7 @@ export default function CheckOutDialog(props: {
                   onDone={() => { setChangingCompany(false); setCompanyOk(false); void load() }} />
               ) : (
                 <Button variant="outline" onClick={() => setChangingCompany(true)}>
+                  <Building2 className="size-4" aria-hidden />
                   {t("Change company")}
                 </Button>
               ))}
@@ -1396,9 +1402,10 @@ export default function CheckOutDialog(props: {
                     ))}
                   </div>
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <button type="button" className="font-medium text-brand-700 hover:underline disabled:opacity-40"
+                    <button type="button" className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline disabled:opacity-40"
                       disabled={payLines.length >= MAX_LINES} onClick={addLine}>
-                      {t("+ Add another payment mode")}
+                      <Plus className="size-3.5" aria-hidden />
+                      {t("Add another payment mode")}
                     </button>
                     <span className="tabular-nums text-zinc-600">
                       {t("Entered {entered} · Left {left}", { entered: fmt(splitTotal.entered), left: fmt(splitTotal.left) })}
@@ -1408,6 +1415,7 @@ export default function CheckOutDialog(props: {
                     <p className="mt-1 text-xs text-amber-700">{splitIssue}</p>
                   )}
                   <Button className="mt-3 w-full sm:w-auto" disabled={busy || !ctx.till_open || Boolean(splitIssue)} onClick={() => void collect()}>
+                    <Wallet className="size-4" aria-hidden />
                     {t("Collect {amount}", { amount: fmt(collectTotal) })}
                   </Button>
                 </Section>
@@ -1440,6 +1448,7 @@ export default function CheckOutDialog(props: {
                   </label>
                   <Button className="mt-3 w-full sm:w-auto" disabled={busy || !ctx.till_open || !refundReason.trim()}
                     onClick={() => void refund()}>
+                    <RotateCcw className="size-4" aria-hidden />
                     {t("Refund {amount}", { amount: fmt(refundTotal) })}
                   </Button>
                 </Section>
@@ -1462,6 +1471,7 @@ export default function CheckOutDialog(props: {
                   <Button className="mt-2" variant="outline"
                     disabled={busy || !(Number(withholdAmt) > 0) || !withholdReason.trim()}
                     onClick={() => void withhold()}>
+                    <ShieldAlert className="size-4" aria-hidden />
                     {t("Withhold for damage")}
                   </Button>
                 </Section>
@@ -1497,6 +1507,7 @@ export default function CheckOutDialog(props: {
                     for (const s of guestSteps) if (s.step_key) next[s.step_key] = true
                     return next
                   })}>
+                  <CheckCheck className="size-3.5" aria-hidden />
                   {t("Tick all")}
                   <kbd className="ms-1.5 rounded border border-zinc-300 bg-zinc-50 px-1 py-0.5 text-xs font-semibold text-zinc-500">A</kbd>
                 </Button>
@@ -1667,6 +1678,7 @@ export default function CheckOutDialog(props: {
                             </a>
                           ) : (
                             <Button variant="outline" disabled={busy || !ctx.till.open} onClick={() => void invoice([f.folio])}>
+                              <Printer className="size-4" aria-hidden />
                               {t("Close and generate invoice")}
                             </Button>
                           )}
@@ -1676,6 +1688,7 @@ export default function CheckOutDialog(props: {
                     {readyInvoices.length > 1 && (
                       <Button className="mt-3" disabled={busy || !ctx.till.open}
                         onClick={() => void invoice(readyInvoices.map((f) => f.folio))}>
+                        <Printer className="size-4" aria-hidden />
                         {t("Generate all invoices")}
                       </Button>
                     )}

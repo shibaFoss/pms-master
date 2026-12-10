@@ -15,10 +15,11 @@
     header scrolls sideways rather than wrapping into a wall of pills. */
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
-import { ArrowLeft, Check, Minus, TriangleAlert } from "lucide-react"
+import { ArrowLeft, ArrowRight, Check, Minus, SkipForward, TriangleAlert } from "lucide-react"
 import { useT, t as translate } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import { Button } from "./ui/button"
+import { Banner } from "./ui/toast"
 
 export type StepStatus = "todo" | "current" | "done" | "skipped" | "blocked"
 
@@ -109,9 +110,9 @@ export function StepFlowHeader(props: {
                   className={cn(
                     "flex size-4 items-center justify-center rounded-full text-xs font-semibold",
                     status === "current" && "bg-brand-600 text-white",
-                    status === "done" && "bg-emerald-500 text-white",
+                    status === "done" && "bg-success text-white",
                     status === "skipped" && "bg-zinc-200 text-zinc-500",
-                    status === "blocked" && "bg-rose-500 text-white",
+                    status === "blocked" && "bg-danger text-white",
                     status === "todo" && "bg-zinc-100 text-zinc-500",
                   )}
                 >
@@ -144,9 +145,6 @@ export function StepFlowHeader(props: {
   )
 }
 
-/** Wizard buttons are pressed many times a shift, often on a tablet:
- *  bigger than the app's default. */
-const BIG = "h-11 min-w-24 px-5 text-base"
 
 export function StepFlowFooter(props: {
   /** Left-hand slot, e.g. a Cancel button. */
@@ -168,9 +166,7 @@ export function StepFlowFooter(props: {
   return (
     <div className="flex w-full flex-col gap-2">
       {props.error ? (
-        <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
-          {translate(props.error)}
-        </p>
+        <Banner kind="error">{translate(props.error)}</Banner>
       ) : null}
       {props.continueDisabled && props.disabledReason && !props.busy ? (
         <p className="text-end text-xs text-zinc-500" data-testid="disabled-reason">
@@ -181,17 +177,19 @@ export function StepFlowFooter(props: {
         {props.start}
         <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
           {props.onBack && (
-            <Button variant="outline" className={BIG} disabled={props.busy} onClick={props.onBack}>
+            <Button variant="outline" disabled={props.busy} onClick={props.onBack}>
               <ArrowLeft className="size-4" aria-hidden />{t("Back")}
             </Button>
           )}
           {props.onSkip && (
-            <Button variant="ghost" className={BIG} disabled={props.busy} onClick={props.onSkip}>
+            <Button variant="ghost" disabled={props.busy} onClick={props.onSkip}>
+              <SkipForward className="size-4" aria-hidden />
               {t("Skip")}
             </Button>
           )}
           {props.onContinue && (
-            <Button className={BIG} disabled={props.busy || props.continueDisabled} onClick={props.onContinue}>
+            <Button disabled={props.busy || props.continueDisabled} onClick={props.onContinue}>
+              <ArrowRight className="size-4" aria-hidden />
               {props.continueLabel ?? t("Continue")}
             </Button>
           )}
