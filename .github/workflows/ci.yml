@@ -29,6 +29,7 @@ jobs:
       - run: npm run i18n:check
         working-directory: frontend
       - run: npm run languages:check
+      - run: npm run ui-tokens:check
         working-directory: frontend
       - name: UI language fallback rules
         run: python3 -m unittest pms_master.tests.test_ui_language_logic
