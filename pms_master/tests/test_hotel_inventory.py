@@ -170,6 +170,45 @@ class TestPurchaseFlow(HotelInventoryCase):
         self.assertEqual(frappe.db.get_value("Inventory Requisition", req, "status"), "Converted")
         self.assertEqual(frappe.db.get_value("Inventory Purchase Order", po, "supplier"), self.vendor)
 
+    def test_cancel_purchase_order_requires_reason(self):
+        po = hi.create_purchase_order(PROP_A, self.vendor, [
+            {"item": self.soap, "qty_ordered": 5, "unit_price": 5}])["name"]
+        with self.assertRaises(frappe.ValidationError):
+            hi.cancel_purchase_order(PROP_A, po, "")
+        hi.cancel_purchase_order(PROP_A, po, "UT duplicate order")
+        self.assertEqual(frappe.db.get_value("Inventory Purchase Order", po, "status"), "Cancelled")
+
+    def test_po_over_approval_limit_needs_hotel_admin(self):
+        self._set(PROP_A, "inventory_po_approval_limit", 100)
+        po = hi.create_purchase_order(PROP_A, self.vendor, [
+            {"item": self.soap, "qty_ordered": 5, "unit_price": 30}])["name"]
+        ensure_user("ut.hi.finance@test.local", ["Finance"])
+        frappe.set_user("ut.hi.finance@test.local")  # nosemgrep: frappe-setuser -- limit test
+        try:
+            with self.assertRaises(frappe.PermissionError):
+                hi.approve_purchase_order(PROP_A, po)
+        finally:
+            frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- restore
+        hi.approve_purchase_order(PROP_A, po)
+        self.assertEqual(frappe.db.get_value("Inventory Purchase Order", po, "status"), "Approved")
+
+    def test_send_po_emails_supplier_and_detail_has_lines(self):
+        from unittest.mock import patch
+
+        supplier = payables.save_vendor(PROP_A, "UT Email Supplier", email="po@supplier.test")["vendor"]
+        po = hi.create_purchase_order(PROP_A, supplier, [
+            {"item": self.soap, "qty_ordered": 4, "unit_price": 25}])["name"]
+        hi.approve_purchase_order(PROP_A, po)
+        detail = hi.purchase_order_detail(PROP_A, po)
+        self.assertEqual(detail["supplier_email"], "po@supplier.test")
+        self.assertEqual(detail["grand_total"], 100)
+        self.assertEqual(detail["items"][0]["amount"], 100)
+        with patch("frappe.sendmail") as sendmail:
+            sent = hi.send_purchase_order(PROP_A, po)
+        self.assertEqual(sent["email_sent_to"], "po@supplier.test")
+        self.assertEqual(sent["status"], "Sent")
+        self.assertEqual(sendmail.call_args.kwargs["recipients"], ["po@supplier.test"])
+
     def test_self_approval_refused_unless_allowed(self):
         self._set(PROP_A, "inventory_allow_self_approval", 0)
         req = hi.create_requisition(PROP_A, "Housekeeping", [
@@ -207,6 +246,14 @@ class TestTransfersIssuesReturns(HotelInventoryCase):
         hi.approve_transfer(PROP_A, tr)
         with self.assertRaises(frappe.ValidationError):
             hi.dispatch_transfer(PROP_A, tr)
+
+    def test_cancel_draft_transfer_requires_reason(self):
+        tr = hi.create_transfer(PROP_A, self.main, self.hk_store, [
+            {"item": self.soap, "qty_requested": 5}])["name"]
+        with self.assertRaises(frappe.ValidationError):
+            hi.cancel_transfer(PROP_A, tr, "")
+        hi.cancel_transfer(PROP_A, tr, "UT no longer needed")
+        self.assertEqual(frappe.db.get_value("Inventory Stock Transfer", tr, "status"), "Cancelled")
 
     def test_issue_consumption_and_return(self):
         self.receive(50, self.shampoo, cost=10)
@@ -267,6 +314,22 @@ class TestAdjustCountWastage(HotelInventoryCase):
         hi.approve_stock_count(PROP_A, count)
         hi.post_stock_count(PROP_A, count)
         self.assertEqual(self.balance(self.main, self.soap), 1000)
+
+    def test_set_stock_levels_drive_low_stock_status(self):
+        self.receive(5, self.soap, cost=5)
+        hi.set_stock_levels(PROP_A, self.main, self.soap, min_level=10,
+                            reorder_level=8, reorder_qty=20)
+        bal = hi.stock_balance(PROP_A, self.main, self.soap)
+        self.assertEqual(bal["min_level"], 10)
+        self.assertEqual(bal["status"], "REORDER")
+
+    def test_recount_starts_a_fresh_count(self):
+        self.receive(10, self.soap, cost=5)
+        count = hi.create_stock_count(PROP_A, self.main)["name"]
+        again = hi.recount_stock_count(PROP_A, count)["name"]
+        self.assertNotEqual(again, count)
+        self.assertEqual(frappe.db.get_value("Inventory Stock Count", again, "status"), "Draft")
+        self.assertEqual(frappe.db.get_value("Inventory Stock Count", again, "notes"), "Recount")
 
     def test_wastage_reduces_stock(self):
         self.receive(10, self.soap, cost=5)

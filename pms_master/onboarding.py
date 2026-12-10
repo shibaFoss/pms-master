@@ -125,7 +125,7 @@ def setup_checklist(property: str) -> dict:
 	if "inventory" in mods:
 		add("inventory", _("Inventory items"), n("Inventory Item") > 0,
 		    _("Stores items, suppliers and locations to transfer, issue and count."),
-		    "/hotel-inventory?t=items")
+		    "/hotel-inventory/items")
 	users = frappe.db.sql(
 		"""SELECT COUNT(DISTINCT parent) FROM `tabHas Role`
 		   WHERE parenttype='User' AND role IN ('Front Desk','Housekeeping','Finance','Hotel Admin','Storekeeper')""")[0][0]

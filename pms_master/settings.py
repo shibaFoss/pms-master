@@ -400,7 +400,7 @@ MODULES: tuple[Module, ...] = (
 	Module(
 		"inventory", "Hotel Inventory", "Items, purchasing, receipts, transfers, counts, assets and the finance link.",
 		editors=("Hotel Admin", "Finance"), toggle=True,
-		related=(("Hotel Inventory", "/hotel-inventory"), ("Payables", "/payables"),
+		related=(("Hotel Inventory", "/hotel-inventory/dashboard"), ("Payables", "/payables"),
 		         ("Profit and loss", "/profit-and-loss")),
 		sections=(
 			Section("general", "General inventory", "How general stock moves and who may bend the rules.", (
@@ -413,6 +413,9 @@ MODULES: tuple[Module, ...] = (
 				S("inventory_adjustment_approval_amount", "Adjustments auto-approve up to", "number", 0, min=0,
 				  unit="value",
 				  hint="0: every adjustment needs approval. Above 0, adjustments worth less than this post without a second person."),
+				S("inventory_po_approval_limit", "Purchase orders over this need Hotel Admin approval", "number", 0, min=0,
+				  unit="value",
+				  hint="0: anyone with PO approval permission can approve any order. Above 0, orders over this amount can only be approved by a Hotel Admin."),
 			)),
 			Section("finance_link", "Inventory to finance", "When stock costs hit the books. Defaults keep today's books unchanged.", (
 				S("inventory_expense_policy", "Expense stock when", "select", "On purchase",

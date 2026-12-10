@@ -194,6 +194,13 @@ def expense_policy(property: str) -> str:
     return get_setting(property, "inventory_expense_policy") or "On purchase"
 
 
+def po_approval_limit(property: str) -> float:
+    """0 = anyone holding PO approval permission may approve any order.
+    Above the limit only a Hotel Admin (or IT) may approve - set in
+    Settings -> Hotel Inventory."""
+    return flt(get_setting(property, "inventory_po_approval_limit") or 0)
+
+
 def emit_financial_event(property: str, event_type: str, source_doctype: str,
                          source_name: str, amount: float, *,
                          lines: list | None = None, department: str | None = None,
@@ -392,7 +399,7 @@ def _low_stock_note(property: str, location: str, item: str,
         loc_name = frappe.db.get_value("Inventory Location", location, "location_name")
         notifications.record(property, "inventory",
                              f"Low stock - {name}: {after:g} left at {loc_name} (minimum {par:g})",
-                             doctype="Inventory Item", name=item, route="/hotel-inventory")
+                             doctype="Inventory Item", name=item, route="/hotel-inventory/items")
     except Exception:
         pass
 
@@ -1181,6 +1188,17 @@ def approve_purchase_order(property: str, purchase_order: str):
     doc = _po_doc(property, purchase_order)
     if doc.status != "Draft":
         frappe.throw(_("Only a draft purchase order can be approved."))
+    limit = po_approval_limit(property)
+    if (
+        limit
+        and flt(doc.grand_total) > limit
+        and frappe.session.user != "Administrator"
+        and not (set(frappe.get_roles()) & {"Hotel Admin", "System Manager", "Administrator"})
+    ):
+        frappe.throw(
+            _("This purchase order is over the approval limit ({0}) - a Hotel Admin must approve it.").format(limit),
+            frappe.PermissionError,
+        )
     doc.status = "Approved"
     doc.approved_by = frappe.session.user
     doc.save(ignore_permissions=True)
@@ -1190,13 +1208,53 @@ def approve_purchase_order(property: str, purchase_order: str):
 @frappe.whitelist(methods=["POST"])
 @require_perm("Inventory Purchase Order", "create_purchase_order",
               scope={"purchase_order": "Inventory Purchase Order"})
-def send_purchase_order(property: str, purchase_order: str):
+def send_purchase_order(property: str, purchase_order: str, recipient: str | None = None):
     doc = _po_doc(property, purchase_order)
     if doc.status != "Approved":
         frappe.throw(_("Only an approved purchase order can be sent to the supplier."))
+    to = (recipient or "").strip() or frappe.db.get_value("Vendor", doc.supplier, "email")
+    sent_to = None
+    if to:
+        from frappe.utils import escape_html
+
+        supplier_name = frappe.db.get_value("Vendor", doc.supplier, "vendor_name") or doc.supplier
+        delivery = (
+            frappe.db.get_value("Inventory Location", doc.delivery_location, "location_name")
+            if doc.delivery_location
+            else None
+        ) or doc.delivery_location or "-"
+        rows_html = "".join(
+            "<tr>"
+            f"<td>{escape_html(frappe.db.get_value('Inventory Item', r.item, 'item_name') or r.item)}</td>"
+            f"<td>{flt(r.qty_ordered):g} {escape_html(r.purchase_uom or '')}</td>"
+            f"<td>{flt(r.unit_price):,.2f}</td>"
+            f"<td>{flt(r.qty_ordered) * flt(r.unit_price) * (1 - flt(r.discount_pct or 0) / 100):,.2f}</td>"
+            "</tr>"
+            for r in doc.items
+        )
+        html = (
+            f"<p>Dear {escape_html(supplier_name)},</p>"
+            f"<p>Please supply the following against Purchase Order <strong>{escape_html(doc.name)}</strong> "
+            f"for {escape_html(property)}, delivery to {escape_html(delivery)}"
+            f"{' by ' + escape_html(str(doc.expected_delivery_date)) if doc.expected_delivery_date else ''}.</p>"
+            "<table border='1' cellspacing='0' cellpadding='6'>"
+            "<tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr>"
+            f"{rows_html}</table>"
+            f"<p><strong>Total: {flt(doc.grand_total):,.2f}</strong></p>"
+            "<p>Please quote the purchase order number on your delivery note and invoice.</p>"
+        )
+        frappe.sendmail(
+            recipients=[to],
+            subject=_(f"Purchase Order {doc.name} - {property}"),
+            message=html,
+            reference_doctype="Inventory Purchase Order",
+            reference_name=doc.name,
+            now=False,
+        )
+        sent_to = to
     doc.status = "Sent"
     doc.save(ignore_permissions=True)
-    return {"ok": True, "name": doc.name, "status": doc.status}
+    return {"ok": True, "name": doc.name, "status": doc.status, "email_sent_to": sent_to}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -1235,6 +1293,39 @@ def purchase_orders(property: str, status: str | None = None, supplier: str | No
     total = len(rows)
     start = max(0, (int(page or 1) - 1) * int(page_length or 50))
     return {"rows": rows[start:start + int(page_length or 50)], "total": total}
+
+
+@frappe.whitelist()
+@require_perm("Inventory Item", "view_inventory")
+def purchase_order_detail(property: str, purchase_order: str):
+    doc = _po_doc(property, purchase_order)
+    items = []
+    for r in doc.items:
+        items.append({
+            "item": r.item,
+            "item_name": frappe.db.get_value("Inventory Item", r.item, "item_name") or r.item,
+            "qty_ordered": flt(r.qty_ordered),
+            "purchase_uom": r.purchase_uom,
+            "unit_price": flt(r.unit_price),
+            "discount_pct": flt(r.discount_pct or 0),
+            "amount": round(flt(r.qty_ordered) * flt(r.unit_price) * (1 - flt(r.discount_pct or 0) / 100), 2),
+            "qty_received": flt(r.qty_received),
+        })
+    return {
+        "name": doc.name, "status": doc.status, "supplier": doc.supplier,
+        "supplier_name": frappe.db.get_value("Vendor", doc.supplier, "vendor_name") or doc.supplier,
+        "supplier_email": frappe.db.get_value("Vendor", doc.supplier, "email"),
+        "purchase_date": doc.purchase_date, "expected_delivery_date": doc.expected_delivery_date,
+        "delivery_location": doc.delivery_location,
+        "delivery_location_name": (
+            frappe.db.get_value("Inventory Location", doc.delivery_location, "location_name")
+            if doc.delivery_location else None
+        ),
+        "amount_before_tax": flt(doc.amount_before_tax), "tax_amount": flt(doc.tax_amount),
+        "grand_total": flt(doc.grand_total), "requisition": doc.requisition,
+        "payment_terms": doc.payment_terms, "notes": doc.notes,
+        "items": items,
+    }
 
 
 def _refresh_po_status(doc) -> None:
