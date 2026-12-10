@@ -501,13 +501,13 @@ function InHouseTable({
     <div className="hidden overflow-x-auto sm:block">
       <table className="w-full min-w-[560px] text-sm">
         <thead>
-          <tr className="text-start text-xs font-medium uppercase tracking-wider text-zinc-400">
-            <th className="pb-2 ps-1 font-medium">{t("Guest")}</th>
-            <th className="pb-2 font-medium">{t("Room")}</th>
-            <th className="pb-2 font-medium">{t("Source")}</th>
-            <th className="pb-2 font-medium">{t("Balance")}</th>
-            <th className="pb-2 font-medium">{t("Stay")}</th>
-            <th className="pb-2 pe-1 text-end font-medium">{t("Check-out")}</th>
+          <tr className="text-xs font-medium uppercase tracking-wider text-zinc-400">
+            <th className="rounded-l-lg bg-zinc-50 py-2.5 pe-2 ps-1 text-start font-medium">{t("Guest")}</th>
+            <th className="bg-zinc-50 py-2.5 text-start font-medium">{t("Room")}</th>
+            <th className="bg-zinc-50 py-2.5 text-start font-medium">{t("Source")}</th>
+            <th className="bg-zinc-50 py-2.5 text-start font-medium">{t("Balance")}</th>
+            <th className="bg-zinc-50 py-2.5 text-start font-medium">{t("Stay")}</th>
+            <th className="rounded-r-lg bg-zinc-50 py-2.5 pe-1 text-end font-medium">{t("Check-out")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-100">
@@ -1136,7 +1136,7 @@ export default function Today() {
             {t("{n} staying", { n: inhouseN })}
           </Link>
         </CardHeader>
-        <CardContent className="pt-1">
+        <CardContent className="pt-3">
           <InHouseTable rows={snap?.in_house ?? []} today={snap?.date} />
         </CardContent>
       </Card>
