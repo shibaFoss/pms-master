@@ -759,8 +759,9 @@ function HistoryTab({ room }: { room: string }) {
   if (error) return <p className="text-sm text-rose-700">{translate(error)}</p>
   if (!h) return <Empty>{t("Loading…")}</Empty>
   return (
-    <div>
-      <Section title={t("Who stayed here")}>
+    <div className="space-y-4">
+      <div className="rounded-xl border border-zinc-200 p-3">
+        <h3 className="mb-2 text-sm font-semibold text-zinc-800">{t("Who stayed here")}</h3>
         {h.stays.length === 0 ? (
           <Empty>{t("No stays recorded in this room yet.")}</Empty>
         ) : (
@@ -795,9 +796,10 @@ function HistoryTab({ room }: { room: string }) {
             ))}
           </ul>
         )}
-      </Section>
+      </div>
 
-      <Section title={t("Who cleaned it")}>
+      <div className="rounded-xl border border-zinc-200 p-3">
+        <h3 className="mb-2 text-sm font-semibold text-zinc-800">{t("Who cleaned it")}</h3>
         {h.housekeeping.length === 0 ? (
           <Empty>{t("No housekeeping work recorded yet.")}</Empty>
         ) : (
@@ -846,9 +848,10 @@ function HistoryTab({ room }: { room: string }) {
             </ul>
           </details>
         )}
-      </Section>
+      </div>
 
-      <Section title={t("Maintenance and service tickets")}>
+      <div className="rounded-xl border border-zinc-200 p-3">
+        <h3 className="mb-2 text-sm font-semibold text-zinc-800">{t("Maintenance and service tickets")}</h3>
         {h.tickets.length === 0 ? (
           <Empty>{t("No tickets for this room.")}</Empty>
         ) : (
@@ -878,9 +881,10 @@ function HistoryTab({ room }: { room: string }) {
             ))}
           </ul>
         )}
-      </Section>
+      </div>
 
-      <Section title={t("Room moves")}>
+      <div className="rounded-xl border border-zinc-200 p-3">
+        <h3 className="mb-2 text-sm font-semibold text-zinc-800">{t("Room moves")}</h3>
         {h.moves.length === 0 ? (
           <Empty>{t("No guest was moved into or out of this room.")}</Empty>
         ) : (
@@ -906,7 +910,7 @@ function HistoryTab({ room }: { room: string }) {
             ))}
           </ul>
         )}
-      </Section>
+      </div>
     </div>
   )
 }
