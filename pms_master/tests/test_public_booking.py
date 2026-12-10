@@ -79,7 +79,7 @@ class PublicBookingTestCase(IntegrationTestCase):
 		frappe.db.set_value("Property", self.property, {"meta_title": "Sea View Inn",
 			"meta_description": "Rooms <b>by</b> the sea.", "og_image": "/files/sea.jpg",
 			"booking_language": "es"})
-		shell = '<html lang="en"><head><meta\n  name="description"\n  content="PMS Master" />\n<title>PMS Master</title></head></html>'
+		shell = '<html lang="en"><head><meta\n  name="description"\n  content="PMS Master" />\n<title>PMS Master PMS</title></head></html>'
 		from pms_master.booking_slugs import slugify
 		frappe.form_dict.property = slugify(frappe.db.get_value("Property", self.property, "property_name"))
 		try:
@@ -223,6 +223,7 @@ class PublicBookingTestCase(IntegrationTestCase):
 
 	def test_multi_room_atomic_rollback_on_partial_failure(self):
 		from unittest.mock import patch
+
 		from pms_master import public_api
 		from pms_master.public_api import book
 

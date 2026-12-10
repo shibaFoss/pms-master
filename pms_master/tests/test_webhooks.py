@@ -369,9 +369,13 @@ class MoneyEventsTestCase(_WebhookCase):
 		                       status="Checked In")
 		return res, guest_folio(res.name)
 
-	def test_every_new_event_is_subscribable(self):
+	def test_every_new_event_is_subscribable_and_documented(self):
+		import os
+		with open(os.path.join(frappe.get_app_path("pms_master"), "..", "docs-site",
+		                       "integrations.md")) as handle:
+			doc = handle.read()
 		for event in wh.EVENTS:
-			self.assertIn(event, wh.EVENTS)
+			self.assertIn(f"`{event}`", doc, event)
 
 	def test_void_and_discount_fire_once_and_are_signed(self):
 		from pms_master import api
@@ -433,6 +437,17 @@ class MoneyEventsTestCase(_WebhookCase):
 		self.assertEqual(len(got), 1)
 		self.assertEqual((got[0]["scope"], got[0]["rate"], got[0]["room_type"]),
 		                 ("room_type", 1500.0, self.rt))
+
+	def test_rate_typed_in_the_rate_calendar(self):
+		from pms_master import rates
+		rates.set_night_prices(PROP_A, [{"room_type": self.rt, "date": d(10)}], price=1500)
+		got = self.fired("rate.overridden")
+		self.assertEqual(len(got), 1)
+		self.assertEqual((got[0]["scope"], got[0]["rate"], got[0]["room_type"]),
+		                 ("room_type", 1500.0, self.rt))
+		self.assertEqual((got[0]["start_date"], got[0]["end_date"]), (d(10), d(10)))
+		rates.clear_night_prices(PROP_A, [{"room_type": self.rt, "date": d(10)}])
+		self.assertEqual(len(self.fired("rate.overridden")), 1)  # clearing is not a typed rate
 
 	def test_ar_bill_and_payment(self):
 		from pms_master import api, ledger

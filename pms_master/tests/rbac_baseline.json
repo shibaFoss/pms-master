@@ -4428,6 +4428,11 @@
 "Hotel Admin",
 "System Manager"
 ],
+"owners.owner_portal": [
+"Administrator",
+"Hotel Admin",
+"System Manager"
+],
 "owners.my_portal": [
 "Administrator",
 "Hotel Admin",
