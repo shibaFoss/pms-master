@@ -122,9 +122,13 @@ def setup_checklist(property: str) -> dict:
 			add("tills", _("Tills"), n("Cashier Terminal") > 0,
 			    _("Name each till, tie it to an outlet. Without any, everyone uses the Default till."),
 			    "/cashier/board", "billing")
+	if "inventory" in mods:
+		add("inventory", _("Inventory items"), n("Inventory Item") > 0,
+		    _("Stores items, suppliers and locations to transfer, issue and count."),
+		    "/hotel-inventory?t=items")
 	users = frappe.db.sql(
 		"""SELECT COUNT(DISTINCT parent) FROM `tabHas Role`
-		   WHERE parenttype='User' AND role IN ('Front Desk','Housekeeping','Finance','Hotel Admin')""")[0][0]
+		   WHERE parenttype='User' AND role IN ('Front Desk','Housekeeping','Finance','Hotel Admin','Storekeeper')""")[0][0]
 	add("staff", _("Your team"), users > 1, _("Invite staff and give each the right role."),
 	    "/settings/staff", "settings")
 	done = sum(1 for i in items if i["done"])

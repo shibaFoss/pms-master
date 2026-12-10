@@ -51,7 +51,7 @@ with open(os.path.join(os.path.dirname(__file__), "rbac_baseline.json")) as _f:
 	BASELINE = json.load(_f)
 BUILTIN = ("Front Desk", "Finance", "Revenue Manager", "Night Auditor", "Housekeeping",
            "Housekeeping Supervisor", "F&B Manager", "PMS Master Agent", "POS Integrator",
-           "Hotel Admin", "System Manager")
+           "Hotel Admin", "System Manager", "Storekeeper")
 _SKIP = ("pms_master.tests", "pms_master.patches", "pms_master.scripts", "pms_master.pms_master", "pms_master.www",
          "pms_master.templates", "pms_master.public", "pms_master.translations")
 

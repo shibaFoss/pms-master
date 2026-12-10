@@ -7353,5 +7353,11 @@
   "Cashier tills, guest bills, payment ledgers, supplier bills, night audit and accounting export.": "ಕ್ಯಾಷಿಯರ್ ಟಿಲ್, ಅತಿಥಿ ಬಿಲ್ಲುಗಳು, ಪಾವತಿ ಲೆಡ್ಜರ್‌ಗಳು, ಪೂರೈಕೆದಾರರ ಬಿಲ್ಲುಗಳು, ರಾತ್ರಿ ಆಡಿಟ್ ಮತ್ತು ಲೆಕ್ಕಪತ್ರ ರಫ್ತು.",
   "Your direct booking page: property profile, photos, FAQs, SEO and online payments.": "ನಿಮ್ಮ ನೇರ ಬುಕಿಂಗ್ ಪುಟ: ಹೋಟೆಲ್ ಪ್ರೊಫೈಲ್, ಫೋಟೋಗಳು, ಎಫ್‌ಎಕ್ಯೂ, SEO ಮತ್ತು ಆನ್‌ಲೈನ್ ಪಾವತಿ.",
   "Hotel settings, staff roles and access, rooms setup, activity audit and the Marketplace.": "ಹೋಟೆಲ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು, ಸಿಬ್ಬಂದಿ ಪಾತ್ರಗಳು ಮತ್ತು ಪ್ರವೇಶ, ಕೊಠಡಿ ಸೆಟಪ್, ಚಟುವಟಿಕೆ ಆಡಿಟ್ ಮತ್ತು ಮಾರುಕಟ್ಟೆ.",
-  "Occupancy, bookings and earnings for the units you own, in one simple view.": "ನಿಮಗೆ ಸೇರಿದ ಘಟಕಗಳ ವಾಸ್ತವ್ಯ, ಬುಕಿಂಗ್‌ಗಳು ಮತ್ತು ಆದಾಯ, ಒಂದು ಸರಳ ನೋಟದಲ್ಲಿ."
+  "Occupancy, bookings and earnings for the units you own, in one simple view.": "ನಿಮಗೆ ಸೇರಿದ ಘಟಕಗಳ ವಾಸ್ತವ್ಯ, ಬುಕಿಂಗ್‌ಗಳು ಮತ್ತು ಆದಾಯ, ಒಂದು ಸರಳ ನೋಟದಲ್ಲಿ.",
+  "Profile picture": "ಪ್ರೊಫೈಲ್ ಚಿತ್ರ",
+  "Confirm password": "ಪಾಸ್‌ವರ್ಡ್ ದೃಢೀಕರಿಸಿ",
+  "Leave password blank to email a link or share access yourself.": "ಲಿಂಕ್ ಇಮೇಲ್ ಮಾಡಲು ಅಥವಾ ನೀವೇ ಪ್ರವೇಶ ಹಂಚಿಕೊಳ್ಳಲು ಪಾಸ್‌ವರ್ಡ್ ಖಾಲಿ ಬಿಡಿ.",
+  "Password entered - no reset email needed.": "ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಲಾಗಿದೆ - ಮರುಹೊಂದಿಸುವ ಇಮೇಲ್ ಅಗತ್ಯವಿಲ್ಲ.",
+  "Password can only be set when adding staff.": "ಸಿಬ್ಬಂದಿಯನ್ನು ಸೇರಿಸುವಾಗ ಮಾತ್ರ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸಬಹುದು.",
+  "JPG / PNG / WebP profile picture. Optional.": "JPG / PNG / WebP ಪ್ರೊಫೈಲ್ ಚಿತ್ರ. ಐಚ್ಛಿಕ."
 }

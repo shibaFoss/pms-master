@@ -7353,5 +7353,11 @@
   "Cashier tills, guest bills, payment ledgers, supplier bills, night audit and accounting export.": "காசாளர் டில், விருந்தினர் பில்கள், கட்டணப் பேரேடுகள், சப்ளையர் பில்கள், இரவு தணிக்கை மற்றும் கணக்கியல் ஏற்றுமதி.",
   "Your direct booking page: property profile, photos, FAQs, SEO and online payments.": "உங்கள் நேரடி முன்பதிவு பக்கம்: ஹோட்டல் சுயவிவரம், புகைப்படங்கள், அடிக்கடி கேட்கப்படும் கேள்விகள், SEO மற்றும் ஆன்லைன் கட்டணம்.",
   "Hotel settings, staff roles and access, rooms setup, activity audit and the Marketplace.": "ஹோட்டல் அமைப்புகள், பணியாளர் பங்குகள் மற்றும் அணுகல், அறை அமைப்பு, செயல்பாடு தணிக்கை மற்றும் சந்தை.",
-  "Occupancy, bookings and earnings for the units you own, in one simple view.": "நீங்கள் வைத்திருக்கும் அலகுகளின் ஆக்கிரமிப்பு, முன்பதிவுகள் மற்றும் வருவாய், ஒரு எளிய காட்சியில்."
+  "Occupancy, bookings and earnings for the units you own, in one simple view.": "நீங்கள் வைத்திருக்கும் அலகுகளின் ஆக்கிரமிப்பு, முன்பதிவுகள் மற்றும் வருவாய், ஒரு எளிய காட்சியில்.",
+  "Profile picture": "சுயவிவரப் படம்",
+  "Confirm password": "பாஸ்வேர்டை உறுதிப்படுத்தவும்",
+  "Leave password blank to email a link or share access yourself.": "இணைப்பை மின்னஞ்சலில் அனுப்ப அல்லது அணுகலை நீங்களே பகிர கடவுச்சொல்லை காலியாக விடவும்.",
+  "Password entered - no reset email needed.": "கடவுச்சொல் உள்ளிடப்பட்டது - மீட்டமைப்பு மின்னஞ்சல் தேவையில்லை.",
+  "Password can only be set when adding staff.": "பணியாளர்களைச் சேர்க்கும் போது மட்டுமே கடவுச்சொல்லை அமைக்கலாம்.",
+  "JPG / PNG / WebP profile picture. Optional.": "JPG / PNG / WebP சுயவிவரப் படம். விருப்பம்."
 }

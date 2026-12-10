@@ -27,6 +27,8 @@ export default function ImageField(props: {
   onUploaded?: (url: string) => void
   /** Attach the File to this document field (needed for Attach Image). */
   attach?: { doctype: string; docname: string; fieldname: string }
+  /** Permission-checked upload transport; defaults to Frappe's upload_file. */
+  upload?: (file: File) => Promise<string>
   accept?: string
   placeholder?: string
 }) {
@@ -41,7 +43,7 @@ export default function ImageField(props: {
     setBusy(true)
     setErr(null)
     try {
-      const url = await uploadFile(f, props.attach)
+      const url = props.upload ? await props.upload(f) : await uploadFile(f, props.attach)
       props.onChange(url)
       props.onUploaded?.(url)
     } catch (e) {

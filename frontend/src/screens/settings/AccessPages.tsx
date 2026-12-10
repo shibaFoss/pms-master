@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { KeyRound, Search, UserPlus } from "lucide-react"
 
+import ImageField from "../../components/ImageField"
+import PhoneInput from "../../components/PhoneInput"
 import { Badge } from "../../components/ui/badge"
 import { Button } from "../../components/ui/button"
 import { Card } from "../../components/ui/card"
@@ -8,6 +10,7 @@ import { Sheet } from "../../components/ui/sheet"
 import { myProperties, type PropertyRow } from "../../lib/api"
 import { APPS } from "../../lib/apps"
 import { useT, t as translate, uiDateLocale } from "../../lib/i18n"
+import { isPhoneComplete } from "../../lib/phone"
 import { serverError } from "../../lib/resource"
 import { cn } from "../../lib/utils"
 import {
@@ -16,6 +19,7 @@ import {
   saveStaff,
   setModuleEnabled,
   staffRoles,
+  uploadStaffImage,
   type RoleInfo,
   type SettingsModule,
   type StaffInput,
@@ -255,14 +259,22 @@ function StaffSheet({
     email: row?.email ?? "",
     full_name: row?.full_name ?? "",
     job_title: row?.job_title ?? "",
+    phone: row?.phone ?? "",
+    user_image: row?.user_image ?? "",
     roles: row?.roles ?? [],
     properties: row ? row.properties : null,
     enabled: row ? Boolean(Number(row.enabled)) : true,
     send_welcome: false,
+    password: "",
   })
+  const [confirmPassword, setConfirmPassword] = useState("")
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const all = f.properties === null
+
+  const passwordChosen = !row && Boolean(f.password)
+  const passwordMismatch = passwordChosen && confirmPassword !== f.password
+  const phoneValid = row?.is_self || isPhoneComplete(f.phone)
 
   const toggleRole = (r: string) =>
     setF((s) => ({ ...s, roles: s.roles.includes(r) ? s.roles.filter((x) => x !== r) : [...s.roles, r] }))
@@ -274,6 +286,7 @@ function StaffSheet({
 
   const invalid =
     !f.email.trim() || !f.full_name.trim() || f.roles.length === 0 ||
+    !phoneValid || passwordMismatch || (passwordChosen && !confirmPassword) ||
     (f.properties !== null && f.properties.length === 0)
 
   async function submit() {
@@ -281,6 +294,8 @@ function StaffSheet({
     setErr(null)
     try {
       await saveStaff(f)
+      setF((current) => ({ ...current, password: "" }))
+      setConfirmPassword("")
       onSaved(f.full_name || f.email)
     } catch (e) {
       setErr(serverError(e))
@@ -336,6 +351,29 @@ function StaffSheet({
             />
           </label>
         </div>
+
+        <fieldset disabled={row?.is_self} className="space-y-4 disabled:opacity-60">
+          <div className="block">
+            <label htmlFor="staff-phone-number" className="mb-1 block text-sm font-medium text-zinc-700">
+              {t("Phone number")}
+            </label>
+            <PhoneInput
+              id="staff-phone-number"
+              ariaLabel={t("Phone number")}
+              value={f.phone ?? ""}
+              onChange={(phone) => setF((current) => ({ ...current, phone }))}
+            />
+          </div>
+          <ImageField
+            label="Profile picture"
+            hint="JPG / PNG / WebP profile picture. Optional."
+            value={f.user_image ?? ""}
+            onChange={(user_image) => setF((current) => ({ ...current, user_image }))}
+            upload={uploadStaffImage}
+            accept="image/png,image/jpeg,image/webp"
+            placeholder="Upload, or paste an image URL"
+          />
+        </fieldset>
 
         {row?.is_self && (
           <p className="rounded-lg bg-zinc-50 px-3 py-2 text-xs text-zinc-600">
@@ -435,18 +473,62 @@ function StaffSheet({
             </span>
           </label>
         ) : (
-          <label className="flex items-start gap-3 rounded-lg border border-zinc-200 px-3 py-2.5">
-            <input
-              type="checkbox"
-              className="mt-0.5 size-4 accent-brand-600"
-              checked={f.send_welcome}
-              onChange={(e) => setF({ ...f, send_welcome: e.target.checked })}
-            />
-            <span>
-              <span className="block text-sm font-medium text-zinc-800">{t("Email them a link to set a password")}</span>
-              <span className="block text-xs text-zinc-500">{t("Leave off to share access yourself.")}</span>
-            </span>
-          </label>
+          <div className="space-y-4">
+            <div className="space-y-3 rounded-lg border border-zinc-200 px-3 py-3">
+              <label className="block">
+                <span className="mb-1 block text-sm font-medium text-zinc-700">{t("Password")}</span>
+                <input
+                  className={inputCls}
+                  type="password"
+                  autoComplete="new-password"
+                  value={f.password ?? ""}
+                  onChange={(e) => setF((current) => ({ ...current, password: e.target.value }))}
+                />
+              </label>
+              {passwordChosen && (
+                <label className="block">
+                  <span className="mb-1 block text-sm font-medium text-zinc-700">{t("Confirm password")}</span>
+                  <input
+                    className={inputCls}
+                    type="password"
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    aria-label={t("Confirm password")}
+                    aria-invalid={passwordMismatch}
+                    aria-describedby={passwordMismatch ? "staff-password-mismatch" : undefined}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                  />
+                  {passwordMismatch && (
+                    <span id="staff-password-mismatch" className="mt-1 block text-xs text-rose-600">
+                      {t("The new passwords do not match.")}
+                    </span>
+                  )}
+                </label>
+              )}
+              <p className="text-xs text-zinc-500">
+                {t("Leave password blank to email a link or share access yourself.")}
+              </p>
+            </div>
+            <label className={cn(
+              "flex items-start gap-3 rounded-lg border border-zinc-200 px-3 py-2.5",
+              passwordChosen && "opacity-50",
+            )}>
+              <input
+                type="checkbox"
+                className="mt-0.5 size-4 accent-brand-600"
+                checked={!passwordChosen && f.send_welcome}
+                aria-label={t("Email them a link to set a password")}
+                disabled={passwordChosen}
+                onChange={(e) => setF((current) => ({ ...current, send_welcome: e.target.checked }))}
+              />
+              <span>
+                <span className="block text-sm font-medium text-zinc-800">{t("Email them a link to set a password")}</span>
+                <span className="block text-xs text-zinc-500">
+                  {passwordChosen ? t("Password entered - no reset email needed.") : t("Leave off to share access yourself.")}
+                </span>
+              </span>
+            </label>
+          </div>
         )}
         </fieldset>
       </div>

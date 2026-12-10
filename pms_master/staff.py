@@ -16,9 +16,11 @@ Property access is Frappe User Permissions on Property - the same thing
 """
 
 import json
+import os
 
 import frappe
 from frappe import _
+from frappe.auth import MAX_PASSWORD_SIZE
 from frappe.rate_limiter import rate_limit
 from frappe.utils import validate_email_address
 
@@ -41,6 +43,8 @@ ROLES = (
 	 "The room board, inspections, task deadlines and laundry pricing."),
 	("Housekeeping", "Housekeeping",
 	 "Their own tasks, room status and lost & found - usually on the phone app."),
+	("Storekeeper", "Storekeeper",
+	 "Managing store items, purchasing, transfers, counts and assets. Approvals stay with Finance."),
 	("POS Integrator", "POS integration",
 	 "A service account for a third-party POS: finds in-house rooms and posts room charges, nothing else."),
 	("System Manager", "IT administrator",
@@ -122,7 +126,7 @@ def list_staff(property: str) -> list:
 		"User",
 		filters={"name": ("in", list(by_user)), "user_type": "System User"},
 		fields=["name", "full_name", "email", "enabled", "last_login",
-		        "last_active", "user_image", "pms_master_job_title"],
+		        "last_active", "user_image", "pms_master_job_title", "phone"],
 		order_by="enabled desc, full_name asc")
 	perms: dict[str, list] = {}
 	for p in frappe.get_all("User Permission",
@@ -141,7 +145,7 @@ def list_staff(property: str) -> list:
 		is_it_user = any(r in IT_ONLY for r in roles)
 		out.append({
 			"user": u.name, "full_name": u.full_name or "", "email": u.email or u.name,
-			"job_title": u.pms_master_job_title or "",
+			"job_title": u.pms_master_job_title or "", "phone": u.phone or "",
 			"enabled": u.enabled, "roles": roles, "properties": props,
 			"last_login": str(u.last_login) if u.last_login else None,
 			"last_active": str(u.last_active) if u.last_active else None,
@@ -161,11 +165,65 @@ def _parse_list(val) -> list | None:
 	return [v for v in val if v]
 
 
+_STAFF_IMAGE_EXTS = frozenset(("jpg", "jpeg", "png", "webp"))
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "configure")
+@rate_limit(limit=60, seconds=3600)
+def upload_staff_image(property: str | None = None) -> dict:
+	"""Upload a verified public profile picture for staff."""
+	req = getattr(frappe.local, "request", None)
+	files = getattr(req, "files", {}) if req else {}
+	if not files or "file" not in files:
+		frappe.throw(_("No file uploaded."))
+	file = files["file"]
+	raw_name = (file.filename or "profile-picture").replace("\\", "/")
+	filename = os.path.basename(raw_name)
+	ext = os.path.splitext(filename)[1].lstrip(".").lower()
+	if ext not in _STAFF_IMAGE_EXTS:
+		frappe.throw(_("Use a JPG, PNG or WebP profile picture."))
+	content = file.stream.read()
+	if not content:
+		frappe.throw(_("The profile picture is empty."))
+	try:
+		max_size = int(frappe.conf.get("max_file_size") or 2 * 1024 * 1024)
+	except (TypeError, ValueError):
+		max_size = 2 * 1024 * 1024
+	if max_size and len(content) > max_size:
+		frappe.throw(_("The profile picture is too large."))
+
+	# An extension is only a hint: verify the actual JPEG/PNG/WebP payload.
+	import io
+
+	from PIL import Image, UnidentifiedImageError
+
+	try:
+		with Image.open(io.BytesIO(content)) as image:
+			actual_format = (image.format or "").upper()
+			image.verify()
+	except (UnidentifiedImageError, OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+		frappe.throw(_("Use a valid JPG, PNG or WebP profile picture."))
+	expected_format = {"jpg": "JPEG", "jpeg": "JPEG", "png": "PNG", "webp": "WEBP"}[ext]
+	if actual_format != expected_format:
+		frappe.throw(_("The profile picture's contents don't match its file type."))
+
+	# endpoint-gated (PMS Master authorizes on the route, not the File doctype)
+	saved = frappe.get_doc({
+		"doctype": "File",
+		"file_name": filename,
+		"content": content,
+		"is_private": 0,
+	}).insert(ignore_permissions=True)
+	return {"file_url": saved.file_url, "file_name": saved.file_name}
+
+
 @frappe.whitelist(methods=["POST"])
 @require_perm("Property", "configure")
 @rate_limit(limit=120, seconds=3600)
 def save_staff(property: str, email: str, full_name: str, roles, properties=None,
-               enabled=1, send_welcome=0, job_title=None) -> dict:
+               enabled=1, send_welcome=0, job_title=None,
+               phone=None, user_image=None, password=None) -> dict:
 	"""Add a person, or change an existing person's roles, property access,
 	job title and whether they can sign in. Your own record: name only."""
 	it = _caller_is_it()
@@ -204,7 +262,15 @@ def save_staff(property: str, email: str, full_name: str, roles, properties=None
 		if not frappe.db.exists("Property", p):
 			frappe.throw(_("Unknown property: {0}").format(p))
 
+	password_set = bool(password)
+	if password_set and not isinstance(password, str):
+		frappe.throw(_("Password must be text."))
+	if isinstance(password, str) and len(password) > MAX_PASSWORD_SIZE:
+		frappe.throw(_("Password size exceeded the maximum allowed size."))
+
 	exists = frappe.db.exists("User", email)
+	if exists and password_set:
+		frappe.throw(_("Password can only be set when adding staff."))
 	before = {"roles": [], "properties": None, "enabled": None}
 	if exists:
 		user = frappe.get_doc("User", email)
@@ -260,6 +326,12 @@ def save_staff(property: str, email: str, full_name: str, roles, properties=None
 	user.enabled = 1 if on else 0
 	if job_title is not None:
 		user.pms_master_job_title = str(job_title).strip()[:140]
+	if phone is not None:
+		user.phone = str(phone).strip()
+	if user_image is not None:
+		user.user_image = str(user_image).strip() or None
+	if not exists and password_set:
+		user.new_password = password
 	keep = [r for r in user.roles if r.role not in pms_master_roles]
 	user.set("roles", [])
 	for r in keep:
@@ -284,7 +356,8 @@ def save_staff(property: str, email: str, full_name: str, roles, properties=None
 		frappe.get_doc({"doctype": "User Permission", "user": email, "allow": "Property",
 		                "for_value": p, "apply_to_all_doctypes": 1}).insert(ignore_permissions=True)
 
-	if not exists and str(send_welcome).lower() in ("1", "true"):
+	welcome_requested = str(send_welcome).lower() in ("1", "true")
+	if not exists and welcome_requested and not password_set:
 		user.send_welcome_mail_to_user()
 
 	after = {"roles": want_roles, "properties": want_props, "enabled": user.enabled}

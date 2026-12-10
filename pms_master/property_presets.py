@@ -26,6 +26,7 @@ HOTEL_MODULES = (
 	"finance",
 	"booking-engine",
 	"admin",
+	"inventory",
 )
 
 STR_MODULES = (

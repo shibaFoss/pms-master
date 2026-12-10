@@ -7362,5 +7362,11 @@
   "Cashier tills, guest bills, payment ledgers, supplier bills, night audit and accounting export.": "收银台、宾客账单、付款账簿、供应商账单、夜审和会计导出。",
   "Your direct booking page: property profile, photos, FAQs, SEO and online payments.": "您的直订页面：酒店资料、照片、常见问题、SEO 和在线支付。",
   "Hotel settings, staff roles and access, rooms setup, activity audit and the Marketplace.": "酒店设置、员工角色和权限、客房设置、活动审计和应用市场。",
-  "Occupancy, bookings and earnings for the units you own, in one simple view.": "您所拥有单元的入住率、预订和收入，一览无余。"
+  "Occupancy, bookings and earnings for the units you own, in one simple view.": "您所拥有单元的入住率、预订和收入，一览无余。",
+  "Profile picture": "头像",
+  "Confirm password": "确认密码",
+  "Leave password blank to email a link or share access yourself.": "留空密码以发送链接或自行分享访问权限。",
+  "Password entered - no reset email needed.": "已输入密码 - 无需发送重置邮件。",
+  "Password can only be set when adding staff.": "只能在添加员工时设置密码。",
+  "JPG / PNG / WebP profile picture. Optional.": "JPG / PNG / WebP 头像。可选。"
 }

@@ -204,6 +204,7 @@ ROLE_PROFILES = {
 	# printers and stations (Kitchen Printer: configure_printers)
 	"F&B Manager": ("F&B Manager",),
 	"Finance Manager": ("Finance", "Night Auditor"),
+	"Storekeeper": ("Storekeeper",),
 	"General Manager": ("Hotel Admin", "Finance"),
 }
 

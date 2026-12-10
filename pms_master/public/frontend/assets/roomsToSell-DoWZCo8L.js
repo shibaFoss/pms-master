@@ -1,0 +1,1 @@
+function o(t){return t?t.free>0?"left":t.without_room?"without_room":"sold_out":null}function n(t,e){return e&&e.free<=0?[]:t}function u(t){return Object.fromEntries(Object.entries(t).map(([e,r])=>[e,r.free]))}export{o as a,u as f,n as s};

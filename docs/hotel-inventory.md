@@ -1,6 +1,6 @@
 # Hotel Inventory (General Stores) — design, schema and operations
 
-General (non-kitchen) inventory for Kamra PMS: housekeeping supplies, amenities,
+General (non-kitchen) inventory for PMS Master: housekeeping supplies, amenities,
 linen, cleaning, maintenance spares, office and guest supplies, furniture and
 equipment — plus hotel-wide procurement (requisition → purchase order → goods
 receipt) and a finance link to the management books and, optionally, ERPNext.
@@ -116,7 +116,8 @@ Custom permission types (Role Permission Manager can edit them, as everywhere):
 `approve_wastage`; `view_assets`, `manage_assets`, `assign_assets`,
 `record_maintenance`, `dispose_assets`; `view/post_financial_events`.
 
-A new **Storekeeper** staff role ships via `install.py`. Nobody approves their
+The **Storekeeper** staff role is assignable in Staff & Access like every other
+business role. Nobody approves their
 own requisition/transfer/return/adjustment/count/wastage unless the
 `inventory_allow_self_approval` setting is on.
 

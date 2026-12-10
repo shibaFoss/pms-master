@@ -414,5 +414,17 @@
   "Cashier tills, guest bills, payment ledgers, supplier bills, night audit and accounting export.": "Kasir, tagihan tamu, buku pembayaran, tagihan pemasok, audit malam, dan ekspor akuntansi.",
   "Your direct booking page: property profile, photos, FAQs, SEO and online payments.": "Halaman pemesanan langsung Anda: profil hotel, foto, FAQ, SEO, dan pembayaran online.",
   "Hotel settings, staff roles and access, rooms setup, activity audit and the Marketplace.": "Pengaturan hotel, peran dan akses staf, penyiapan kamar, audit aktivitas, dan Marketplace.",
-  "Occupancy, bookings and earnings for the units you own, in one simple view.": "Okupansi, pemesanan, dan pendapatan unit milik Anda, dalam satu tampilan sederhana."
+  "Occupancy, bookings and earnings for the units you own, in one simple view.": "Okupansi, pemesanan, dan pendapatan unit milik Anda, dalam satu tampilan sederhana.",
+  "Phone number": "Nomor telepon",
+  "Profile picture": "Foto profil",
+  "Password": "Kata sandi",
+  "Confirm password": "Konfirmasi kata sandi",
+  "The new passwords do not match.": "Kata sandi baru tidak cocok.",
+  "Email them a link to set a password": "Kirim tautan untuk menetapkan kata sandi melalui email",
+  "Leave off to share access yourself.": "Biarkan nonaktif agar Anda membagikan akses sendiri.",
+  "Leave password blank to email a link or share access yourself.": "Biarkan kata sandi kosong untuk mengirim tautan atau membagikan akses sendiri.",
+  "Password entered - no reset email needed.": "Kata sandi dimasukkan - email pengaturan ulang tidak diperlukan.",
+  "Password can only be set when adding staff.": "Kata sandi hanya dapat ditetapkan saat menambahkan staf.",
+  "JPG / PNG / WebP profile picture. Optional.": "Foto profil JPG / PNG / WebP. Opsional.",
+  "Upload, or paste an image URL": "Unggah, atau tempel URL gambar"
 }

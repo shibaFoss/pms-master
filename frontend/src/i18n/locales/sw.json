@@ -7353,5 +7353,11 @@
   "Cashier tills, guest bills, payment ledgers, supplier bills, night audit and accounting export.": "Kasha, bili za wageni, rejista za malipo, bili za wasambazaji, ukaguzi wa usiku na uhamishaji wa uhasibu.",
   "Your direct booking page: property profile, photos, FAQs, SEO and online payments.": "Ukurasa wako wa uhifadhi wa moja kwa moja: wasifu wa hoteli, picha, maswali ya kawaida, SEO na malipo mtandaoni.",
   "Hotel settings, staff roles and access, rooms setup, activity audit and the Marketplace.": "Mipangilio ya hoteli, majukumu na ufikiaji wa wafanyakazi, usanidi wa vyumba, ukaguzi wa shughuli na Soko.",
-  "Occupancy, bookings and earnings for the units you own, in one simple view.": "Umiliki, uhifadhi na mapato ya vitengo unavyomiliki, katika mtazamo mmoja rahisi."
+  "Occupancy, bookings and earnings for the units you own, in one simple view.": "Umiliki, uhifadhi na mapato ya vitengo unavyomiliki, katika mtazamo mmoja rahisi.",
+  "Profile picture": "Picha ya wasifu",
+  "Confirm password": "Thibitisha nenosiri",
+  "Leave password blank to email a link or share access yourself.": "Acha nenosiri wazi ili kutuma kiungo kwa barua pepe au ushiriki ufikiaji mwenyewe.",
+  "Password entered - no reset email needed.": "Nenosiri limewekwa - hakuna barua pepe ya kuweka upya inayohitajika.",
+  "Password can only be set when adding staff.": "Nenosiri linaweza kuwekwa tu wakati wa kuongeza wafanyakazi.",
+  "JPG / PNG / WebP profile picture. Optional.": "Picha ya wasifu ya JPG / PNG / WebP. Si lazima."
 }

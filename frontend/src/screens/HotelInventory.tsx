@@ -283,7 +283,7 @@ export default function HotelInventory() {
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-xl font-bold text-zinc-900">Hotel Inventory</h1>
         <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600">
-          General stores — kitchen stock stays under F&amp;B · Kitchen Inventory</span>
+          General stores. Kitchen stock stays under F&amp;B → Kitchen Inventory.</span>
         <input className={cn(box, "ms-auto w-52")} placeholder="Search items…" value={search}
           onChange={(e) => setSearch(e.target.value)} aria-label="Search items" />
         <Button variant="outline" onClick={() => void reload()}><RefreshCw className="size-4" /> Refresh</Button>

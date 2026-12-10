@@ -7398,5 +7398,11 @@
   "Cashier tills, guest bills, payment ledgers, supplier bills, night audit and accounting export.": "Caixas, contas dos hóspedes, livros de pagamentos, faturas de fornecedores, auditoria noturna e exportação contábil.",
   "Your direct booking page: property profile, photos, FAQs, SEO and online payments.": "Sua página de reservas diretas: perfil do hotel, fotos, perguntas frequentes, SEO e pagamentos on-line.",
   "Hotel settings, staff roles and access, rooms setup, activity audit and the Marketplace.": "Configurações do hotel, funções e acessos da equipe, configuração dos quartos, auditoria de atividades e o Marketplace.",
-  "Occupancy, bookings and earnings for the units you own, in one simple view.": "Ocupação, reservas e ganhos das unidades que você possui, em uma visão simples."
+  "Occupancy, bookings and earnings for the units you own, in one simple view.": "Ocupação, reservas e ganhos das unidades que você possui, em uma visão simples.",
+  "Profile picture": "Foto de perfil",
+  "Confirm password": "Confirmar senha",
+  "Leave password blank to email a link or share access yourself.": "Deixe a senha em branco para enviar um link por e-mail ou partilhar o acesso você mesmo.",
+  "Password entered - no reset email needed.": "Senha introduzida - não é necessário e-mail de redefinição.",
+  "Password can only be set when adding staff.": "A senha só pode ser definida ao adicionar pessoal.",
+  "JPG / PNG / WebP profile picture. Optional.": "Imagem de perfil JPG / PNG / WebP. Opcional."
 }

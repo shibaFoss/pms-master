@@ -1,4 +1,4 @@
-import { call, getCurrentProperty } from "../../lib/api"
+import { call, getCurrentProperty, uploadTo } from "../../lib/api"
 
 /** Shapes returned by pms_master.settings / pms_master.staff - the settings hub's
  *  only backend. Every write goes through a role-checked endpoint. */
@@ -85,6 +85,7 @@ export interface StaffRow {
   roles: string[]
   /** null = every property */
   properties: string[] | null
+  phone?: string
   last_login: string | null
   last_active: string | null
   pin: "set" | "none" | "reset"
@@ -102,12 +103,23 @@ export interface StaffInput {
   properties: string[] | null
   enabled: boolean
   send_welcome: boolean
+  phone?: string
+  user_image?: string | null
+  /** New staff only; sent securely, never read back. */
+  password?: string
 }
 
 export const staffRoles = () => call<RoleInfo[]>("pms_master.staff.staff_roles")
 
 export const listStaff = () =>
   call<StaffRow[]>("pms_master.staff.list_staff", { property: getCurrentProperty() })
+
+export const uploadStaffImage = async (file: File): Promise<string> => {
+  const uploaded = await uploadTo("pms_master.staff.upload_staff_image", file, {
+    property: getCurrentProperty(),
+  })
+  return uploaded.file_url
+}
 
 export const saveStaff = (s: StaffInput) =>
   call("pms_master.staff.save_staff", {
@@ -118,7 +130,10 @@ export const saveStaff = (s: StaffInput) =>
     roles: s.roles,
     properties: s.properties ?? "all",
     enabled: s.enabled ? 1 : 0,
-    send_welcome: s.send_welcome ? 1 : 0,
+    phone: s.phone,
+    user_image: s.user_image === undefined ? undefined : s.user_image ?? "",
+    password: s.password || undefined,
+    send_welcome: s.send_welcome && !s.password ? 1 : 0,
   })
 
 export const resetCashierPin = (user: string) =>

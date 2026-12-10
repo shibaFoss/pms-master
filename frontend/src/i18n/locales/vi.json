@@ -7353,5 +7353,11 @@
   "Cashier tills, guest bills, payment ledgers, supplier bills, night audit and accounting export.": "Máy thu ngân, hóa đơn khách, sổ thanh toán, hóa đơn nhà cung cấp, kiểm toán đêm và xuất kế toán.",
   "Your direct booking page: property profile, photos, FAQs, SEO and online payments.": "Trang đặt phòng trực tiếp của bạn: hồ sơ khách sạn, ảnh, FAQ, SEO và thanh toán trực tuyến.",
   "Hotel settings, staff roles and access, rooms setup, activity audit and the Marketplace.": "Cài đặt khách sạn, vai trò và quyền truy cập nhân viên, thiết lập phòng, nhật ký hoạt động và Marketplace.",
-  "Occupancy, bookings and earnings for the units you own, in one simple view.": "Công suất, đặt phòng và thu nhập của các đơn vị bạn sở hữu, trong một màn hình đơn giản."
+  "Occupancy, bookings and earnings for the units you own, in one simple view.": "Công suất, đặt phòng và thu nhập của các đơn vị bạn sở hữu, trong một màn hình đơn giản.",
+  "Profile picture": "Ảnh hồ sơ",
+  "Confirm password": "Xác nhận mật khẩu",
+  "Leave password blank to email a link or share access yourself.": "Để trống mật khẩu để gửi liên kết hoặc tự chia sẻ quyền truy cập.",
+  "Password entered - no reset email needed.": "Đã nhập mật khẩu - không cần email đặt lại.",
+  "Password can only be set when adding staff.": "Chỉ có thể đặt mật khẩu khi thêm nhân viên.",
+  "JPG / PNG / WebP profile picture. Optional.": "Ảnh hồ sơ JPG / PNG / WebP. Tùy chọn."
 }

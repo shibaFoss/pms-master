@@ -74,6 +74,12 @@ class OnboardingTestCase(AuditTestCase):
 		keys = {i["key"]: i for i in onboarding.setup_checklist(NAME)["items"]}
 		self.assertTrue(keys["outlets"]["done"])
 
+	def test_checklist_includes_inventory_when_module_on(self):
+		self.setup(modules=["inventory"])
+		keys = {i["key"]: i for i in onboarding.setup_checklist(NAME)["items"]}
+		self.assertIn("inventory", keys)
+		self.assertFalse(keys["inventory"]["done"])
+
 	def test_all_done_is_one_hundred_percent_shape(self):
 		self.setup()
 		out = onboarding.setup_checklist(NAME)

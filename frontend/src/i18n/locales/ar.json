@@ -7360,5 +7360,11 @@
   "Cashier tills, guest bills, payment ledgers, supplier bills, night audit and accounting export.": "صندوق النقد وفواتير الضيوف ودفاتر المدفوعات وفواتير الموردين والتدقيق الليلي وتصدير المحاسبة.",
   "Your direct booking page: property profile, photos, FAQs, SEO and online payments.": "صفحة حجزك المباشر: ملف الفندق والصور والأسئلة الشائعة وتحسين محركات البحث والدفع عبر الإنترنت.",
   "Hotel settings, staff roles and access, rooms setup, activity audit and the Marketplace.": "إعدادات الفندق وأدوار الموظفين ووصولهم وإعداد الغرف وتدقيق النشاط والسوق.",
-  "Occupancy, bookings and earnings for the units you own, in one simple view.": "الإشغال والحجوزات وأرباح الوحدات التي تملكها، في عرض بسيط واحد."
+  "Occupancy, bookings and earnings for the units you own, in one simple view.": "الإشغال والحجوزات وأرباح الوحدات التي تملكها، في عرض بسيط واحد.",
+  "Profile picture": "الصورة الشخصية",
+  "Confirm password": "تأكيد كلمة المرور",
+  "Leave password blank to email a link or share access yourself.": "اترك كلمة المرور فارغة لإرسال رابط بالبريد الإلكتروني أو مشاركة الوصول بنفسك.",
+  "Password entered - no reset email needed.": "تم إدخال كلمة المرور - لا حاجة لبريد إعادة التعيين.",
+  "Password can only be set when adding staff.": "لا يمكن تعيين كلمة المرور إلا عند إضافة موظف.",
+  "JPG / PNG / WebP profile picture. Optional.": "صورة شخصية بصيغة JPG / PNG / WebP. اختياري."
 }

@@ -11,6 +11,8 @@ export default function PhoneInput(props: {
   country?: string | null
   onChange: (phone: string) => void
   placeholder?: string
+  id?: string
+  ariaLabel?: string
 }) {
   const { t } = useT()
   const [selection, setSelection] = useState({ country: props.country, dial: "" })
@@ -66,10 +68,11 @@ export default function PhoneInput(props: {
           ))}
         </select>
         <input
+          id={props.id}
           type="tel"
           inputMode="numeric"
           autoComplete="tel-national"
-          aria-label={t("Phone")}
+          aria-label={props.ariaLabel ?? t("Phone")}
           aria-invalid={invalid}
           className="w-full min-w-0 bg-transparent py-2.5 pr-3.5 text-base focus:outline-none"
           value={local}

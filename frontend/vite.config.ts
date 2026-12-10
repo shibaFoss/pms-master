@@ -33,6 +33,11 @@ export default defineConfig(({ command }) => ({
         target: process.env.PMS_MASTER_API_TARGET || "http://localhost:8000",
         headers: { Host: "pms-master.localhost" },
       },
+      // Uploaded profile pictures (and other public Frappe files) in hot reload.
+      "/files": {
+        target: process.env.PMS_MASTER_API_TARGET || "http://localhost:8000",
+        headers: { Host: "pms-master.localhost" },
+      },
     },
   },
 }))

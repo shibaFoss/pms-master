@@ -398,7 +398,7 @@ MODULES: tuple[Module, ...] = (
 		),
 	),
 	Module(
-		"inventory", "Hotel Inventory", "General stores: items, purchasing, transfers, counts, assets and their finance link.",
+		"inventory", "Hotel Inventory", "Items, purchasing, receipts, transfers, counts, assets and the finance link.",
 		editors=("Hotel Admin", "Finance"), toggle=True,
 		related=(("Hotel Inventory", "/hotel-inventory"), ("Payables", "/payables"),
 		         ("Profit and loss", "/profit-and-loss")),

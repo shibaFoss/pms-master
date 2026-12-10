@@ -1119,5 +1119,17 @@
   "Cashier tills, guest bills, payment ledgers, supplier bills, night audit and accounting export.": "Cashier till, mga bill ng bisita, payment ledger, supplier bill, night audit at accounting export.",
   "Your direct booking page: property profile, photos, FAQs, SEO and online payments.": "Ang direct booking page mo: profile ng hotel, mga litrato, FAQ, SEO at online payment.",
   "Hotel settings, staff roles and access, rooms setup, activity audit and the Marketplace.": "Mga setting ng hotel, staff role at access, room setup, activity audit at ang Marketplace.",
-  "Occupancy, bookings and earnings for the units you own, in one simple view.": "Occupancy, mga booking at kita ng mga unit na pagmamay-ari mo, sa isang simpleng view."
+  "Occupancy, bookings and earnings for the units you own, in one simple view.": "Occupancy, mga booking at kita ng mga unit na pagmamay-ari mo, sa isang simpleng view.",
+  "Phone number": "Numero ng telepono",
+  "Profile picture": "Larawan ng profile",
+  "Password": "Password",
+  "Confirm password": "Kumpirmahin ang password",
+  "The new passwords do not match.": "Hindi tumutugma ang mga bagong password.",
+  "Email them a link to set a password": "I-email sa kanila ang link para magtakda ng password",
+  "Leave off to share access yourself.": "Iwanang naka-off para ibahagi mo mismo ang access.",
+  "Leave password blank to email a link or share access yourself.": "Iwanang blangko ang password para mag-email ng link o ibahagi mo mismo ang access.",
+  "Password entered - no reset email needed.": "Nailagay ang password - hindi na kailangan ng reset email.",
+  "Password can only be set when adding staff.": "Puwede lang itakda ang password kapag nagdadagdag ng staff.",
+  "JPG / PNG / WebP profile picture. Optional.": "Larawan ng profile na JPG / PNG / WebP. Opsyonal.",
+  "Upload, or paste an image URL": "Mag-upload, o mag-paste ng URL ng larawan"
 }

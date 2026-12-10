@@ -7353,5 +7353,11 @@
   "Cashier tills, guest bills, payment ledgers, supplier bills, night audit and accounting export.": "कैशियर टिल, अतिथि बिल, भुगतान बही, आपूर्तिकर्ता बिल, नाइट ऑडिट और लेखांकन निर्यात।",
   "Your direct booking page: property profile, photos, FAQs, SEO and online payments.": "आपका सीधा बुकिंग पेज: होटल प्रोफ़ाइल, फ़ोटो, अक्सर पूछे जाने वाले प्रश्न, SEO और ऑनलाइन भुगतान।",
   "Hotel settings, staff roles and access, rooms setup, activity audit and the Marketplace.": "होटल सेटिंग्स, कर्मचारी भूमिकाएँ और पहुँच, कमरा सेटअप, गतिविधि ऑडिट और मार्केटप्लेस।",
-  "Occupancy, bookings and earnings for the units you own, in one simple view.": "आपके स्वामित्व वाली यूनिटों का अधिग्रहण, बुकिंग और कमाई, एक सरल दृश्य में।"
+  "Occupancy, bookings and earnings for the units you own, in one simple view.": "आपके स्वामित्व वाली यूनिटों का अधिग्रहण, बुकिंग और कमाई, एक सरल दृश्य में।",
+  "Profile picture": "प्रोफ़ाइल तस्वीर",
+  "Confirm password": "पासवर्ड की पुष्टि करें",
+  "Leave password blank to email a link or share access yourself.": "लिंक ईमेल करने या ऐक्सेस स्वयं साझा करने के लिए पासवर्ड खाली छोड़ें।",
+  "Password entered - no reset email needed.": "पासवर्ड दर्ज किया गया - रीसेट ईमेल की आवश्यकता नहीं।",
+  "Password can only be set when adding staff.": "पासवर्ड केवल स्टाफ़ जोड़ते समय सेट किया जा सकता है।",
+  "JPG / PNG / WebP profile picture. Optional.": "JPG / PNG / WebP प्रोफ़ाइल तस्वीर। वैकल्पिक।"
 }
