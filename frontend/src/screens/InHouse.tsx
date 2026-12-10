@@ -266,23 +266,27 @@ export default function InHouse() {
                     <td className="px-4 py-2.5" onClick={(e) => e.stopPropagation()}>
                       <div className="flex justify-end gap-1.5">
                         {tab === "arrivals" && date === today && (
-                          <Button className="px-2.5 py-1 text-xs" onClick={() => setCheckingIn(row.name)}>
-                            {t("Check in")}
+                          <Button size="sm" className="px-2" aria-label={t("Check in")} title={t("Check in")} onClick={() => setCheckingIn(row.name)}>
+                            <LogIn className="size-4" aria-hidden />
                           </Button>
                         )}
                         {tab !== "arrivals" && (
                           <Button
                             variant={tab === "departures" ? "primary" : "outline"}
-                            className="px-2.5 py-1 text-xs"
+                            size="sm"
+                            className="px-2"
+                            aria-label={t("Check out")}
+                            title={t("Check out")}
                             onClick={() => setCheckingOut(row.name)}
                           >
-                            {t("Check out")}
+                            <LogOut className="size-4" aria-hidden />
                           </Button>
                         )}
                         {tab !== "arrivals" && (
                           <Button
                             variant="ghost"
-                            className="px-2 py-1 text-xs"
+                            size="sm"
+                            className="px-2"
                             title={t("Open folio")}
                             aria-label={t("Open folio")}
                             onClick={() => void openFolio(row.name)}
