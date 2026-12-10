@@ -9,6 +9,7 @@ import { Link } from "react-router-dom"
 import {
   ArrowLeftRight,
   BedDouble,
+  CheckCircle2,
   ClipboardCheck,
   FileText,
   Sparkles,
@@ -399,12 +400,13 @@ function StatusTab({
           </ul>
         )}
         {(current.length > 0 || status === "Out of Order" || d.can.block) && (
-          <div className="flex flex-wrap gap-2">
+          <div className={cn("flex flex-wrap gap-2", d.blocks.length === 0 && "mt-3")}>
             {(current.length > 0 || status === "Out of Order") && (d.can.block || d.can.supervise) && (
               <Button
                 disabled={busy || (current.length > 0 && !d.can.block)}
                 onClick={backInService}
               >
+                <CheckCircle2 className="size-4" aria-hidden />
                 {t("Back in service")}
               </Button>
             )}
@@ -413,6 +415,7 @@ function StatusTab({
                 variant="outline"
                 onClick={() => setFormOpen(true)}
               >
+                <Wrench className="size-4" aria-hidden />
                 {t("Take out of service")}
               </Button>
             )}
@@ -467,6 +470,7 @@ function StatusTab({
                 disabled={busy || !from || !to || to <= from}
                 onClick={takeOut}
               >
+                <Wrench className="size-4" aria-hidden />
                 {t("Take out of service")}
               </Button>
               <Button variant="ghost" onClick={() => setFormOpen(false)}>
