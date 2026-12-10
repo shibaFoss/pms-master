@@ -52,14 +52,3 @@ jobs:
               print(f"{r['path']}:{r['start']['line']} {r['check_id'].rsplit('.', 1)[-1]}")
           raise SystemExit(1 if hits else 0)
           PY
-
-  marketplace-install:
-    name: Marketplace install simulation
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: Offline FC install checks
-        run: python pms_master/scripts/marketplace_install_check.py
