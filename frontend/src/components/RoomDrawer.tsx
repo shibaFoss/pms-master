@@ -707,18 +707,19 @@ function AvailabilityTab({ room }: { room: string }) {
               )
             })}
           </div>
-          <div className="mt-3 flex flex-wrap gap-3 text-xs text-zinc-500">
-            <span className="inline-flex items-center gap-1">
-              <span className="size-3 rounded bg-brand-700" /> {t("Booked")}
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-zinc-500">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-3.5 rounded bg-brand-700" /> {t("Booked")}
             </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="size-3 rounded border border-rose-300 bg-rose-100" /> {t("Held / out of service")}
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-3.5 rounded border border-rose-300 bg-rose-100" /> {t("Held / out of service")}
             </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="size-3 rounded border border-zinc-300 bg-white" /> {t("Free")}
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-3.5 rounded border border-zinc-300 bg-white" /> {t("Free")}
             </span>
           </div>
           {stays.length > 0 && (
+            <div className="mt-6 rounded-xl border border-zinc-200 p-3">
             <Section title={t("Bookings in this period")}>
               <ul className="divide-y divide-zinc-100">
                 {stays.map((c) => {
@@ -735,6 +736,7 @@ function AvailabilityTab({ room }: { room: string }) {
                 })}
               </ul>
             </Section>
+            </div>
           )}
         </>
       )}
