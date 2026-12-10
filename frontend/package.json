@@ -13,6 +13,7 @@
     "languages:check": "node scripts/languages-check.mjs",
     "i18n:coverage": "node scripts/i18n-coverage.mjs",
     "i18n:scan": "node scripts/i18n-english-scan.mjs",
+    "ui-tokens:check": "node scripts/ui-tokens-check.mjs",
     "phone:check": "node scripts/phone-check.mjs",
     "nationality:check": "node scripts/nationality-check.mjs",
     "csv:check": "node scripts/csv-check.mjs",
@@ -36,6 +37,7 @@
     "guest-count:check": "node scripts/guest-count-check.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
     "@fontsource-variable/noto-sans-arabic": "^5.3.1",
     "@fontsource-variable/noto-sans-devanagari": "^5.3.2",
     "@fontsource-variable/noto-sans-kannada": "^5.3.1",

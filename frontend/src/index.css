@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
 @import "@fontsource-variable/outfit";
 @import "@fontsource-variable/noto-sans-sc";
 @import "@fontsource-variable/noto-sans-devanagari";
@@ -29,13 +30,32 @@
   --color-accent-foreground: #102f56;
   --color-ink: #102f56;
 
-  /* Outfit Variable (weight 100-900, self-hosted) for Latin +
-     Vietnamese; the Noto script fonts behind it cover exactly the scripts
-     the UI offers (Chinese SC, Hindi, Kannada, Tamil, Arabic) on every OS
-     and in the Docker print/PDF image, instead of whichever system font
-     happens to exist. Browsers fall through per glyph and download only
-     the script in use (unicode-range subsets). */
-  --font-sans: "Outfit Variable", "Noto Sans SC Variable",
+  /* Semantic status/step colors: screens use these, never raw palette
+     shades, so a status means the same thing everywhere and themes
+     remap in one place. */
+  --color-success: #059669;
+  --color-success-foreground: #ffffff;
+  --color-warning: #d97706;
+  --color-warning-foreground: #ffffff;
+  --color-danger: #e11d48;
+  --color-danger-foreground: #ffffff;
+  --color-info: #0284c7;
+  --color-info-foreground: #ffffff;
+
+  /* Inter Variable (self-hosted) is the UI/body font: its tall x-height
+     stays readable at the 12-14px sizes operator screens run at.
+     Outfit Variable is display only (wordmark, page titles) via
+     --font-display. The Noto script fonts behind both cover exactly the
+     scripts the UI offers (Chinese SC, Hindi, Kannada, Tamil, Arabic)
+     on every OS and in the Docker print/PDF image, instead of whichever
+     system font happens to exist. Browsers fall through per glyph and
+     download only the script in use (unicode-range subsets). */
+  --font-display: "Outfit Variable", "Inter Variable", "Noto Sans SC Variable",
+    "Noto Sans Devanagari Variable", "Noto Sans Kannada Variable",
+    "Noto Sans Tamil Variable", "Noto Sans Arabic Variable",
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --font-sans: "Inter Variable", "Outfit Variable", "Noto Sans SC Variable",
     "Noto Sans Devanagari Variable", "Noto Sans Kannada Variable",
     "Noto Sans Tamil Variable", "Noto Sans Arabic Variable",
     ui-sans-serif, system-ui, -apple-system, "Segoe UI",
@@ -132,6 +152,13 @@ html[lang="ar"] {
   --color-accent-600: #e68916;
   --color-accent-strong: #fbbf24;
   --color-accent-foreground: #102f56;
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-warning-foreground: #102f56;
+  --color-danger: #fb7185;
+  --color-danger-foreground: #102f56;
+  --color-info: #38bdf8;
+  --color-info-foreground: #102f56;
   --color-rose-50: #391521;
   --color-rose-200: #5c2537;
   --color-rose-500: #fb7185;
@@ -213,6 +240,14 @@ html[lang="ar"] {
     --color-accent-600: #e68916;
     --color-accent-strong: #a66310;
     --color-accent-foreground: #102f56;
+  --color-success: #059669;
+  --color-success-foreground: #ffffff;
+  --color-warning: #d97706;
+  --color-warning-foreground: #ffffff;
+  --color-danger: #e11d48;
+  --color-danger-foreground: #ffffff;
+  --color-info: #0284c7;
+  --color-info-foreground: #ffffff;
   }
 }
 
