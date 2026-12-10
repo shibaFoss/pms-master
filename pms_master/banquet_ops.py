@@ -531,7 +531,7 @@ def _ics(doc, start, minutes: int = 60) -> bytes:
 	end = add_to_date(begin, minutes=minutes)
 	hotel = frappe.db.get_value("Property", doc.property, "property_name") or doc.property
 	lines = [
-		"BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PMS Master//Banquet//EN",
+		"BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PMS Master PMS//Banquet//EN",
 		"METHOD:PUBLISH", "BEGIN:VEVENT",
 		f"UID:tasting-{doc.name}@pms_master",
 		f"DTSTAMP:{now_datetime().strftime(fmt)}",
@@ -718,6 +718,7 @@ def send_payment_link(function: str, term: str, channels: str | list | None = No
 	"""Send the guest a one-off payment link for one milestone, by email
 	and/or WhatsApp. Paying it records the receipt and ticks the milestone."""
 	import json
+
 	from pms_master.banquet import _fn as fn_load
 	from pms_master.savings import log_action
 	doc = fn_load(function)
@@ -768,6 +769,8 @@ def settle_term_link(ref: str, link_id: str, amount: float) -> bool:
 	if row and row.status != "Received":
 		row.status, row.received_on, row.reference = "Received", rd, link_id
 	doc.save(ignore_permissions=True)
+	from pms_master.banquet import copy_to_bill
+	copy_to_bill(doc, ignore_permissions=True)
 	log_action("banquet_receipt", "Venue Booking", doc.name, doc.property,
 	           agent_name="Payments", channel="API",
 	           rationale=f"{amount:,.2f} received by payment link for {doc.customer_name}")
