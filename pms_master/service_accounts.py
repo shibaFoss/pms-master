@@ -33,7 +33,7 @@ from pms_master.authz import require_it_admin, restricted_properties
 ROLE = "PMS Master Service Account"
 # every service account user lives on this domain, so telling one apart
 # costs no query on other users' requests
-DOMAIN = "@pms-master.local"
+DOMAIN = "@service.pms_master.local"
 LAST_USED_EVERY_MINUTES = 5
 
 # Who a scoped endpoint is satisfied by, in order of preference. Never an

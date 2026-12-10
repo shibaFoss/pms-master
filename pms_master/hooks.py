@@ -299,6 +299,7 @@ _PROPERTY_SCOPED = (
 	"Inventory Stock Adjustment", "Inventory Stock Count", "Inventory Wastage",
 	"Inventory Asset", "Inventory Asset Assignment", "Inventory Asset Maintenance",
 	"Inventory Financial Event",
+	"Room Asset", "Room Asset Item", "Room Asset Room", "Room Asset Count",
 	"Laundry Order", "Laundry Rate", "Lost And Found Item", "MCP OAuth Grant",
 	"Meal Plan", "Menu Item", "Menu Modifier Group", "Menu Modifier Option", "Night Audit Log", "Night Audit Run", "Outbound Webhook",
 	"Outbound Webhook Delivery", "Payment Gateway Settings",
