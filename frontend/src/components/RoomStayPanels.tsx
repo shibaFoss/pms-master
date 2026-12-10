@@ -5,6 +5,7 @@
     add_folio_payment (cashier PIN and open till rules). */
 
 import { useCallback, useEffect, useState } from "react"
+import { Check, FileText, Play, Plus, Wallet, X } from "lucide-react"
 import { Link } from "react-router-dom"
 import { call, newIdempotencyKey } from "../lib/api"
 import { serverError } from "../lib/resource"
@@ -104,32 +105,32 @@ export function GuestRequests({ d, onChanged }: { d: RoomDetail; onChanged: () =
                 {x.status === "Open" && (
                   <Button
                     variant="outline"
-                    className="min-h-11"
                     disabled={busy}
                     onClick={() =>
                       act(() => call("pms_master.api.advance_ticket", { ticket: x.name, status: "In Progress" }))
                     }
                   >
+                    <Play className="size-4" aria-hidden />
                     {t("Start")}
                   </Button>
                 )}
                 <Button
-                  className="min-h-11"
                   disabled={busy}
                   onClick={() =>
                     act(() => call("pms_master.api.advance_ticket", { ticket: x.name, status: "Resolved" }))
                   }
                 >
+                  <Check className="size-4" aria-hidden />
                   {t("Done")}
                 </Button>
                 <Button
                   variant="ghost"
-                  className="min-h-11"
                   disabled={busy}
                   onClick={() =>
                     act(() => call("pms_master.api.advance_ticket", { ticket: x.name, status: "Cancelled" }))
                   }
                 >
+                  <X className="size-4" aria-hidden />
                   {t("Cancel request")}
                 </Button>
               </div>
@@ -142,7 +143,7 @@ export function GuestRequests({ d, onChanged }: { d: RoomDetail; onChanged: () =
       <div className="space-y-3 rounded-xl border border-zinc-200 p-3">
         <label className="block text-sm text-zinc-600">
           {t("What does the guest need?")}
-          <Input density="lg"
+          <Input density="md"
             value={form.subject}
             onChange={(e) => setForm({ ...form, subject: e.target.value })}
             placeholder={t("Extra towels, AC not cooling…")}
@@ -152,7 +153,7 @@ export function GuestRequests({ d, onChanged }: { d: RoomDetail; onChanged: () =
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block text-sm text-zinc-600">
             {t("Team")}
-            <Select density="lg"
+            <Select density="md"
               value={form.category}
               onChange={(e) => setForm({ ...form, category: e.target.value })}
               className={"mt-1"}
@@ -166,7 +167,7 @@ export function GuestRequests({ d, onChanged }: { d: RoomDetail; onChanged: () =
           </label>
           <label className="block text-sm text-zinc-600">
             {t("Priority")}
-            <Select density="lg"
+            <Select density="md"
               value={form.priority}
               onChange={(e) => setForm({ ...form, priority: e.target.value })}
               className={"mt-1"}
@@ -180,7 +181,6 @@ export function GuestRequests({ d, onChanged }: { d: RoomDetail; onChanged: () =
           </label>
         </div>
         <Button
-          className="min-h-11 px-4"
           disabled={busy || !form.subject.trim()}
           onClick={() =>
             act(async () => {
@@ -197,6 +197,7 @@ export function GuestRequests({ d, onChanged }: { d: RoomDetail; onChanged: () =
             })
           }
         >
+          <Plus className="size-4" aria-hidden />
           {t("Add request")}
         </Button>
       </div>
@@ -359,8 +360,9 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
                 </span>
                 <Link
                   to={`/billing/${encodeURIComponent(f.name)}`}
-                  className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-brand-700 hover:bg-brand-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-medium text-brand-700 hover:bg-brand-50"
                 >
+                  <FileText className="size-4" aria-hidden />
                   {t("Open full folio")}
                 </Link>
               </span>
@@ -394,7 +396,7 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block text-sm text-zinc-600">
             {t("Type")}
-            <Select density="lg"
+            <Select density="md"
               value={charge.charge_type}
               onChange={(e) => setCharge({ ...charge, charge_type: e.target.value })}
               className={"mt-1"}
@@ -408,7 +410,7 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
           </label>
           <label className="block text-sm text-zinc-600">
             {t("Amount (before tax)")}
-            <Input density="lg"
+            <Input density="md"
               inputMode="decimal"
               value={charge.amount}
               onChange={(e) => setCharge({ ...charge, amount: e.target.value })}
@@ -417,7 +419,7 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
           </label>
           <label className="block text-sm text-zinc-600">
             {t("What for")}
-            <Input density="lg"
+            <Input density="md"
               value={charge.description}
               onChange={(e) => setCharge({ ...charge, description: e.target.value })}
               placeholder={t("Two club sandwiches")}
@@ -428,7 +430,7 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
           {!(rates.length === 1 && Number(rates[0]) === 0) && (
           <label className="block text-sm text-zinc-600">
             {t("{tax} rate", { tax: loc.tax_label || t("Tax") })}
-            <Select density="lg"
+            <Select density="md"
               value={charge.gst_rate}
               onChange={(e) => setCharge({ ...charge, gst_rate: e.target.value })}
               className={"mt-1"}
@@ -443,20 +445,20 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
           )}
         </div>
         {sellsAlcohol() && (
-        <label className="flex min-h-11 items-center gap-2 text-sm text-zinc-600">
+        <label className="flex items-center gap-2 py-0.5 text-sm text-zinc-600">
           <input
             type="checkbox"
-            className="size-5 accent-brand-600"
+            className="size-4 accent-brand-600"
             checked={charge.is_alcohol}
             onChange={(e) => setCharge({ ...charge, is_alcohol: e.target.checked })}
           />
           {t("Alcohol")}
         </label>)}
         {loc.levy_choice && charge.charge_type !== "Stolen / Damaged Items" && (
-        <label className="flex min-h-11 items-center gap-2 text-sm text-zinc-600">
+        <label className="flex items-center gap-2 py-0.5 text-sm text-zinc-600">
           <input
             type="checkbox"
-            className="size-5 accent-brand-600"
+            className="size-4 accent-brand-600"
             checked={charge.levy}
             onChange={(e) => setCharge({ ...charge, levy: e.target.checked })}
           />
@@ -466,7 +468,6 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
           {t("The hotel's billing rules pick the folio, and food and drink take the hotel's food tax rate.")}
         </p>
         <Button
-          className="min-h-11 px-4"
           disabled={busy || !(Number(charge.amount) > 0) || !charge.description.trim()}
           onClick={() =>
             act(async () => {
@@ -483,6 +484,7 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
             }, t("Charge posted."))
           }
         >
+          <Plus className="size-4" aria-hidden />
           {t("Post charge")}
         </Button>
       </div>
@@ -493,7 +495,7 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
           {(folios?.length ?? 0) > 1 && (
             <label className="block text-sm text-zinc-600 sm:col-span-2">
               {t("Folio")}
-              <Select density="lg"
+              <Select density="md"
                 value={pay.folio}
                 onChange={(e) => setPay({ ...pay, folio: e.target.value })}
                 className={"mt-1"}
@@ -508,7 +510,7 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
           )}
           <label className="block text-sm text-zinc-600">
             {t("How")}
-            <Select density="lg"
+            <Select density="md"
               value={pay.mode}
               onChange={(e) => setPay({ ...pay, mode: e.target.value })}
               className={"mt-1"}
@@ -527,7 +529,7 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
           )}
           <label className="block text-sm text-zinc-600">
             {t("Amount")}
-            <Input density="lg"
+            <Input density="md"
               inputMode="decimal"
               value={pay.amount}
               onChange={(e) => setPay({ ...pay, amount: e.target.value })}
@@ -536,7 +538,7 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
           </label>
           <label className="block text-sm text-zinc-600 sm:col-span-2">
             {t("Reference (optional)")}
-            <Input density="lg"
+            <Input density="md"
               value={pay.reference}
               onChange={(e) => setPay({ ...pay, reference: e.target.value })}
               className={"mt-1"}
@@ -544,7 +546,6 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
           </label>
         </div>
         <Button
-          className="min-h-11 px-4"
           disabled={busy || !pay.folio || !(Number(pay.amount) > 0) || !!cardProblem(pay.mode, pay.network, pay.last4)}
           onClick={() =>
             act(async () => {
@@ -562,6 +563,7 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
             }, t("Payment recorded."))
           }
         >
+          <Wallet className="size-4" aria-hidden />
           {t("Record payment")}
         </Button>
       </div>

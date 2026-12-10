@@ -9,6 +9,10 @@ import { Link } from "react-router-dom"
 import {
   ArrowLeftRight,
   BedDouble,
+  ClipboardCheck,
+  FileText,
+  Sparkles,
+  Trash2,
   CalendarRange,
   History,
   Info,
@@ -51,6 +55,14 @@ export const HK_TONE: Record<HkStatus, string> = {
 }
 
 const HK_SET: HkStatus[] = ["Dirty", "Clean", "Inspected", "Ready"]
+
+const HK_ICON: Record<HkStatus, React.ReactNode> = {
+  Dirty: <Trash2 className="size-4 shrink-0" aria-hidden />,
+  Clean: <Sparkles className="size-4 shrink-0" aria-hidden />,
+  Inspected: <ClipboardCheck className="size-4 shrink-0" aria-hidden />,
+  Ready: <BedDouble className="size-4 shrink-0" aria-hidden />,
+  "Out of Order": <Wrench className="size-4 shrink-0" aria-hidden />,
+}
 
 /** What the person picks; the Room Block reason it is stored as. */
 const OUT_KINDS = [
@@ -204,7 +216,7 @@ export default function RoomDrawer(props: {
                 aria-selected={tab === x.id}
                 onClick={() => setTab(x.id)}
                 className={cn(
-                  "relative inline-flex min-h-11 shrink-0 items-center gap-1.5 px-3 text-sm font-medium",
+                  "relative inline-flex shrink-0 items-center gap-1.5 px-3 py-2 text-sm font-medium",
                   tab === x.id ? "text-brand-700" : "text-zinc-500 hover:text-zinc-800",
                 )}
               >
@@ -327,14 +339,17 @@ function StatusTab({
                 disabled={busy || s === status}
                 onClick={() => act(() => setHousekeepingStatus(d.room.name, s))}
                 className={cn(
-                  "min-h-14 rounded-xl border-2 px-3 py-2 text-base font-semibold transition-colors",
+                  "rounded-xl border-2 px-3 py-2 text-sm font-semibold transition-colors",
                   s === status
                     ? cn(HK_TONE[s], "ring-2 ring-brand-600 ring-offset-1")
                     : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-400",
                   "disabled:cursor-default",
                 )}
               >
-                {t(s)}
+                <span className="inline-flex items-center justify-center gap-1.5">
+                  {HK_ICON[s]}
+                  {t(s)}
+                </span>
                 {s === status && (
                   <span className="block text-xs font-medium opacity-70">{t("Now")}</span>
                 )}
@@ -383,24 +398,25 @@ function StatusTab({
             ))}
           </ul>
         )}
-        {(current.length > 0 || status === "Out of Order") &&
-          (d.can.block || d.can.supervise) && (
-            <Button
-              className="min-h-11 px-4 text-base"
-              disabled={busy || (current.length > 0 && !d.can.block)}
-              onClick={backInService}
-            >
-              {t("Back in service")}
-            </Button>
-          )}
-        {d.can.block && !formOpen && (
-          <Button
-            variant="outline"
-            className="ms-2 min-h-11 px-4 text-base"
-            onClick={() => setFormOpen(true)}
-          >
-            {t("Take out of service")}
-          </Button>
+        {(current.length > 0 || status === "Out of Order" || d.can.block) && (
+          <div className="flex flex-wrap gap-2">
+            {(current.length > 0 || status === "Out of Order") && (d.can.block || d.can.supervise) && (
+              <Button
+                disabled={busy || (current.length > 0 && !d.can.block)}
+                onClick={backInService}
+              >
+                {t("Back in service")}
+              </Button>
+            )}
+            {d.can.block && !formOpen && (
+              <Button
+                variant="outline"
+                onClick={() => setFormOpen(true)}
+              >
+                {t("Take out of service")}
+              </Button>
+            )}
+          </div>
         )}
         {d.can.block && formOpen && (
           <div className="mt-3 rounded-xl border border-zinc-200 p-3">
@@ -411,7 +427,7 @@ function StatusTab({
                   key={k.id}
                   onClick={() => setKind(k.id)}
                   className={cn(
-                    "min-h-11 rounded-lg border px-3 text-sm font-medium",
+                    "rounded-lg border px-3 py-1.5 text-sm font-medium",
                     kind === k.id
                       ? "border-brand-600 bg-brand-50 text-brand-800"
                       : "border-zinc-200 text-zinc-700 hover:border-zinc-400",
@@ -424,7 +440,7 @@ function StatusTab({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="text-sm text-zinc-600">
                 {t("From")}
-                <Input density="md" className="mt-1 block min-h-11"
+                <Input density="md" className="mt-1 block"
                   type="date"
                   value={from}
                   min={today}
@@ -432,7 +448,7 @@ function StatusTab({
               </label>
               <label className="text-sm text-zinc-600">
                 {t("Back on (first night it can be sold)")}
-                <Input density="md" className="mt-1 block min-h-11"
+                <Input density="md" className="mt-1 block"
                   type="date"
                   value={to}
                   min={from}
@@ -448,13 +464,12 @@ function StatusTab({
             </label>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button
-                className="min-h-11 px-4"
                 disabled={busy || !from || !to || to <= from}
                 onClick={takeOut}
               >
                 {t("Take out of service")}
               </Button>
-              <Button variant="ghost" className="min-h-11" onClick={() => setFormOpen(false)}>
+              <Button variant="ghost" onClick={() => setFormOpen(false)}>
                 {t("Cancel")}
               </Button>
             </div>
@@ -515,22 +530,23 @@ function NowTab({
             )}
             {d.can.desk && (
               <div className="mt-4 flex flex-wrap gap-2">
-                <Button className="min-h-11 px-4 text-base" onClick={() => onCheckOut(s.name)}>
+                <Button onClick={() => onCheckOut(s.name)}>
                   <LogOut className="size-4" /> {t("Check out")}
                 </Button>
-                <Button variant="outline" className="min-h-11 px-4" onClick={() => onTab("billing")}>
+                <Button variant="outline" onClick={() => onTab("billing")}>
                   <Receipt className="size-4" /> {t("Folio and billing")}
                 </Button>
-                <Button variant="outline" className="min-h-11 px-4" onClick={() => onTab("requests")}>
+                <Button variant="outline" onClick={() => onTab("requests")}>
                   <ConciergeBell className="size-4" /> {t("Guest requests")}
                 </Button>
-                <Button variant="outline" className="min-h-11 px-4" onClick={() => onMove(s.name)}>
+                <Button variant="outline" onClick={() => onMove(s.name)}>
                   <ArrowLeftRight className="size-4" /> {t("Move room")}
                 </Button>
                 <Link
                   to={`/grc/${encodeURIComponent(s.name)}`}
-                  className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-brand-700 hover:bg-brand-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-brand-700 hover:bg-brand-50"
                 >
+                  <FileText className="size-4" aria-hidden />
                   {t("Registration card")}
                 </Link>
               </div>
@@ -553,11 +569,11 @@ function NowTab({
             {d.can.desk && (
               <div className="mt-4 flex flex-wrap gap-2">
                 {a.arriving_today && !s && (
-                  <Button className="min-h-11 px-4 text-base" onClick={() => onCheckIn(a.name)}>
+                  <Button onClick={() => onCheckIn(a.name)}>
                     <LogIn className="size-4" /> {t("Check in")}
                   </Button>
                 )}
-                <Button variant="outline" className="min-h-11 px-4" onClick={() => onMove(a.name)}>
+                <Button variant="outline" onClick={() => onMove(a.name)}>
                   <ArrowLeftRight className="size-4" /> {t("Move to another room")}
                 </Button>
               </div>
@@ -626,7 +642,7 @@ function AvailabilityTab({ room }: { room: string }) {
             key={n}
             onClick={() => setDays(n)}
             className={cn(
-              "min-h-10 rounded-lg border px-3 text-sm font-medium",
+              "rounded-lg border px-3 py-1.5 text-sm font-medium",
               days === n
                 ? "border-brand-600 bg-brand-50 text-brand-800"
                 : "border-zinc-200 text-zinc-600",
