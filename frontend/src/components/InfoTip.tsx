@@ -4,7 +4,6 @@ import { useT } from "../lib/i18n"
 import { getLang } from "../lib/dir"
 import { cn } from "../lib/utils"
 
-
 const DOCS = "https://pms-master.example.com/docs"
 // pages the docs site has in Spanish and Arabic
 const TRANSLATED = new Set([

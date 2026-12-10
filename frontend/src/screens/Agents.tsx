@@ -23,6 +23,8 @@ import { serverError } from "../lib/resource"
 import { moneyLocale } from "../lib/money"
 import { useAuth } from "../lib/auth"
 import { useT, t as translate, useUILanguage, uiDateLocale } from "../lib/i18n"
+import { Select } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
 
 
 interface SignInRow {
@@ -55,7 +57,7 @@ function SignInsTable({ property }: { property: string }) {
   }, [property, page])
   if (error)
     return (
-      <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(error)}</div>
+      <Banner kind="error">{translate(error)}</Banner>
     )
   if (!rows) return <LoadingRow />
   return (
@@ -261,20 +263,18 @@ export function ActivityTab({ property }: { property: string }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <Select density="sm" fluid
           value={kind}
           onChange={(e) => {
             setKind(e.target.value)
             setPage(0)
-          }}
-          className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm"
-          aria-label={translate("Filter by who acted")}
+          }} aria-label={translate("Filter by who acted")}
         >
           <option value="">{t("Everyone")}</option>
           <option value="human">{t("People only")}</option>
           <option value="agent">{t("AI only")}</option>
           {canSeeSignIns && <option value="signins">{t("Staff sign-ins")}</option>}
-        </select>
+        </Select>
         <p className="text-xs text-zinc-400">
           {kind === "signins"
             ? t("Who signed in to and out of PMS Master, newest first.")
@@ -287,9 +287,9 @@ export function ActivityTab({ property }: { property: string }) {
       <>
 
       {error && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <Banner kind="error">
           {translate(error)}
-        </div>
+        </Banner>
       )}
       {loading ? (
         <LoadingRow />

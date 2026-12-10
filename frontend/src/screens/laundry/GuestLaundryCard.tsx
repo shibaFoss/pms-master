@@ -5,6 +5,7 @@ import { Button } from "../../components/ui/button"
 import { inr, type Rate } from "./shared"
 import { cur } from "../../lib/money"
 import { t as translate, useUILanguage } from "../../lib/i18n"
+import { Input } from "../../components/ui/input"
 
 /** In-stay guest self-service: request a laundry pickup from the check-in page.
  * Read-only price list + a request button. The guest never sees a folio or a
@@ -81,9 +82,7 @@ export function GuestLaundryCard({ token }: Readonly<{ token: string }>) {
             </div>
           ) : (
             <div className="mt-3 space-y-3">
-              <input
-                className="w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-base focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
-                placeholder={translate("Anything we should know? (bag by the door, after 3pm…)")}
+              <Input density="lg" placeholder={translate("Anything we should know? (bag by the door, after 3pm…)")}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
               />

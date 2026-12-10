@@ -14,6 +14,7 @@ import { useT, t as translate } from "../lib/i18n"
 import { adoptGuestLanguage } from "../lib/dir"
 import { LanguageSwitcher } from "../components/LanguageSwitcher"
 import { Input, Select, Textarea } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
 
 
 /** Downscale a picked/captured photo so the upload stays small (max edge
@@ -269,7 +270,7 @@ export default function PublicCheckin() {
         {token && <GuestLaundryCard token={token} />}
 
         {done ? (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-800">
+          <Banner kind="success">
             <p className="flex items-center gap-2 text-lg font-semibold">
               <Check className="size-5" aria-hidden />
               {t("You're checked in online")}
@@ -277,7 +278,7 @@ export default function PublicCheckin() {
             <p className="mt-1 text-sm">
               {t("Skip the paperwork at the desk - just show your ID on arrival and pick up the key. See you soon!")}
             </p>
-          </div>
+          </Banner>
         ) : (
           <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
             <p className="text-sm text-zinc-500">
@@ -460,9 +461,9 @@ export default function PublicCheckin() {
               </div>
             </div>
             {error && (
-              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+              <Banner kind="error">
                 {translate(error)}
-              </div>
+              </Banner>
             )}
             <Button
               className="w-full justify-center py-2.5 text-base"

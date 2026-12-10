@@ -8,6 +8,7 @@ import { typedAmount } from "../lib/typedAmount"
 import { cn } from "../lib/utils"
 import { settleMissingItem, stayAssetCheck, type MissingItem, type StayAssetCheck } from "../lib/roomAssets"
 import { Button } from "./ui/button"
+import { Input } from "./ui/input"
 
 /** Check-out: what housekeeping's count of the room found. An item counted
  * fewer than before shows red; the desk calls the guest, ticks that it is
@@ -119,9 +120,7 @@ export function RoomItemsCheck({ reservation, onCharged }: { reservation: string
                     <span>{t("I called the guest and it is really missing")}</span>
                   </label>
                   <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      className="w-32 rounded-lg border border-zinc-300 px-2 py-1.5 tabular-nums"
-                      placeholder={t("Amount {cur}", { cur: cur() })}
+                    <Input density="sm" fluid className="w-32 tabular-nums" placeholder={t("Amount {cur}", { cur: cur() })}
                       inputMode={moneyDigits() > 0 ? "decimal" : "numeric"}
                       value={typed}
                       onChange={(e) => setAmounts((a) => ({ ...a, [m.line]: e.target.value }))}

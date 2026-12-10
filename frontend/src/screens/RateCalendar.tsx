@@ -14,13 +14,12 @@ import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { InfoTip } from "../components/InfoTip"
 import { cur, fmtAmount, moneyDigits } from "../lib/money"
-import {
-  cellsBetween, maxPriceDigits, nightLabel, parsePercent, parsePrice,
-  raisedPrice, tapped, type Cell,
-} from "../lib/nightPrices"
+import { cellsBetween, maxPriceDigits, nightLabel, parsePercent, parsePrice, raisedPrice, tapped, type Cell } from "../lib/nightPrices"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import type { NightRate, Restriction } from "../components/RateOptions"
+import { Select, Input } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
 
 /** "Min 2 · No arrival" - what one Rate Restriction asks, in short. */
 function restrictionText(r: Restriction, t: typeof translate) {
@@ -32,7 +31,6 @@ function restrictionText(r: Restriction, t: typeof translate) {
     r.max_nights > 0 && t("Max {n} nights", { n: r.max_nights }),
   ].filter(Boolean).join(" · ")
 }
-
 
 const n0 = (n: number) => fmtAmount(n ?? 0)
 
@@ -172,7 +170,7 @@ export default function RateCalendar() {
     c.night.calendar_price && c.night.season?.type === "Percent" && c.night.season.value === season.value)
     ? String(season.value)
     : ""
-  // a new pick, or new prices after a save: an empty price box (the card shows
+  // a new pick, or new prices after a save: an empty price field (the card shows
   // the price now), and the percentage that is already set
   useEffect(() => {
     setDraft("")
@@ -256,7 +254,6 @@ export default function RateCalendar() {
       ].filter(Boolean).join(", ")
     : ""
 
-  const box = "rounded-md border px-2 py-1.5 text-end font-medium tabular-nums"
   const editor = data?.can_edit && (
     <div className="space-y-2 border-t border-zinc-100 pt-3">
       <div className="flex items-center gap-2">
@@ -286,9 +283,9 @@ export default function RateCalendar() {
         {mode === "price" ? (
           <span className="inline-flex items-center gap-1">
             <span className="text-zinc-500">{cur()}</span>
-            <input
+            <Input density="sm" fluid
               inputMode="decimal"
-              className={cn(box, "w-36", draft && typed === null ? "border-rose-400" : "border-zinc-300")}
+              className={cn("", "w-36", draft && typed === null ? "border-rose-400" : "border-zinc-300")}
               value={draft}
               aria-label={t("Price")}
               placeholder={t("New price")}
@@ -300,9 +297,9 @@ export default function RateCalendar() {
           </span>
         ) : (
           <span className="inline-flex items-center gap-1">
-            <input
+            <Input density="sm" fluid
               inputMode="text"
-              className={cn(box, "w-20", pct && percent === null ? "border-rose-400" : "border-zinc-300")}
+              className={cn("", "w-20", pct && percent === null ? "border-rose-400" : "border-zinc-300")}
               value={pct}
               placeholder="0"
               aria-label={t("Percent")}
@@ -352,20 +349,18 @@ export default function RateCalendar() {
           <Button variant="outline" aria-label={t("Later")} onClick={() => setFrom(shift(data?.from ?? "", days))} disabled={!data}>
             <ChevronRight className="size-4" aria-hidden />
           </Button>
-          <select
-            className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
-            value={days}
+          <Select density="sm" fluid value={days}
             onChange={(e) => setDays(Number(e.target.value))}
             aria-label={t("Days shown")}
           >
             {[7, 14, 21, 31].map((d) => (
               <option key={d} value={d}>{t("{n} days", { n: d })}</option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 
-      {err && <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(err)}</p>}
+      {err && <Banner kind="error">{translate(err)}</Banner>}
 
       {data?.can_edit && (
         <div className="hidden any-pointer-coarse:flex">

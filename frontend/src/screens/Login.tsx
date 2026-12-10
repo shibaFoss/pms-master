@@ -6,10 +6,8 @@ import { Button } from "../components/ui/button"
 import { getSiteInfo, versionLabel } from "../lib/siteInfo"
 import { getLang, setLang, type Lang } from "../lib/dir"
 import { useOfferedLanguages, useT, t as translate } from "../lib/i18n"
-import { Input } from "../components/ui/input"
+import { Input, Select } from "../components/ui/input"
 import { Banner } from "../components/ui/toast"
-import { Select } from "../components/ui/input"
-
 
 export default function Login(props: { onSuccess: () => void }) {
   const { t, lang } = useT()
@@ -225,7 +223,6 @@ export default function Login(props: { onSuccess: () => void }) {
           </button>
         </form>
         )}
-
 
         {version && (
           <p className="mt-6 text-center text-xs text-brand-500">

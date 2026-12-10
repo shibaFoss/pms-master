@@ -7,6 +7,7 @@ import { toFullPath } from "../lib/routing"
 import { Button } from "../components/ui/button"
 import { cn } from "../lib/utils"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
+import { Input } from "../components/ui/input"
 
 
 /* The desk's WhatsApp inbox - threads on the left, the conversation on
@@ -244,9 +245,7 @@ export default function WhatsAppChat() {
               )}
               {error && <p className="mb-2 text-xs text-rose-600">{translate(error)}</p>}
               <div className="flex gap-2">
-                <input
-                  className="flex-1 rounded-xl border border-zinc-300 bg-white px-3.5 py-2 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
-                  placeholder={t("Reply to the guest…")}
+                <Input density="md" fluid className="flex-1" placeholder={t("Reply to the guest…")}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && sendReply()}

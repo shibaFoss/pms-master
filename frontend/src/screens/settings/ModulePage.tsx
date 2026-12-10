@@ -13,8 +13,6 @@ import { cn } from "../../lib/utils"
 import { saveSettings, type SettingSpec, type SettingsModule } from "./api"
 import { Input, Select, Textarea } from "../../components/ui/input"
 
-
-
 /** Money amounts carry the property currency instead of a unit. */
 const MONEY_KEYS = new Set([
   "security_deposit_amount", "gst_slab_threshold", "cleaning_fee",

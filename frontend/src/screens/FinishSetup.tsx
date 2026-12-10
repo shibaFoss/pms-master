@@ -11,6 +11,7 @@ import { InfoTip } from "../components/InfoTip"
 import { useT, t as translate } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import { UsageSetupCard } from "./settings/UsageReportingPage"
+import { Banner } from "../components/ui/toast"
 
 
 export interface ChecklistItem {
@@ -48,7 +49,7 @@ export default function FinishSetup() {
           {t("Your property is created. These are the things still to do, in any order. Each one links to where you do it.")}
         </p>
       </div>
-      {err && <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(err)}</p>}
+      {err && <Banner kind="error">{translate(err)}</Banner>}
       {data && (
         <Card>
           <CardHeader>

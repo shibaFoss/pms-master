@@ -6,6 +6,8 @@ import { serverError } from "../lib/resource"
 import { Button } from "./ui/button"
 import ConnectedAppIcon from "./ConnectedAppIcon"
 import { useT, t as translate } from "../lib/i18n"
+import { Input } from "./ui/input"
+import { Banner } from "./ui/toast"
 
 interface Preview {
   app_id: string
@@ -132,9 +134,9 @@ export default function ConnectApp() {
       </div>
 
       {error && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <Banner kind="error">
           {translate(error)}
-        </div>
+        </Banner>
       )}
 
       <div className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-4">
@@ -142,10 +144,8 @@ export default function ConnectApp() {
           {t("App address")}
         </label>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <input
-            id="app-url"
-            className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm"
-            placeholder="https://"
+          <Input density="sm"
+            id="app-url" placeholder="https://"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
           />

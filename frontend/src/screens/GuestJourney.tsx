@@ -34,6 +34,7 @@ import {
 import { cn } from "../lib/utils"
 import { cur, fmtAmount } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
+import { Input, Textarea } from "../components/ui/input"
 
 /** Guest profile hub - the person is the center, stays hang off them.
  * Everything the desk needs when a returning guest calls: history at a
@@ -192,9 +193,7 @@ function MergePanel(props: {
       <p className="mb-2 mt-0.5 text-xs text-zinc-500">{translate("The duplicate's stays, bills and tickets move to")}{" "}
         <span className="font-medium">{props.survivorName}</span>{translate(", then the duplicate is deleted. This can't be undone.")}</p>
       <div className="relative max-w-sm">
-        <input
-          className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
-          placeholder={translate("Find the duplicate by name or phone")}
+        <Input density="sm" placeholder={translate("Find the duplicate by name or phone")}
           value={picked ? picked.full_name : q}
           onChange={(e) => {
             setPicked(null)
@@ -311,9 +310,7 @@ function BlacklistControl(props: {
       <label className="block text-sm font-medium text-zinc-700">
         {adding ? translate("Why is this guest being blacklisted?") : translate("Why is the blacklist being lifted?")}
       </label>
-      <textarea
-        className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-        rows={2}
+      <Textarea density="md" rows={2}
         value={reason}
         autoFocus
         onChange={(e) => setReason(e.target.value)}
@@ -607,9 +604,7 @@ export default function GuestJourney() {
                   }
                 />
               </label>
-              <textarea
-                className="min-h-24 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
-                placeholder={translate("Allergies, room preferences, how they take their chai…")}
+              <Textarea density="md" className="min-h-24" placeholder={translate("Allergies, room preferences, how they take their chai…")}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
               />

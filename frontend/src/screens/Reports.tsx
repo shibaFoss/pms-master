@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { cur, fmtAmount } from "../lib/money"
 import { useT, serverLang, t as translate } from "../lib/i18n"
 import { useAuth } from "../lib/auth"
+import { Input, Select } from "../components/ui/input"
 
 const VOID_REPORT_ROLES = ["Finance", "Hotel Admin", "System Manager", "Administrator"]
 const EDIT_ROLES = ["Finance", "Hotel Admin", "System Manager", "Administrator"]
@@ -643,19 +644,15 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
             </p>
             <label className="text-xs text-zinc-500">
               {t("From")}
-              <input
-                type="date"
-                className="ms-1 rounded-lg border border-zinc-300 px-2 py-1"
-                value={fromDate}
+              <Input density="md" fluid className="ms-1"
+                type="date" value={fromDate}
                 onChange={(e) => e.target.value && setFromDate(e.target.value)}
               />
             </label>
             <label className="text-xs text-zinc-500">
               {t("To")}
-              <input
-                type="date"
-                className="ms-1 rounded-lg border border-zinc-300 px-2 py-1"
-                value={toDate}
+              <Input density="md" fluid className="ms-1"
+                type="date" value={toDate}
                 onChange={(e) => e.target.value && setToDate(e.target.value)}
               />
             </label>
@@ -705,17 +702,13 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
             <CardContent className="space-y-3 text-sm">
               <label className="block">
                 <span className="text-xs uppercase tracking-wider text-zinc-500">{t("Title")}</span>
-                <input
-                  className="mt-1 w-full rounded-lg border border-zinc-300 px-2 py-1.5"
-                  value={title}
+                <Input density="sm" className="mt-1" value={title}
                   onChange={(e) => setTitle(e.target.value)}
                 />
               </label>
               <label className="block">
                 <span className="text-xs uppercase tracking-wider text-zinc-500">{t("Dataset")}</span>
-                <select
-                  className="mt-1 w-full rounded-lg border border-zinc-300 px-2 py-1.5"
-                  value={datasetId}
+                <Select density="sm" className="mt-1" value={datasetId}
                   onChange={(e) => onDatasetChange(e.target.value)}
                 >
                   {datasets.map((d) => (
@@ -723,7 +716,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
                       {translate(d.label)}
                     </option>
                   ))}
-                </select>
+                </Select>
                 {activeDataset && (
                   <p className="mt-1 text-sm text-zinc-500">{translate(activeDataset.description)}</p>
                 )}
@@ -731,19 +724,15 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
               <div className="flex gap-2">
                 <label className="flex-1">
                   <span className="text-xs uppercase tracking-wider text-zinc-500">{t("From")}</span>
-                  <input
-                    type="date"
-                    className="mt-1 w-full rounded-lg border border-zinc-300 px-2 py-1.5"
-                    value={fromDate}
+                  <Input density="sm" className="mt-1"
+                    type="date" value={fromDate}
                     onChange={(e) => e.target.value && setFromDate(e.target.value)}
                   />
                 </label>
                 <label className="flex-1">
                   <span className="text-xs uppercase tracking-wider text-zinc-500">{t("To")}</span>
-                  <input
-                    type="date"
-                    className="mt-1 w-full rounded-lg border border-zinc-300 px-2 py-1.5"
-                    value={toDate}
+                  <Input density="sm" className="mt-1"
+                    type="date" value={toDate}
                     onChange={(e) => e.target.value && setToDate(e.target.value)}
                   />
                 </label>
@@ -776,9 +765,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
                 <div className="mt-1 space-y-2">
                   {filters.map((f, i) => (
                     <div key={i} className="flex gap-1">
-                      <select
-                        className="w-1/3 rounded border border-zinc-300 px-1 py-1"
-                        value={f.field}
+                      <Select density="md" fluid className="w-1/3" value={f.field}
                         onChange={(e) => {
                           const next = [...filters]
                           next[i] = { ...f, field: e.target.value }
@@ -791,10 +778,8 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
                             {translate(c.label)}
                           </option>
                         ))}
-                      </select>
-                      <select
-                        className="w-1/4 rounded border border-zinc-300 px-1 py-1"
-                        value={f.op}
+                      </Select>
+                      <Select density="md" fluid className="w-1/4" value={f.op}
                         onChange={(e) => {
                           const next = [...filters]
                           next[i] = { ...f, op: e.target.value }
@@ -806,10 +791,8 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
                             {op}
                           </option>
                         ))}
-                      </select>
-                      <input
-                        className="flex-1 rounded border border-zinc-300 px-1 py-1"
-                        value={f.value}
+                      </Select>
+                      <Input density="md" fluid className="flex-1" value={f.value}
                         onChange={(e) => {
                           const next = [...filters]
                           next[i] = { ...f, value: e.target.value }
@@ -842,9 +825,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
                 <span className="text-xs uppercase tracking-wider text-zinc-500">
                   {t("Group by")}
                 </span>
-                <select
-                  className="mt-1 w-full rounded-lg border border-zinc-300 px-2 py-1.5"
-                  value={groupBy}
+                <Select density="sm" className="mt-1" value={groupBy}
                   onChange={(e) => setGroupBy(e.target.value)}
                 >
                   <option value="">{t("None")}</option>
@@ -855,7 +836,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
                         {translate(c.label)}
                       </option>
                     ))}
-                </select>
+                </Select>
               </label>
 
               {canShare && (
@@ -874,9 +855,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
                   <p className="text-xs uppercase tracking-wider text-zinc-500">
                     {t("Email schedule")}
                   </p>
-                  <select
-                    className="w-full rounded border border-zinc-300 px-2 py-1.5"
-                    value={scheduleFrequency}
+                  <Select density="sm" value={scheduleFrequency}
                     onChange={(e) => setScheduleFrequency(e.target.value)}
                   >
                     <option value="Off">{t("Off")}</option>
@@ -884,19 +863,15 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
                     <option value="Weekly">{t("Weekly")}</option>
                     <option value="Monthly">{t("Monthly")}</option>
                     <option value="After night audit">{t("After night audit")}</option>
-                  </select>
+                  </Select>
                   {scheduleFrequency !== "Off" && (
                     <>
-                      {scheduleFrequency !== "After night audit" && <input
-                        type="time"
-                        className="w-full rounded border border-zinc-300 px-2 py-1.5"
-                        value={scheduleTime}
+                      {scheduleFrequency !== "After night audit" && <Input density="sm"
+                        type="time" value={scheduleTime}
                         onChange={(e) => setScheduleTime(e.target.value)}
                       />}
                       {scheduleFrequency === "Weekly" && (
-                        <select
-                          className="w-full rounded border border-zinc-300 px-2 py-1.5"
-                          value={scheduleWeekday}
+                        <Select density="sm" value={scheduleWeekday}
                           onChange={(e) => setScheduleWeekday(e.target.value)}
                         >
                           {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
@@ -904,11 +879,9 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
                               {translate(d)}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       )}
-                      <input
-                        className="w-full rounded border border-zinc-300 px-2 py-1.5"
-                        placeholder={t("Recipients (comma-separated emails)")}
+                      <Input density="sm" placeholder={t("Recipients (comma-separated emails)")}
                         value={recipients}
                         onChange={(e) => setRecipients(e.target.value)}
                       />
@@ -1042,20 +1015,16 @@ function FlashPanel(props: {
   return (
     <div>
       <div className="mb-4 flex flex-wrap justify-end gap-2 print:hidden">
-        <input
+        <Input density="sm" fluid className="min-w-0 flex-1 sm:flex-none"
           type="date"
-          aria-label={t("From")}
-          className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm sm:flex-none"
-          value={from || date}
+          aria-label={t("From")} value={from || date}
           max={date}
           onChange={(e) => setFrom(e.target.value === date ? "" : e.target.value)}
         />
         <span className="self-center text-sm text-zinc-400">→</span>
-        <input
+        <Input density="sm" fluid className="min-w-0 flex-1 sm:flex-none"
           type="date"
-          aria-label={t("Report date")}
-          className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm sm:flex-none"
-          value={date}
+          aria-label={t("Report date")} value={date}
           onChange={(e) => e.target.value && setDate(e.target.value)}
         />
         <Button variant="outline" onClick={() => window.print()}>

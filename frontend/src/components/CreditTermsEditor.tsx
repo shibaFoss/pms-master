@@ -6,7 +6,6 @@ import { useT, t as translate } from "../lib/i18n"
 import { Button } from "./ui/button"
 import { Input } from "./ui/input"
 
-
 /** A company's credit terms at the current property: credit limit and
  * payment terms (credit days). Finance / Hotel Admin edit them; the server
  * (pms_master.credit.set_company_credit_terms) checks the role and logs it. */

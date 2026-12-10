@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { cur } from "../lib/money"
 import { useOfferedLanguages, t as translate, useUILanguage } from "../lib/i18n"
 import { Input, Select, Textarea } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
 
 type Doc = Record<string, any>
 
@@ -484,9 +485,7 @@ export default function BookingEngine() {
                               }}
                             />
                           </div>
-                          <input
-                            className="w-48 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm"
-                            placeholder={translate("Caption")}
+                          <Input density="sm" fluid className="w-48" placeholder={translate("Caption")}
                             value={photo.caption ?? ""}
                             onChange={(e) => {
                               const gallery = (doc.gallery || []).map((g: any, idx: number) =>
@@ -563,7 +562,7 @@ export default function BookingEngine() {
                         onChange={(e) => updateField("registration_fee", Number(e.target.value))}/>
                     </label>
                   )}
-                  <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{translate("Online collection uses the payment gateway set under Settings → Payments, where your country offers one (India: Razorpay or Cashfree). Until a gateway is connected, the advance is recorded as due and settled at the desk.")}</div>
+                  <Banner kind="warning">{translate("Online collection uses the payment gateway set under Settings → Payments, where your country offers one (India: Razorpay or Cashfree). Until a gateway is connected, the advance is recorded as due and settled at the desk.")}</Banner>
                 </div>
               )}
 

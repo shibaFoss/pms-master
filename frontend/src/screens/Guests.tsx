@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "../components/ui/card"
+import { Input } from "../components/ui/input"
 
 interface GuestRow {
   name: string
@@ -160,9 +161,7 @@ export default function Guests() {
             className="pointer-events-none absolute left-2.5 top-2 size-4 text-zinc-400"
             aria-hidden
           />
-          <input
-            className="rounded-lg border border-zinc-300 py-1.5 pl-8 pr-3 text-sm focus:outline-2 focus:outline-brand-600"
-            placeholder={t("Name or phone…")}
+          <Input density="sm" fluid className="pl-8 pr-3" placeholder={t("Name or phone…")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />

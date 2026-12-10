@@ -7,6 +7,7 @@ import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { fmtAmount } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
+import { Input, Select } from "../components/ui/input"
 
 
 const inr = (n: unknown) =>
@@ -157,9 +158,7 @@ export default function CurrencyDesk() {
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex flex-wrap gap-2">
-              <select
-                className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-                value={currency}
+              <Select density="sm" fluid value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
               >
                 {(rates.length ? rates.map((r) => r.currency) : ["USD", "EUR", "GBP"]).map(
@@ -167,18 +166,14 @@ export default function CurrencyDesk() {
                     <option key={c}>{c}</option>
                   ),
                 )}
-              </select>
-              <select
-                className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-                value={direction}
+              </Select>
+              <Select density="sm" fluid value={direction}
                 onChange={(e) => setDirection(e.target.value as "Buy" | "Sell")}
               >
                 <option value="Buy">{translate("Buy (guest sells FX)")}</option>
                 <option value="Sell">{translate("Sell (guest buys FX)")}</option>
-              </select>
-              <input
-                className="w-28 rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-                value={fxAmount}
+              </Select>
+              <Input density="sm" fluid className="w-28" value={fxAmount}
                 onChange={(e) => setFxAmount(e.target.value)}
               />
             </div>
@@ -206,23 +201,17 @@ export default function CurrencyDesk() {
             <CardTitle className="text-base">{t("Set rate")}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
-            <input
-              className="w-20 rounded-lg border px-2 py-1.5 text-sm"
-              value={newRate.currency}
+            <Input density="sm" fluid className="w-20" value={newRate.currency}
               onChange={(e) =>
                 setNewRate((r) => ({ ...r, currency: e.target.value }))
               }
               placeholder={translate("CCY")}
             />
-            <input
-              className="w-24 rounded-lg border px-2 py-1.5 text-sm"
-              value={newRate.buy}
+            <Input density="sm" fluid className="w-24" value={newRate.buy}
               onChange={(e) => setNewRate((r) => ({ ...r, buy: e.target.value }))}
               placeholder={translate("Buy")}
             />
-            <input
-              className="w-24 rounded-lg border px-2 py-1.5 text-sm"
-              value={newRate.sell}
+            <Input density="sm" fluid className="w-24" value={newRate.sell}
               onChange={(e) =>
                 setNewRate((r) => ({ ...r, sell: e.target.value }))
               }

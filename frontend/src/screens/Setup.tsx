@@ -15,6 +15,7 @@ import { useT, t as translate } from "../lib/i18n"
 import GoLiveImport from "./GoLiveImport"
 import { UsageSetupCard } from "./settings/UsageReportingPage"
 import { Input, Select } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
 
 
 type PropertyKind = "Hotel" | "Short Term Rental"
@@ -439,7 +440,7 @@ export default function Setup() {
               {t("Everything else starts at sensible defaults. You will land on a Finish setup list: rooms and rates, the booking page, outlets, tills and your team.")}
             </p>
             {error && (
-              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(error)}</div>
+              <Banner kind="error">{translate(error)}</Banner>
             )}
             <div className="flex justify-between pt-2">
               <Button variant="outline" onClick={() => setMode("choose")}>{t("Back")}</Button>
@@ -1098,9 +1099,9 @@ export default function Setup() {
 
           {step === importStep && (
             <div className="space-y-4">
-              <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+              <Banner kind="success">
                 <span className="font-semibold">{createdProperty}</span> {t("is live. Bring your bookings, companies and opening balances over from PMS Master's CSV templates, then reconcile before you switch - or let the AI migration assistant do the mapping via MCP.")}
-              </div>
+              </Banner>
               <div className="rounded-lg border border-brand-200 bg-brand-50/60 px-4 py-3 text-sm text-zinc-800">
                 <p className="font-semibold text-brand-800">
                   {t("Optional: guest concierge on WhatsApp")}
@@ -1132,9 +1133,9 @@ export default function Setup() {
           )}
 
           {error && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+            <Banner kind="error">
               {translate(error)}
-            </div>
+            </Banner>
           )}
 
           <div className="flex justify-between pt-2">

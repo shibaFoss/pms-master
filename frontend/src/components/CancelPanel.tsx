@@ -6,6 +6,8 @@ import type { Row } from "../lib/resource"
 import { Button } from "./ui/button"
 import { cur, fmtAmount } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
+import { Select, Textarea } from "./ui/input"
+import { Banner } from "./ui/toast"
 
 
 /** Cancel a stay the right way: see what it costs, say why, get a
@@ -57,7 +59,7 @@ export default function CancelPanel({ row, reload }: { row: Row; reload: () => v
 
   if (done)
     return (
-      <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+      <Banner kind="success">
         <p className="font-semibold">
           {t("Cancelled - {n}", { n: done.cancellation_number })}
         </p>
@@ -75,7 +77,7 @@ export default function CancelPanel({ row, reload }: { row: Row; reload: () => v
         >
           {t("Print / share the confirmation letter")}
         </Link>
-      </div>
+      </Banner>
     )
 
   return (
@@ -106,19 +108,15 @@ export default function CancelPanel({ row, reload }: { row: Row; reload: () => v
             <span className="mb-1 block text-sm font-medium text-zinc-600">
               {t("Reason")}
             </span>
-            <select
-              className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
-              value={reason}
+            <Select density="sm" value={reason}
               onChange={(e) => setReason(e.target.value)}
             >
               {REASONS.map((r) => (
                 <option key={r} value={r}>{t(r)}</option>
               ))}
-            </select>
+            </Select>
           </label>
-          <textarea
-            className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
-            placeholder={t("Anything worth remembering (optional)")}
+          <Textarea density="sm" placeholder={t("Anything worth remembering (optional)")}
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />

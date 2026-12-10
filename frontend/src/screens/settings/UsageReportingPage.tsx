@@ -6,6 +6,7 @@ import { call } from "../../lib/api"
 import { useT } from "../../lib/i18n"
 import { serverError } from "../../lib/resource"
 import { Switch } from "./ModulePage"
+import { Input } from "../../components/ui/input"
 
 /** Settings → Usage reporting (#657): the anonymous daily heartbeat (on by
  *  default, one click off, shows exactly what it sends) and the separate,
@@ -122,12 +123,10 @@ export function RegistrationForm({
   const field = (k: "property_name" | "city" | "country" | "contact_email", label: string, type = "text") => (
     <label className="block text-sm">
       <span className="mb-1 block text-xs font-medium text-zinc-500">{t(label)}</span>
-      <input
+      <Input density="sm"
         type={type}
         value={reg[k]}
-        onChange={(e) => set(k, e.target.value)}
-        className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm"
-      />
+        onChange={(e) => set(k, e.target.value)} />
     </label>
   )
 
@@ -140,13 +139,11 @@ export function RegistrationForm({
         {field("country", "Country")}
         <label className="block text-sm">
           <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Rooms")}</span>
-          <input
+          <Input density="sm"
             type="number"
             min={0}
             value={reg.room_count || ""}
-            onChange={(e) => set("room_count", Number(e.target.value) || 0)}
-            className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm"
-          />
+            onChange={(e) => set("room_count", Number(e.target.value) || 0)} />
         </label>
       </div>
       <label className="flex items-center gap-2 text-sm">

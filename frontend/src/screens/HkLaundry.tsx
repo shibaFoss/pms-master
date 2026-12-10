@@ -4,15 +4,9 @@ import { call, getCurrentProperty } from "../lib/api"
 import { Badge } from "../components/ui/badge"
 import { cn } from "../lib/utils"
 import { cur } from "../lib/money"
-import {
-  ExpressToggle,
-  inr,
-  STATUS_TONE,
-  useLaundryBoard,
-  type LaundryOrder,
-  type Room,
-} from "./laundry/shared"
+import { ExpressToggle, inr, STATUS_TONE, useLaundryBoard, type LaundryOrder, type Room } from "./laundry/shared"
 import { t as translate, useUILanguage } from "../lib/i18n"
+import { Input, Select } from "../components/ui/input"
 
 /** The laundry side of the housekeeping phone app: pickup queue, counting
  * the bag with the guest, tracking what's out, and returning it piece by
@@ -184,16 +178,12 @@ export default function HkLaundry({ rooms }: { rooms: Room[] }) {
       {/* pickup request sheet */}
       {pickup && (
         <Sheet onClose={() => setPickup(null)} title={translate("Laundry pickup request")}>
-          <select
-            className="w-full rounded-xl border border-zinc-300 px-3 py-3 text-base"
-            value={pickup.room}
+          <Select density="lg" value={pickup.room}
             onChange={(e) => setPickup({ ...pickup, room: e.target.value })}>
             <option value="">{translate("Room…")}</option>
             {occupied.map((r) => <option key={r.name} value={r.name}>{translate("Room ")}{r.room_number}</option>)}
-          </select>
-          <input
-            className="w-full rounded-xl border border-zinc-300 px-3 py-3 text-base"
-            placeholder={translate("Notes (bag on door, after 3pm…)")}
+          </Select>
+          <Input density="lg" placeholder={translate("Notes (bag on door, after 3pm…)")}
             value={pickup.notes}
             onChange={(e) => setPickup({ ...pickup, notes: e.target.value })} />
           <ExpressToggle value={pickup.express} onChange={(v) => setPickup({ ...pickup, express: v })} />
@@ -214,13 +204,11 @@ export default function HkLaundry({ rooms }: { rooms: Room[] }) {
       {counting && (
         <Sheet onClose={() => setCounting(null)} title={translate("Count the bag")}>
           {!counting.order && (
-            <select
-              className="w-full rounded-xl border border-zinc-300 px-3 py-3 text-base"
-              value={counting.room}
+            <Select density="lg" value={counting.room}
               onChange={(e) => setCounting({ ...counting, room: e.target.value })}>
               <option value="">{translate("Room…")}</option>
               {occupied.map((r) => <option key={r.name} value={r.name}>{translate("Room ")}{r.room_number}</option>)}
-            </select>
+            </Select>
           )}
           <ExpressToggle value={counting.express} onChange={(v) => setCounting({ ...counting, express: v })} />
           <div className="max-h-72 space-y-1 overflow-y-auto">
@@ -294,9 +282,7 @@ export default function HkLaundry({ rooms }: { rooms: Room[] }) {
             })}
           </div>
           {returnPending > 0 && (
-            <input
-              className="w-full rounded-xl border border-rose-300 bg-rose-50 px-3 py-3 text-base"
-              placeholder={translate("{v0} piece(s) short - why? (required)", { v0: String(returnPending) })}
+            <Input density="lg" placeholder={translate("{v0} piece(s) short - why? (required)", { v0: String(returnPending) })}
               value={returning.note}
               onChange={(e) => setReturning({ ...returning, note: e.target.value })} />
           )}

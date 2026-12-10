@@ -27,17 +27,7 @@ import {
   Users,
 } from "lucide-react"
 
-import {
-  banquet,
-  type BanquetCatalogue,
-  type FunctionItem,
-  type FunctionSheet,
-  type FunctionStatus,
-  type LinkableGroup,
-  type OpenItem,
-  type PaymentTerm,
-  type ReceiptDocument,
-} from "../lib/api"
+import { banquet, type BanquetCatalogue, type FunctionItem, type FunctionSheet, type FunctionStatus, type LinkableGroup, type OpenItem, type PaymentTerm, type ReceiptDocument } from "../lib/api"
 import { listResource, serverError, type Row } from "../lib/resource"
 import { useAuth } from "../lib/auth"
 import { Button } from "../components/ui/button"

@@ -5,6 +5,7 @@ import { cur, moneyDigits, moneyLocale, fmtAmount } from "../lib/money"
 import { isOverride, maxPriceDigits, nightLabel, parsePrice, splitRoomTotal } from "../lib/nightPrices"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import { cn } from "../lib/utils"
+import { Input } from "./ui/input"
 
 
 const n0 = (n: number) => fmtAmount(n ?? 0)
@@ -225,11 +226,11 @@ export function RateOptions({
           </label>
           <span className="inline-flex items-center gap-1">
             <span className="text-zinc-500">{cur()}</span>
-            <input
+            <Input density="sm" fluid
               id="night-room-total"
               inputMode="decimal"
               className={cn(
-                "w-28 rounded-md border px-2 py-1 text-right tabular-nums",
+                "w-28 text-right tabular-nums",
                 drafts.total !== undefined && parsePrice(drafts.total, digits) === null
                   ? "border-rose-400"
                   : "border-zinc-300",
@@ -271,7 +272,7 @@ export function RateOptions({
               {canSetPrice ? (
                 <span className="inline-flex items-center gap-1">
                   <span className="text-zinc-500">{cur()}</span>
-                  <input
+                  <Input density="sm" fluid
                     ref={(el) => {
                       inputs.current[x.date] = el
                     }}
@@ -279,7 +280,7 @@ export function RateOptions({
                     aria-label={t("Price for {d}", { d: nightLabel(x.date, uiDateLocale(moneyLocale())) })}
                     aria-invalid={bad}
                     className={cn(
-                      "w-28 rounded-md border px-2 py-1 text-right font-medium tabular-nums",
+                      "w-28 text-right font-medium tabular-nums",
                       bad ? "border-rose-400" : typed ? "border-brand-600" : "border-zinc-300",
                     )}
                     value={drafts[x.date] ?? plain(priceOf(x))}

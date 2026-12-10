@@ -13,6 +13,8 @@ import { serverError } from "../lib/resource"
 import { cur, fmtAmount } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 import { useAuth } from "../lib/auth"
+import { Input } from "./ui/input"
+import { Banner } from "./ui/toast"
 
 
 // pms_master.booking_requests.booking_requests: Front Desk, plus the admins
@@ -119,14 +121,14 @@ export default function BookingRequests({
           {t("Requests don't hold a room. Accepting checks availability again.")}
         </p>
         {error && (
-          <p className="mb-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs text-rose-700">
+          <Banner kind="error" className="mb-2">
             {translate(error)}
-          </p>
+          </Banner>
         )}
         {notice && (
-          <p className="mb-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs text-emerald-800">
+          <Banner kind="success" className="mb-2">
             {notice}
-          </p>
+          </Banner>
         )}
         <ul className="divide-y divide-zinc-100">
           {data.requests.map((r) => (
@@ -206,13 +208,11 @@ export default function BookingRequests({
                     )
                   }}
                 >
-                  <input
+                  <Input density="sm"
                     autoFocus
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
-                    placeholder={t("Reason (sent to the guest)")}
-                    className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
-                  />
+                    placeholder={t("Reason (sent to the guest)")} />
                   <Button
                     type="submit"
                     variant="outline"

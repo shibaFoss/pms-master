@@ -2,22 +2,8 @@ import { useCallback, useEffect, useState } from "react"
 
 import { Button } from "../../components/ui/button"
 import { useT } from "../../lib/i18n"
-import {
-  ActBanners,
-  DeptInput,
-  F,
-  Form,
-  LineEditor,
-  LocSelect,
-  SectionHead,
-  Table,
-  box,
-  emptyLine,
-  useAct,
-  useFormState,
-  type InventoryCtx,
-  type Row,
-} from "./shared"
+import { ActBanners, DeptInput, F, Form, LineEditor, LocSelect, SectionHead, Table, emptyLine, useAct, useFormState, type InventoryCtx, type Row } from "./shared"
+import { Input, Select } from "../../components/ui/input"
 
 export default function Issues(ctx: InventoryCtx) {
   const { t } = useT()
@@ -91,7 +77,7 @@ export default function Issues(ctx: InventoryCtx) {
             <LocSelect locations={ctx.locations} value={f.is_dst ?? ""} onChange={set("is_dst")} label={t("To department location")} />
             <DeptInput locations={ctx.locations} value={f.is_dept ?? ""} onChange={set("is_dept")} label={t("Department")} />
             <F label={t("Purpose")}>
-              <input className={box} value={f.is_purpose ?? ""} onChange={set("is_purpose")} />
+              <Input density="sm" fluid value={f.is_purpose ?? ""} onChange={set("is_purpose")} />
             </F>
             <LineEditor items={ctx.items} lines={lines} setLines={setLines} />
           </Form>
@@ -112,14 +98,14 @@ export default function Issues(ctx: InventoryCtx) {
             <LocSelect locations={ctx.locations} value={f.co_loc ?? ""} onChange={set("co_loc")} label={t("Consumed at")} />
             <DeptInput locations={ctx.locations} value={f.co_dept ?? ""} onChange={set("co_dept")} label={t("Department")} />
             <F label={t("Issue ref (optional)")}>
-              <select className={box} value={f.co_issue ?? ""} onChange={set("co_issue")}>
+              <Select density="sm" fluid value={f.co_issue ?? ""} onChange={set("co_issue")}>
                 <option value="">{t("None")}</option>
                 {docs.map((d) => (
                   <option key={String(d.name)} value={String(d.name)}>
                     {String(d.name)} · {String(d.status ?? "")}
                   </option>
                 ))}
-              </select>
+              </Select>
             </F>
             <LineEditor items={ctx.items} lines={lines2} setLines={setLines2} />
           </Form>

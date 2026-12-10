@@ -15,6 +15,8 @@ import { visibleApps } from "../lib/apps"
 import type { ShellContext } from "../AppShell"
 import { useT } from "../lib/i18n"
 import { cn } from "../lib/utils"
+import { Select } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
 
 interface Day {
   rooms_sold: number
@@ -155,7 +157,7 @@ export default function Owner() {
       <div>
         <h1 className="text-xl font-semibold text-zinc-900">{t("Owner view")}</h1>
         {props.length > 1 ? (
-          <select
+          <Select density="lg" className="mt-2 min-h-11 font-medium"
             aria-label={t("Property")}
             value={scope === "all" ? "" : getCurrentProperty()}
             onChange={(e) => {
@@ -165,12 +167,10 @@ export default function Owner() {
               // the header switcher follows (AppShell listens), which remounts this screen
               window.dispatchEvent(new CustomEvent("pms_master:property", { detail: p }))
               setScope("property")
-            }}
-            className="mt-2 min-h-11 w-full rounded-xl border border-zinc-200 bg-white px-3 text-base font-medium"
-          >
+            }} >
             {props.map((p) => <option key={p.name} value={p.name}>{p.property_name}</option>)}
             {chainWide && <option value="">{t("All properties, today")}</option>}
-          </select>
+          </Select>
         ) : (
           <p className="truncate text-sm text-zinc-500">{snap?.property_name}</p>
         )}
@@ -197,7 +197,7 @@ export default function Owner() {
       )}
 
       {error && (
-        <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>
+        <Banner kind="error">{error}</Banner>
       )}
 
       {scope === "all" && port && (

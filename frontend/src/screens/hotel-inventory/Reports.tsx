@@ -5,7 +5,8 @@ import { Button } from "../../components/ui/button"
 import { downloadCsv } from "../../lib/csv"
 import { useT } from "../../lib/i18n"
 import { hotelInventory } from "../../lib/api"
-import { ActBanners, SectionHead, Table, box, useAct, type InventoryCtx, type Row } from "./shared"
+import { ActBanners, SectionHead, Table, useAct, type InventoryCtx, type Row } from "./shared"
+import { Select } from "../../components/ui/input"
 
 const REPORTS: [string, string][] = [
   ["current_stock", "Current stock"],
@@ -62,13 +63,13 @@ export default function Reports(ctx: InventoryCtx) {
       </SectionHead>
       <ActBanners msg={msg} err={err} />
       <div className="flex flex-wrap items-center gap-2">
-        <select className={box} value={reportName} onChange={(e) => setReportName(e.target.value)} aria-label={t("Report")}>
+        <Select density="sm" fluid value={reportName} onChange={(e) => setReportName(e.target.value)} aria-label={t("Report")}>
           {REPORTS.map(([v, label]) => (
             <option key={v} value={v}>
               {t(label)}
             </option>
           ))}
-        </select>
+        </Select>
         <Button variant="outline" disabled={!reportRows.length} onClick={exportReport}>
           <Download className="size-4" /> {t("Export CSV")}
         </Button>

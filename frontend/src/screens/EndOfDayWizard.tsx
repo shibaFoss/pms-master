@@ -22,16 +22,7 @@ import { call } from "../lib/api"
 import CheckOutDialog from "../components/CheckOutDialog"
 import CheckInDialog from "../components/CheckInDialog"
 import NoShowDialog from "../components/NoShowDialog"
-import {
-  eodAcknowledge,
-  eodProgress,
-  eodSession,
-  recoverStuckBusinessDate,
-  runNightAudit,
-  type Check,
-  type CheckItem,
-  type EodState,
-} from "../lib/eod"
+import { eodAcknowledge, eodProgress, eodSession, recoverStuckBusinessDate, runNightAudit, type Check, type CheckItem, type EodState } from "../lib/eod"
 import { serverError } from "../lib/resource"
 import { useCashierAuth } from "../lib/cashierAuth"
 import { CHECK_FIXES } from "../lib/eodFixes"
@@ -42,7 +33,9 @@ import { cur, fmtAmount } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import { AuditPackView, sessionCols, DataTable, fmtDay } from "./AuditPack"
-
+import { Input } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
+import { Textarea } from "../components/ui/input"
 
 const money = (n: unknown) =>
   n === null || n === undefined || n === ""
@@ -101,12 +94,10 @@ function StepTable({
       <div className="flex items-center justify-between gap-2 border-b border-zinc-100 px-3 py-2">
         <label className="relative">
           <Search className="pointer-events-none absolute start-2 top-2 size-4 text-zinc-400" aria-hidden />
-          <input
+          <Input density="sm" fluid className="w-56 ps-8 pe-2"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder={t("Search")}
-            className="w-56 rounded-lg border border-zinc-300 bg-white py-1.5 ps-8 pe-2 text-sm"
-          />
+            placeholder={t("Search")} />
         </label>
         <span className="text-xs text-zinc-400">{t("{n} of {m}", { n: shown.length, m: rows.length })}</span>
       </div>
@@ -362,17 +353,15 @@ function CheckBlock({
       )}
       {children}
       {blocking && !ack && !state.ran && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50/60 p-3">
+        <Banner kind="error">
           <p className="text-xs text-rose-800">
             {t("This blocks the audit. Fix it above, or override it with a reason - your name and the time are recorded on the audit.")}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <input
+            <Input density="sm" fluid className="min-w-0 flex-1"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder={t("Reason")}
-              className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
-            />
+              placeholder={t("Reason")} />
             <Button
               variant="outline"
               disabled={busy || reason.trim().length < 3}
@@ -389,7 +378,7 @@ function CheckBlock({
               {t("Override with reason")}
             </Button>
           </div>
-        </div>
+        </Banner>
       )}
       {ack && (
         <p className="text-xs text-zinc-500">
@@ -488,7 +477,7 @@ export default function EndOfDayWizard() {
   }
 
   if (err && !state)
-    return <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(err)}</p>
+    return <Banner kind="error">{translate(err)}</Banner>
   if (!state) return <p className="text-sm text-zinc-400">{t("Preparing the night audit…")}</p>
 
   const acked = new Set(state.acknowledgements.map((a) => a.key))
@@ -745,14 +734,12 @@ export default function EndOfDayWizard() {
             actions={(r) =>
               state.ran ? null : (
                 <div className="flex items-center justify-end gap-1">
-                  <input
+                  <Input density="md" fluid className="h-7 w-28"
                     inputMode="decimal"
                     aria-label={t("Counted cash")}
                     placeholder={t("Counted cash")}
                     value={counted[String(r.session)] ?? ""}
-                    onChange={(e) => setCounted((m) => ({ ...m, [String(r.session)]: e.target.value }))}
-                    className="h-7 w-28 rounded-md border border-zinc-300 px-2 text-xs"
-                  />
+                    onChange={(e) => setCounted((m) => ({ ...m, [String(r.session)]: e.target.value }))} />
                   <Button variant="outline" className="h-7 px-2 text-xs"
                     disabled={!!busy || !Number.isFinite(cash(counted[String(r.session)]))}
                     onClick={() =>
@@ -877,7 +864,7 @@ export default function EndOfDayWizard() {
       </div>
 
       {state.stuck_date && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800 print:hidden">
+        <Banner kind="error" className="print:hidden">
           <p>
             {t("The night audit already closed {d}, but the business date did not move. Advance it without posting again.", {
               d: fmtDay(state.stuck_date.business_date),
@@ -895,9 +882,9 @@ export default function EndOfDayWizard() {
           >
             {busy === "recover" ? t("Saving…") : t("Advance date")}
           </Button>
-        </div>
+        </Banner>
       )}
-      {err && <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 print:hidden">{translate(err)}</p>}
+      {err && <Banner kind="error" className="print:hidden">{translate(err)}</Banner>}
 
       {state.ran ? (
         <>
@@ -976,12 +963,11 @@ export default function EndOfDayWizard() {
             <label className="block text-sm">
               <span className="mb-1 block font-medium text-zinc-800">{t("Notes for the manager")}</span>
               <span className="mb-2 block text-xs text-zinc-500">{t("Weather, incidents, hand-over. They print on the audit pack.")}</span>
-              <textarea
+              <Textarea density="md"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 onBlur={saveNotes}
                 rows={3}
-                className="w-full rounded-lg border border-zinc-300 bg-white p-3 text-sm"
               />
             </label>
             {state.acknowledgements.length > 0 && (

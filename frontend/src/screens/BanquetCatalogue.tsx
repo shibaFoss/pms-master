@@ -13,16 +13,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { ChefHat, Plus, Search, Trash2, UtensilsCrossed, Wrench } from "lucide-react"
 
-import {
-  banquet,
-  type BanquetCatalogue as Cat,
-  type BanquetMenu,
-  type BanquetMenuCourse,
-  type BanquetDish,
-  type BanquetService,
-  type RecipeRow,
-} from "../lib/api"
-import { getCurrentProperty } from "../lib/api"
+import { banquet, type BanquetCatalogue as Cat, getCurrentProperty, type BanquetMenu, type BanquetMenuCourse, type BanquetDish, type BanquetService, type RecipeRow } from "../lib/api"
+
 import { listResource, serverError, type Row } from "../lib/resource"
 import { useAuth } from "../lib/auth"
 import { Button } from "../components/ui/button"

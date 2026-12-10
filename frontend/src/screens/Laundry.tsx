@@ -11,20 +11,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { cn } from "../lib/utils"
 import { cur } from "../lib/money"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
-import {
-  ExpressToggle,
-  inr,
-  LAUNDRY_SERVICES,
-  laundryApi,
-  STATUS_TONE,
-  useLaundryBoard,
-  type LaundryOrder,
-  type OrderType,
-  type Rate,
-  type Room,
-} from "./laundry/shared"
+import { ExpressToggle, inr, LAUNDRY_SERVICES, laundryApi, STATUS_TONE, useLaundryBoard, type LaundryOrder, type OrderType, type Rate, type Room } from "./laundry/shared"
 import { Input, Select } from "../components/ui/input"
-
 
 /** Desktop home for the full laundry module: the operational board (pickup →
  * collect → process → deliver + cancel), the price menu (rate card) and a
@@ -714,9 +702,7 @@ export default function Laundry() {
               })}
             </div>
             {returnPending > 0 && (
-              <input
-                className="w-full rounded-xl border border-rose-300 bg-rose-50 px-3 py-2.5 text-sm"
-                placeholder={t("{n} piece(s) short - why? (required)", { n: returnPending })}
+              <Input density="md" placeholder={t("{n} piece(s) short - why? (required)", { n: returnPending })}
                 value={returning.note}
                 onChange={(e) =>
                   setReturning({ ...returning, note: e.target.value })
@@ -937,34 +923,26 @@ function PriceMenu({
         )}
         {form && (
           <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-zinc-50 p-2">
-            <input
-              className="w-36 rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-              placeholder={t("Item (Shirt…)")}
+            <Input density="sm" fluid className="w-36" placeholder={t("Item (Shirt…)")}
               value={form.item}
               onChange={(e) => setForm({ ...form, item: e.target.value })}
               autoFocus
             />
-            <select
-              className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-              value={form.service}
+            <Select density="sm" fluid value={form.service}
               onChange={(e) => setForm({ ...form, service: e.target.value })}
             >
               {LAUNDRY_SERVICES.map((s) => (
                 <option key={s} value={s}>{translate(s)}</option>
               ))}
-            </select>
-            <input
-              className="w-24 rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-              placeholder={t("Rate {cur}", { cur: cur() })}
+            </Select>
+            <Input density="sm" fluid className="w-24" placeholder={t("Rate {cur}", { cur: cur() })}
               inputMode="numeric"
               value={form.rate}
               onChange={(e) =>
                 setForm({ ...form, rate: e.target.value.replace(/[^\d.]/g, "") })
               }
             />
-            <input
-              className="w-28 rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-              placeholder={t("Express {cur} (opt)", { cur: cur() })}
+            <Input density="sm" fluid className="w-28" placeholder={t("Express {cur} (opt)", { cur: cur() })}
               inputMode="numeric"
               value={form.express}
               onChange={(e) =>

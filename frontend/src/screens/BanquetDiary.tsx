@@ -10,13 +10,7 @@ import { useCallback, useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { CalendarSearch, ChevronLeft, ChevronRight, Search } from "lucide-react"
 
-import {
-  banquet,
-  type AvailabilityVenue,
-  type BanquetCalendarCell,
-  type BanquetCalendarData,
-  type FunctionStatus,
-} from "../lib/api"
+import { banquet, type AvailabilityVenue, type BanquetCalendarCell, type BanquetCalendarData, type FunctionStatus } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
@@ -33,6 +27,7 @@ import { dayName,
   today } from "./banquet/shared"
 import { t as translate, useUILanguage } from "../lib/i18n"
 import { Input, Select as UiSelect } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
 
 const SPAN = 14
 
@@ -326,17 +321,7 @@ function AvailabilitySheet({ onClose }: { onClose: () => void }) {
           <Empty>{translate("Checking…")}</Empty>
         ) : (
           venues.map((v) => (
-            <div
-              key={v.name}
-              className={
-                "rounded-lg border px-3 py-2 " +
-                (v.available
-                  ? v.fits
-                    ? "border-emerald-200 bg-emerald-50/50"
-                    : "border-amber-200 bg-amber-50/50"
-                  : "border-rose-200 bg-rose-50/50")
-              }
-            >
+            <Banner kind={v.available ? (v.fits ? "success" : "warning") : "error"}>
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="font-medium">
@@ -391,7 +376,7 @@ function AvailabilitySheet({ onClose }: { onClose: () => void }) {
                   )}
                 </div>
               </div>
-            </div>
+            </Banner>
           ))
         )}
       </div>

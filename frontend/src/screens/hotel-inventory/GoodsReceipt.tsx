@@ -2,21 +2,8 @@ import { useCallback, useEffect, useState } from "react"
 
 import { Button } from "../../components/ui/button"
 import { useT } from "../../lib/i18n"
-import {
-  ActBanners,
-  F,
-  Form,
-  LineEditor,
-  LocSelect,
-  SectionHead,
-  Table,
-  box,
-  emptyLine,
-  useAct,
-  useFormState,
-  type InventoryCtx,
-  type Row,
-} from "./shared"
+import { ActBanners, F, Form, LineEditor, LocSelect, SectionHead, Table, emptyLine, useAct, useFormState, type InventoryCtx, type Row } from "./shared"
+import { Input, Select } from "../../components/ui/input"
 
 export default function GoodsReceipt(ctx: InventoryCtx) {
   const { t } = useT()
@@ -76,9 +63,7 @@ export default function GoodsReceipt(ctx: InventoryCtx) {
                 const name = String(r.name)
                 return (
                   <span className="flex gap-1">
-                    <select
-                      className={`${box} w-44`}
-                      defaultValue=""
+                    <Select density="sm" fluid className="w-44" defaultValue=""
                       aria-label={t("Vendor bill")}
                       onChange={(e) => {
                         if (e.target.value) setF((s) => ({ ...s, [`bill_${name}`]: e.target.value }))
@@ -90,7 +75,7 @@ export default function GoodsReceipt(ctx: InventoryCtx) {
                           {String(b.vendor_name)} · {String(b.bill_number ?? b.name)}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     <Button
                       variant="outline"
                       className="px-2 py-1 text-sm"
@@ -138,17 +123,17 @@ export default function GoodsReceipt(ctx: InventoryCtx) {
         >
           <LocSelect locations={ctx.locations} value={f.grn_loc ?? ""} onChange={set("grn_loc")} label={t("Destination location")} />
           <F label={t("Purchase order (optional if allowed)")}>
-            <select className={box} value={f.grn_po ?? ""} onChange={set("grn_po")}>
+            <Select density="sm" fluid value={f.grn_po ?? ""} onChange={set("grn_po")}>
               <option value="">{t("No PO")}</option>
               {pos.map((po) => (
                 <option key={String(po.name)} value={String(po.name)}>
                   {String(po.name)} · {String(po.supplier ?? "")} · {String(po.status ?? "")}
                 </option>
               ))}
-            </select>
+            </Select>
           </F>
           <F label={t("Supplier invoice no")}>
-            <input className={box} value={f.grn_inv ?? ""} onChange={set("grn_inv")} />
+            <Input density="sm" fluid value={f.grn_inv ?? ""} onChange={set("grn_inv")} />
           </F>
           <LineEditor
             items={ctx.items}

@@ -3,6 +3,7 @@ import { Loader2 } from "lucide-react"
 import { useT, t as translate } from "../lib/i18n"
 import { Button } from "./ui/button"
 import { Select } from "./ui/input"
+import { Banner } from "./ui/toast"
 
 /* Check-in, Who pays: the OTA collected the room and the booking has no
    company. Bill the room to the OTA's company account, so the room goes to
@@ -80,7 +81,7 @@ export default function OtaAccountOffer(props: {
           )}
           {/* below the button, so the second click of a double click cannot answer it */}
           {asking && (
-            <div ref={question} className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
+            <Banner kind="warning">
               <span role="alert" className="mr-auto font-semibold text-amber-900">
                 {t("Bill the room to {account}?", { account: pickedName })}
               </span>
@@ -93,7 +94,7 @@ export default function OtaAccountOffer(props: {
                   {t("No")}
                 </Button>
               </div>
-            </div>
+            </Banner>
           )}
           {!offer.match && !offer.blocked && offer.channel && (
             offer.can_create ? (

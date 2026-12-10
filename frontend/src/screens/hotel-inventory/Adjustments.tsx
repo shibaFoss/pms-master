@@ -2,21 +2,8 @@ import { useCallback, useEffect, useState } from "react"
 
 import { Button } from "../../components/ui/button"
 import { useT } from "../../lib/i18n"
-import {
-  ActBanners,
-  F,
-  Form,
-  LineEditor,
-  LocSelect,
-  SectionHead,
-  Table,
-  box,
-  emptyLine,
-  useAct,
-  useFormState,
-  type InventoryCtx,
-  type Row,
-} from "./shared"
+import { ActBanners, F, Form, LineEditor, LocSelect, SectionHead, Table, emptyLine, useAct, useFormState, type InventoryCtx, type Row } from "./shared"
+import { Input, Select } from "../../components/ui/input"
 
 export default function Adjustments(ctx: InventoryCtx) {
   const { t } = useT()
@@ -111,16 +98,16 @@ export default function Adjustments(ctx: InventoryCtx) {
         >
           <LocSelect locations={ctx.locations} value={f.adj_loc ?? ""} onChange={set("adj_loc")} label={t("Location")} />
           <F label={t("Reason")}>
-            <select className={box} value={f.adj_reason ?? "Physical Count Difference"} onChange={set("adj_reason")}>
+            <Select density="sm" fluid value={f.adj_reason ?? "Physical Count Difference"} onChange={set("adj_reason")}>
               {["Physical Count Difference", "Damaged Items", "Lost Items", "Expired Items", "Theft", "Data Correction", "Opening Stock", "Other"].map(
                 (r) => (
                   <option key={r}>{r}</option>
                 ),
               )}
-            </select>
+            </Select>
           </F>
           <F label={t("Notes (required when stock changes)")}>
-            <input className={box} value={f.adj_notes ?? ""} onChange={set("adj_notes")} />
+            <Input density="sm" fluid value={f.adj_notes ?? ""} onChange={set("adj_notes")} />
           </F>
           <LineEditor items={ctx.items} lines={lines} setLines={setLines} />
         </Form>
@@ -173,7 +160,7 @@ export default function Adjustments(ctx: InventoryCtx) {
         >
           <LocSelect locations={ctx.locations} value={f.ws_loc ?? ""} onChange={set("ws_loc")} label={t("Location")} />
           <F label={t("Reason")}>
-            <input className={box} required value={f.ws_reason ?? ""} onChange={set("ws_reason")} />
+            <Input density="sm" fluid required value={f.ws_reason ?? ""} onChange={set("ws_reason")} />
           </F>
           <LineEditor items={ctx.items} lines={lines2} setLines={setLines2} />
         </Form>

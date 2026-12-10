@@ -14,15 +14,7 @@ import {
   X,
 } from "lucide-react"
 import { Link, useNavigate, useLocation, useOutletContext } from "react-router-dom"
-import {
-  call,
-  getCurrentProperty,
-  getSnapshot,
-  setHousekeepingStatus,
-  type ReservationRow,
-  type RoomRow,
-  type Snapshot,
-} from "../lib/api"
+import { call, getCurrentProperty, getSnapshot, setHousekeepingStatus, type ReservationRow, type RoomRow, type Snapshot } from "../lib/api"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
 import {
@@ -47,14 +39,8 @@ import RoomDrawer, { type RoomTab } from "../components/RoomDrawer"
 import RoomChangeDialog from "../components/RoomChangeDialog"
 import CustomizeToday from "../components/CustomizeToday"
 import OpenTasksCard from "../components/OpenTasksCard"
-import {
-  cachedLayout,
-  DEFAULT_TODAY_LAYOUT,
-  getTodayLayout,
-  type TodayLayout,
-  type TodayLayoutInfo,
-  type WidgetId,
-} from "../lib/rooms"
+import { cachedLayout, DEFAULT_TODAY_LAYOUT, getTodayLayout, type TodayLayout, type TodayLayoutInfo, type WidgetId } from "../lib/rooms"
+import { Banner } from "../components/ui/toast"
 
 // the menu's status buttons, in the board's colours and workflow order
 const HK_CHOICES: { status: RoomRow["housekeeping_status"]; label: string; tone: string }[] = [
@@ -1222,9 +1208,9 @@ export default function Today() {
       </div>
 
       {error && (
-        <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">
+        <Banner kind="error" className="mb-4">
           {translate(error)}
-        </div>
+        </Banner>
       )}
 
       {top.map((id) => (

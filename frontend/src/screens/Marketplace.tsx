@@ -8,6 +8,7 @@ import { Button } from "../components/ui/button"
 import ConnectApp from "../components/ConnectApp"
 import { useAuth } from "../lib/auth"
 import { useT, t as translate } from "../lib/i18n"
+import { Banner } from "../components/ui/toast"
 
 
 interface Card {
@@ -96,9 +97,9 @@ export default function Marketplace() {
       </header>
 
       {error && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <Banner kind="error">
           {translate(error)}
-        </div>
+        </Banner>
       )}
 
       {isIT && <ConnectApp />}

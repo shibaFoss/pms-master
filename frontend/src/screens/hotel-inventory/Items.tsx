@@ -5,24 +5,11 @@ import { Barcode, Search } from "lucide-react"
 import { hotelInventory } from "../../lib/api"
 import { useT } from "../../lib/i18n"
 import { serverError } from "../../lib/resource"
-import { cn } from "../../lib/utils"
+
 import { Button } from "../../components/ui/button"
 import { Sheet } from "../../components/ui/sheet"
-import {
-  ActBanners,
-  F,
-  Form,
-  LineEditor,
-  LocSelect,
-  SectionHead,
-  Table,
-  box,
-  emptyLine,
-  useAct,
-  useFormState,
-  type InventoryCtx,
-  type Row,
-} from "./shared"
+import { ActBanners, F, Form, LineEditor, LocSelect, SectionHead, Table, emptyLine, useAct, useFormState, type InventoryCtx, type Row } from "./shared"
+import { Input, Select } from "../../components/ui/input"
 
 export default function Items(ctx: InventoryCtx) {
   const { t } = useT()
@@ -194,9 +181,7 @@ export default function Items(ctx: InventoryCtx) {
           className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400"
           aria-hidden
         />
-        <input
-          className={cn(box, "w-full ps-9")}
-          placeholder={t("Search items…")}
+        <Input density="sm" className="ps-9" placeholder={t("Search items…")}
           value={search}
           aria-label={t("Search items")}
           onChange={(e) => setSearch(e.target.value)}
@@ -258,64 +243,62 @@ export default function Items(ctx: InventoryCtx) {
           }
         >
           <F label={t("Item code / SKU")}>
-            <input className={box} required value={f.item_code ?? ""} onChange={set("item_code")} />
+            <Input density="sm" fluid required value={f.item_code ?? ""} onChange={set("item_code")} />
           </F>
           <F label={t("Item name")}>
-            <input className={box} required value={f.item_name ?? ""} onChange={set("item_name")} />
+            <Input density="sm" fluid required value={f.item_name ?? ""} onChange={set("item_name")} />
           </F>
           <F label={t("Type")}>
-            <select className={box} value={f.item_type ?? "Consumable"} onChange={set("item_type")}>
+            <Select density="sm" fluid value={f.item_type ?? "Consumable"} onChange={set("item_type")}>
               {["Consumable", "Non-consumable", "Durable Asset", "Linen", "Equipment", "Maintenance Spare Part"].map(
                 (x) => (
                   <option key={x}>{x}</option>
                 ),
               )}
-            </select>
+            </Select>
           </F>
           <F label={t("Base unit")}>
-            <select className={box} required value={f.base_uom ?? ""} onChange={set("base_uom")}>
+            <Select density="sm" fluid required value={f.base_uom ?? ""} onChange={set("base_uom")}>
               <option value="">{t("Unit…")}</option>
               {ctx.uoms.map((u) => (
                 <option key={String(u.name)} value={String(u.name)}>
                   {String(u.uom_name)}
                 </option>
               ))}
-            </select>
+            </Select>
           </F>
           <F label={t("Purchase unit")}>
-            <select className={box} value={f.purchase_uom ?? ""} onChange={set("purchase_uom")}>
+            <Select density="sm" fluid value={f.purchase_uom ?? ""} onChange={set("purchase_uom")}>
               <option value="">{t("Same as base")}</option>
               {ctx.uoms.map((u) => (
                 <option key={String(u.name)} value={String(u.name)}>
                   {String(u.uom_name)}
                 </option>
               ))}
-            </select>
+            </Select>
           </F>
           <F label={t("Category")}>
-            <select className={box} value={f.category ?? ""} onChange={set("category")}>
+            <Select density="sm" fluid value={f.category ?? ""} onChange={set("category")}>
               <option value="">{t("None")}</option>
               {ctx.categories.map((c) => (
                 <option key={String(c.name)} value={String(c.name)}>
                   {String(c.category_name)}
                 </option>
               ))}
-            </select>
+            </Select>
           </F>
           <F label={t("Default supplier")}>
-            <select className={box} value={f.default_supplier ?? ""} onChange={set("default_supplier")}>
+            <Select density="sm" fluid value={f.default_supplier ?? ""} onChange={set("default_supplier")}>
               <option value="">{t("None")}</option>
               {ctx.vendors.map((v) => (
                 <option key={String(v.name)} value={String(v.name)}>
                   {String(v.vendor_name)}
                 </option>
               ))}
-            </select>
+            </Select>
           </F>
           <F label={t("Default cost")}>
-            <input
-              className={box}
-              type="number"
+            <Input density="sm" fluid type="number"
               step="any"
               min="0"
               value={f.default_purchase_cost ?? ""}
@@ -323,31 +306,31 @@ export default function Items(ctx: InventoryCtx) {
             />
           </F>
           <F label={t("Barcode")}>
-            <input className={box} value={f.barcode ?? ""} onChange={set("barcode")} />
+            <Input density="sm" fluid value={f.barcode ?? ""} onChange={set("barcode")} />
           </F>
           <F label={t("Brand")}>
-            <input className={box} value={f.brand ?? ""} onChange={set("brand")} />
+            <Input density="sm" fluid value={f.brand ?? ""} onChange={set("brand")} />
           </F>
           <F label={t("Tax rate %")}>
-            <input className={box} type="number" step="any" value={f.tax_rate ?? ""} onChange={set("tax_rate")} />
+            <Input density="sm" fluid type="number" step="any" value={f.tax_rate ?? ""} onChange={set("tax_rate")} />
           </F>
           <F label={t("Track expiry")}>
-            <select className={box} value={f.track_expiry ?? "0"} onChange={set("track_expiry")}>
+            <Select density="sm" fluid value={f.track_expiry ?? "0"} onChange={set("track_expiry")}>
               <option value="0">{t("No")}</option>
               <option value="1">{t("Yes")}</option>
-            </select>
+            </Select>
           </F>
           <F label={t("Track batch")}>
-            <select className={box} value={f.track_batch ?? "0"} onChange={set("track_batch")}>
+            <Select density="sm" fluid value={f.track_batch ?? "0"} onChange={set("track_batch")}>
               <option value="0">{t("No")}</option>
               <option value="1">{t("Yes")}</option>
-            </select>
+            </Select>
           </F>
           <F label={t("Active")}>
-            <select className={box} value={f.is_active ?? "1"} onChange={set("is_active")}>
+            <Select density="sm" fluid value={f.is_active ?? "1"} onChange={set("is_active")}>
               <option value="1">{t("Yes")}</option>
               <option value="0">{t("No")}</option>
-            </select>
+            </Select>
           </F>
         </Form>
       )}
@@ -394,23 +377,23 @@ export default function Items(ctx: InventoryCtx) {
           >
             <LocSelect locations={ctx.locations} value={f.lvl_loc ?? ""} onChange={set("lvl_loc")} label={t("Location")} />
             <F label={t("Item")}>
-              <select className={box} required value={f.lvl_item ?? ""} onChange={set("lvl_item")}>
+              <Select density="sm" fluid required value={f.lvl_item ?? ""} onChange={set("lvl_item")}>
                 <option value="">{t("Item…")}</option>
                 {ctx.items.map((i) => (
                   <option key={String(i.name)} value={String(i.name)}>
                     {String(i.item_name)} ({String(i.item_code)})
                   </option>
                 ))}
-              </select>
+              </Select>
             </F>
             <F label={t("Minimum level")}>
-              <input className={box} type="number" step="any" min="0" value={f.lvl_min ?? ""} onChange={set("lvl_min")} />
+              <Input density="sm" fluid type="number" step="any" min="0" value={f.lvl_min ?? ""} onChange={set("lvl_min")} />
             </F>
             <F label={t("Reorder at")}>
-              <input className={box} type="number" step="any" min="0" value={f.lvl_reorder ?? ""} onChange={set("lvl_reorder")} />
+              <Input density="sm" fluid type="number" step="any" min="0" value={f.lvl_reorder ?? ""} onChange={set("lvl_reorder")} />
             </F>
             <F label={t("Reorder qty")}>
-              <input className={box} type="number" step="any" min="0" value={f.lvl_qty ?? ""} onChange={set("lvl_qty")} />
+              <Input density="sm" fluid type="number" step="any" min="0" value={f.lvl_qty ?? ""} onChange={set("lvl_qty")} />
             </F>
           </Form>
           <Form

@@ -10,6 +10,7 @@ import { call, getCurrentProperty } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { Button } from "../components/ui/button"
 import { useT, t as translate } from "../lib/i18n"
+import { Input } from "../components/ui/input"
 
 
 interface Row {
@@ -92,19 +93,15 @@ export default function VoidAllowanceReport() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 print:hidden">
-          <input
+          <Input density="sm" fluid
             type="date"
-            aria-label={t("From")}
-            className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-            value={from}
+            aria-label={t("From")} value={from}
             onChange={(e) => setFrom(e.target.value)}
           />
           <span className="text-xs text-zinc-400">{t("to")}</span>
-          <input
+          <Input density="sm" fluid
             type="date"
-            aria-label={t("To")}
-            className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-            value={to}
+            aria-label={t("To")} value={to}
             onChange={(e) => setTo(e.target.value)}
           />
           <Button variant="outline" onClick={() => window.print()}>
@@ -138,12 +135,10 @@ export default function VoidAllowanceReport() {
         ))}
         <label className="relative ms-auto">
           <Search className="pointer-events-none absolute start-2 top-2 size-4 text-zinc-400" aria-hidden />
-          <input
+          <Input density="sm" fluid className="w-64 ps-8 pe-2"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder={t("Search folio, staff or reason")}
-            className="w-64 rounded-lg border border-zinc-300 bg-white py-1.5 ps-8 pe-2 text-sm"
-          />
+            placeholder={t("Search folio, staff or reason")} />
         </label>
       </div>
 

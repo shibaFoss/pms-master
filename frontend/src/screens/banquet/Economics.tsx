@@ -20,12 +20,7 @@ import {
   TrendingUp,
 } from "lucide-react"
 
-import {
-  banquet,
-  type FunctionEconomics,
-  type FunctionSheet,
-  type KitchenIndent,
-} from "../../lib/api"
+import { banquet, type FunctionEconomics, type FunctionSheet, type KitchenIndent } from "../../lib/api"
 import { listResource, serverError, type Row } from "../../lib/resource"
 import { Button } from "../../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card"
@@ -34,6 +29,7 @@ import { sellsAlcohol, taxLabel } from "../../lib/money"
 import { Empty, ErrorNote, Field, inr, Select } from "./shared"
 import { t as translate, useUILanguage } from "../../lib/i18n"
 import { Input, Select as UiSelect } from "../../components/ui/input"
+import { Banner } from "../../components/ui/toast"
 
 type Act = (
   work: () => Promise<unknown>,
@@ -99,14 +95,14 @@ export default function Economics({
       </div>
 
       {data.uncosted_lines.length > 0 && (
-        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <Banner kind="warning">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           <p>
             <span className="font-medium">
               {data.uncosted_lines.length}{translate(" line")}{data.uncosted_lines.length === 1 ? "" : translate("s")}{translate(" cost nothing yet")}</span>{" "}
            - {data.uncosted_lines.slice(0, 4).join(", ")}
             {data.uncosted_lines.length > 4 ? "…" : ""}{translate(". The margin above is optimistic until they carry a cost: choose the menu's dishes, or put a cost rate on the service in the catalogue.")}</p>
-        </div>
+        </Banner>
       )}
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -506,7 +502,7 @@ function IndentSheet({
       }
     >
       {indent.uncosted.length > 0 && (
-        <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{translate("No recipe for ")}{indent.uncosted.join(", ")}{translate(" - those dishes aren't on this list and won't be pulled from stock.")}</div>
+        <Banner kind="warning" className="mb-3">{translate("No recipe for ")}{indent.uncosted.join(", ")}{translate(" - those dishes aren't on this list and won't be pulled from stock.")}</Banner>
       )}
 
       <table className="w-full text-sm">

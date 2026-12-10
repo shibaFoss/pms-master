@@ -9,6 +9,8 @@ import { useT, t as translate } from "../../lib/i18n"
 import { serverError } from "../../lib/resource"
 import { cn } from "../../lib/utils"
 import { Switch } from "./ModulePage"
+import { Input, Select } from "../../components/ui/input"
+import { Banner } from "../../components/ui/toast"
 
 
 /** Outbound webhooks: per-property endpoints that receive signed event
@@ -63,7 +65,7 @@ function SecretOnce({ secret, onDone }: { secret: string; onDone: () => void }) 
   const { t } = useT()
   const [copied, setCopied] = useState(false)
   return (
-    <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
+    <Banner kind="warning">
       <p className="text-sm font-medium text-amber-800">
         {t("Signing secret - copy it now. It won't be shown again.")}
       </p>
@@ -85,7 +87,7 @@ function SecretOnce({ secret, onDone }: { secret: string; onDone: () => void }) 
       <Button variant="ghost" onClick={onDone}>
         {t("I've stored it")}
       </Button>
-    </div>
+    </Banner>
   )
 }
 
@@ -126,20 +128,16 @@ function HookForm({
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm">
           <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Label")}</span>
-          <input
+          <Input density="sm"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
-            placeholder={t("e.g. Door lock middleware")}
-            className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm"
-          />
+            placeholder={t("e.g. Door lock middleware")} />
         </label>
         <label className="block text-sm">
           <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Endpoint URL (HTTPS)")}</span>
-          <input
+          <Input density="sm" className="font-mono"
             value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 font-mono text-xs"
-          />
+            onChange={(e) => setUrl(e.target.value)} />
         </label>
       </div>
       <fieldset>
@@ -365,17 +363,15 @@ export function WebhooksPage({ property }: { property: string }) {
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <CardTitle>{t("Delivery log")}</CardTitle>
-            <select
+            <Select density="md" fluid
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              aria-label={t("Filter by status")}
-              className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-sm"
-            >
+              aria-label={t("Filter by status")} >
               <option value="">{t("All")}</option>
               {(["Delivered", "Retrying", "Failed", "Pending"] as const).map((s) => (
                 <option key={s} value={s}>{t(s)}</option>
               ))}
-            </select>
+            </Select>
           </div>
         </CardHeader>
         <CardContent>

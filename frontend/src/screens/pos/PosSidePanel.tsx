@@ -22,7 +22,8 @@ import { billHtml, printThermal, type BillData } from "../../lib/thermal"
 import { refundBadge, refundSlipHtml } from "../../lib/refunds"
 import RefundDialog from "./RefundDialog"
 import WaitingBadge from "./WaitingBadge"
-
+import { Input } from "../../components/ui/input"
+import { Banner } from "../../components/ui/toast"
 
 export type ListState = "open" | "sent" | "paid" | "room" | "nc" | "closed" | "cancelled"
 
@@ -364,7 +365,6 @@ function OrdersTab({ outlet, refreshKey, onOpenBill, onHistory, waitingOn }: {
   }, [outlet, from, to, qLive])
   useEffect(load, [load, refreshKey])
 
-
   if (viewing) {
     return <OrderView name={viewing} onBack={() => setViewing(null)}
       onOpenBill={(n) => onOpenBill(n)} />
@@ -407,21 +407,18 @@ function OrdersTab({ outlet, refreshKey, onOpenBill, onHistory, waitingOn }: {
       <div className="flex flex-wrap items-end gap-2">
         <label className="relative min-w-[12rem] flex-1">
           <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />
-          <input value={q} onChange={(e) => setQ(e.target.value)}
-            placeholder={t("Bill, KOT, table, room, name or phone")}
-            className="w-full rounded-lg border border-zinc-300 bg-white py-2 ps-8 pe-2 text-sm focus:outline-2 focus:outline-brand-600" />
+          <Input density="md" className="ps-8 pe-2" value={q} onChange={(e) => setQ(e.target.value)}
+            placeholder={t("Bill, KOT, table, room, name or phone")} />
         </label>
         <label className="text-xs text-zinc-500">
           <span className="mb-0.5 block font-medium">{t("From")}</span>
-          <input type="date" value={from} max={to || today} aria-label={t("From")}
-            onChange={(e) => setFrom(e.target.value || today)}
-            className="w-[9.5rem] rounded-lg border border-zinc-300 bg-white px-2 py-2 text-sm" />
+          <Input density="md" fluid className="w-[9.5rem]" type="date" value={from} max={to || today} aria-label={t("From")}
+            onChange={(e) => setFrom(e.target.value || today)} />
         </label>
         <label className="text-xs text-zinc-500">
           <span className="mb-0.5 block font-medium">{t("To")}</span>
-          <input type="date" value={to} min={from} max={today} aria-label={t("To")}
-            onChange={(e) => setTo(e.target.value || from)}
-            className="w-[9.5rem] rounded-lg border border-zinc-300 bg-white px-2 py-2 text-sm" />
+          <Input density="md" fluid className="w-[9.5rem]" type="date" value={to} min={from} max={today} aria-label={t("To")}
+            onChange={(e) => setTo(e.target.value || from)} />
         </label>
         <div className="flex gap-1.5">
           <Button type="button" variant="outline" className="h-10 gap-1.5" disabled={rows.length === 0}
@@ -692,11 +689,11 @@ export function OrderView({ name, onBack, onOpenBill }: {
             {d.state === "nc" && <p className="text-xs text-amber-700">{t("Complimentary, authorized by {who}", { who: d.nc_authorized_by || "" })}</p>}
           </div>
           {d.state === "cancelled" && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 p-2 text-xs text-rose-800">
+            <Banner kind="error">
               <p className="font-semibold">{t("Cancelled")}{d.cancelled_at ? ` · ${hhmm(d.cancelled_at)}` : ""}</p>
               {d.cancel_reason && <p>{d.cancel_reason}</p>}
               {d.cancelled_by && <p>{t("by {name}", { name: d.cancelled_by })}{d.cancel_approved_by ? ` · ${t("approved by {name}", { name: d.cancel_approved_by })}` : ""}</p>}
-            </div>
+            </Banner>
           )}
           {(d.refunds ?? []).length > 0 && (
             <div className="space-y-2 rounded-lg border border-orange-200 bg-orange-50/60 p-2 text-xs text-zinc-700">
@@ -832,11 +829,11 @@ function GuestTab({ outlet, order, draft, refreshKey, onDraftGuest, onChanged }:
       )}
 
       {(g?.notes || data.allergy_note) && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+        <Banner kind="warning">
           <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">{t("Notes: preferences and allergies")}</p>
           {data.allergy_note && <p className="mt-1 font-semibold">{t("This bill")}: {data.allergy_note}</p>}
           {g?.notes && <p className="mt-1 whitespace-pre-line">{g.notes}</p>}
-        </div>
+        </Banner>
       )}
 
       {data.history && data.kind !== "none" && (
@@ -924,9 +921,8 @@ function CustomerFinder({ outlet, busy, replacing, onPick, onCreate }: {
         <>
           <label className="relative block">
             <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />
-            <input value={q} onChange={(e) => setQ(e.target.value)} inputMode="search"
-              placeholder={t("Phone or name")}
-              className="w-full rounded-lg border border-zinc-300 py-2 ps-8 pe-2 text-sm focus:outline-2 focus:outline-brand-600" />
+            <Input density="md" className="ps-8 pe-2" value={q} onChange={(e) => setQ(e.target.value)} inputMode="search"
+              placeholder={t("Phone or name")} />
           </label>
           {hits && (
             <ul className="mt-2 space-y-1">
@@ -955,10 +951,8 @@ function CustomerFinder({ outlet, busy, replacing, onPick, onCreate }: {
         </>
       ) : (
         <div className="space-y-2">
-          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t("Name")}
-            className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:outline-2 focus:outline-brand-600" />
-          <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t("Phone")} inputMode="tel"
-            className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:outline-2 focus:outline-brand-600" />
+          <Input density="md" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t("Name")} />
+          <Input density="md" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t("Phone")} inputMode="tel" />
           <p className="text-xs text-zinc-500">{t("Only a name and phone are kept. A phone already on file reuses that guest.")}</p>
           <div className="flex gap-2">
             <Button className="h-10 flex-1" disabled={busy || (!name.trim() && !phone.trim())}

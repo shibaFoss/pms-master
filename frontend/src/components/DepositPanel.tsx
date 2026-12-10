@@ -14,6 +14,7 @@ import { Button } from "./ui/button"
 import { CardNetworkPicker } from "./CardNetworkPicker"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
 import { Input } from "./ui/input"
+import { Banner } from "./ui/toast"
 
 
 export interface DepositState {
@@ -315,9 +316,9 @@ export default function DepositPanel(props: {
       )}
 
       {error && (
-        <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <Banner kind="error" className="mt-3">
           {translate(error)}
-        </div>
+        </Banner>
       )}
     </div>
   )

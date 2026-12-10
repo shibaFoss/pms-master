@@ -5,6 +5,7 @@ import { serverError, type Row } from "../lib/resource"
 import { Button } from "./ui/button"
 import { t, useUILanguage } from "../lib/i18n"
 import { momentParts } from "../lib/localDates"
+import { Banner } from "./ui/toast"
 
 export type OutboxStatus = {
   outbox: boolean
@@ -125,14 +126,14 @@ export default function ChannelConnectionActions({ row, reload }: { row: Row; re
       </div>
 
       {confirmSince !== null && (
-        <div role="alertdialog" className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
+        <Banner kind="warning">
           <p>{t("The last full sync went out on {date} at {time}. The channel manager admits one a day: send another anyway?",
             momentParts(confirmSince, lang) ?? { date: confirmSince, time: "" })}</p>
           <div className="flex gap-2">
             <Button disabled={busy} onClick={() => { void fullSync(1) }}>{t("Send it")}</Button>
             <Button variant="ghost" disabled={busy} onClick={() => setConfirmSince(null)}>{t("Cancel")}</Button>
           </div>
-        </div>
+        </Banner>
       )}
 
       {preview && (

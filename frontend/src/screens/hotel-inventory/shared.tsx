@@ -10,10 +10,10 @@ import { useT, t as translate, uiDateLocale } from "../../lib/i18n"
 import { fmtAmount, fmtMoney } from "../../lib/money"
 import { serverError } from "../../lib/resource"
 import { cn } from "../../lib/utils"
+import { Input, Select } from "../../components/ui/input"
 
 export type Row = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 
-export const box = "rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm"
 export const lbl = "block text-sm font-semibold uppercase tracking-wide text-zinc-500 mb-1"
 
 export interface InventoryCtx {
@@ -279,9 +279,7 @@ export function LineEditor({
     <div className="space-y-2 sm:col-span-2 lg:col-span-3">
       {lines.map((l, i) => (
         <div key={i} className="flex flex-wrap gap-2">
-          <select
-            className={box}
-            value={l.item}
+          <Select density="sm" fluid value={l.item}
             required
             aria-label="Item"
             onChange={(e) => patch(i, { item: e.target.value })}
@@ -292,10 +290,8 @@ export function LineEditor({
                 {String(it.item_name)} ({String(it.item_code)})
               </option>
             ))}
-          </select>
-          <input
-            className={cn(box, "w-28")}
-            type="number"
+          </Select>
+          <Input density="sm" fluid className="w-28" type="number"
             step="any"
             min="0"
             required
@@ -305,9 +301,7 @@ export function LineEditor({
             onChange={(e) => patch(i, { qty: Number(e.target.value) })}
           />
           {secondLabel && (
-            <input
-              className={cn(box, "w-28")}
-              type="number"
+            <Input density="sm" fluid className="w-28" type="number"
               step="any"
               min="0"
               placeholder={secondLabel}
@@ -317,9 +311,7 @@ export function LineEditor({
             />
           )}
           {priceLabel && (
-            <input
-              className={cn(box, "w-32")}
-              type="number"
+            <Input density="sm" fluid className="w-32" type="number"
               step="any"
               min="0"
               placeholder={priceLabel}
@@ -329,29 +321,23 @@ export function LineEditor({
             />
           )}
           {condition ? (
-            <select
-              className={box}
-              value={l.text || "Usable"}
+            <Select density="sm" fluid value={l.text || "Usable"}
               aria-label="Condition"
               onChange={(e) => patch(i, { text: e.target.value })}
             >
               {["Usable", "Damaged", "For Supplier Return"].map((c) => (
                 <option key={c}>{c}</option>
               ))}
-            </select>
+            </Select>
           ) : (
-            <input
-              className={cn(box, "w-36")}
-              placeholder="Batch / note (optional)"
+            <Input density="sm" fluid className="w-36" placeholder="Batch / note (optional)"
               value={l.text ?? ""}
               aria-label="Batch or note"
               onChange={(e) => patch(i, { text: e.target.value })}
             />
           )}
           {expiry && (
-            <input
-              className={cn(box, "w-40")}
-              type="date"
+            <Input density="sm" fluid className="w-40" type="date"
               value={l.expiry ?? ""}
               aria-label="Expiry date"
               onChange={(e) => patch(i, { expiry: e.target.value })}
@@ -398,9 +384,7 @@ export function DeptInput({
   const depts = [...new Set(locations.map((l) => String(l.department ?? "")).filter(Boolean))]
   return (
     <F label={label}>
-      <input
-        className={box}
-        required={required}
+      <Input density="sm" fluid required={required}
         list={listId}
         value={value}
         onChange={onChange}
@@ -431,14 +415,14 @@ export function LocSelect({
   const opts = includeSystem ? locations : locations.filter((l) => !l.is_system)
   return (
     <F label={label}>
-      <select className={box} value={value} onChange={onChange}>
+      <Select density="sm" fluid value={value} onChange={onChange}>
         <option value="">Location…</option>
         {opts.map((l) => (
           <option key={String(l.name)} value={String(l.name)}>
             {String(l.location_name)}
           </option>
         ))}
-      </select>
+      </Select>
     </F>
   )
 }

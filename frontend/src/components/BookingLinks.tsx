@@ -10,6 +10,7 @@ import { fmtMoney } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
 import { Button } from "./ui/button"
 import { Input, Select } from "./ui/input"
+import { Banner } from "./ui/toast"
 
 type Showcase = {
   room_types: { name: string; room_type_name: string }[]
@@ -64,9 +65,9 @@ export default function BookingLinks({ property, slug }: { property: string; slu
   return (
     <div className="space-y-5">
       {sources && !sources.enabled ? (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <Banner kind="warning">
           {translate("Booking links are switched off: the page opens, but bookings don't keep the tag. Turn them on in Settings, Booking Engine.")}
-        </p>
+        </Banner>
       ) : null}
       {err ? <p className="text-sm text-rose-600">{translate(err)}</p> : null}
       <div className="grid gap-3 sm:grid-cols-2">

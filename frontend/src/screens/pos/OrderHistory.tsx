@@ -16,11 +16,8 @@ import { cur, locale } from "../../lib/money"
 import { useT, t as translate, useUILanguage } from "../../lib/i18n"
 import { cn } from "../../lib/utils"
 import { Button } from "../../components/ui/button"
-import {
-  OrderView, RefundBadge, STATES, StateBadge, hhmm, localDay, money, shortDay, useStateLabel,
-  type ListState,
-} from "./PosSidePanel"
-
+import { OrderView, RefundBadge, STATES, StateBadge, hhmm, localDay, money, shortDay, useStateLabel, type ListState } from "./PosSidePanel"
+import { Input, Select } from "../../components/ui/input"
 
 interface Row {
   name: string
@@ -82,9 +79,6 @@ function range(p: Exclude<Preset, "custom">): [string, string] {
     case "year": return [daysAgo(365), today]
   }
 }
-
-const selectCls =
-  "rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-sm text-zinc-700 focus:outline-2 focus:outline-brand-600"
 
 export default function OrderHistory({ outlet, onClose, onOpenBill }: {
   outlet: string
@@ -205,13 +199,11 @@ export default function OrderHistory({ outlet, onClose, onOpenBill }: {
               ))}
               {preset === "custom" && (
                 <span className="flex items-center gap-1.5">
-                  <input type="date" value={from} max={localDay()} aria-label={t("From")}
-                    onChange={(e) => setSpan([e.target.value || localDay(), to < e.target.value ? e.target.value : to])}
-                    className={selectCls} />
+                  <Input density="md" fluid className="text-zinc-700" type="date" value={from} max={localDay()} aria-label={t("From")}
+                    onChange={(e) => setSpan([e.target.value || localDay(), to < e.target.value ? e.target.value : to])} />
                   <span className="text-zinc-400">-</span>
-                  <input type="date" value={to} min={from} max={localDay()} aria-label={t("To")}
-                    onChange={(e) => setSpan([from, e.target.value || localDay()])}
-                    className={selectCls} />
+                  <Input density="md" fluid className="text-zinc-700" type="date" value={to} min={from} max={localDay()} aria-label={t("To")}
+                    onChange={(e) => setSpan([from, e.target.value || localDay()])} />
                 </span>
               )}
             </div>
@@ -220,20 +212,19 @@ export default function OrderHistory({ outlet, onClose, onOpenBill }: {
             <div className="flex flex-wrap items-center gap-2">
               <label className="relative min-w-[14rem] flex-1">
                 <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />
-                <input value={q} onChange={(e) => setQ(e.target.value)}
-                  placeholder={t("Bill, KOT, table, room, name or phone")}
-                  className="w-full rounded-lg border border-zinc-300 bg-white py-2 ps-8 pe-2 text-sm focus:outline-2 focus:outline-brand-600" />
+                <Input density="md" className="ps-8 pe-2" value={q} onChange={(e) => setQ(e.target.value)}
+                  placeholder={t("Bill, KOT, table, room, name or phone")} />
               </label>
-              <select value={orderType} onChange={(e) => setOrderType(e.target.value)}
-                aria-label={t("Order type")} className={selectCls}>
+              <Select density="md" fluid className="text-zinc-700" value={orderType} onChange={(e) => setOrderType(e.target.value)}
+                aria-label={t("Order type")} >
                 <option value="">{t("All order types")}</option>
                 {ORDER_TYPES.map((o) => <option key={o} value={o}>{t(o)}</option>)}
-              </select>
-              <select value={mode} onChange={(e) => setMode(e.target.value)}
-                aria-label={t("Payment mode")} className={selectCls}>
+              </Select>
+              <Select density="md" fluid className="text-zinc-700" value={mode} onChange={(e) => setMode(e.target.value)}
+                aria-label={t("Payment mode")} >
                 <option value="">{t("All payment modes")}</option>
                 {[...locale().outlet_payment_modes, "Room"].map((m) => <option key={m} value={m}>{m === "Room" ? t("Posted to room") : m}</option>)}
-              </select>
+              </Select>
             </div>
 
             <div className="flex flex-wrap gap-1.5">

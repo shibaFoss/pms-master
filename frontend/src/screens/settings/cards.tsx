@@ -17,7 +17,7 @@ import ImageField from "../../components/ImageField"
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card"
 import { cur, moneyLocale, useLocale } from "../../lib/money"
 import { Input, Select, Textarea } from "../../components/ui/input"
-
+import { Banner } from "../../components/ui/toast"
 
 /** Self-contained cards the settings hub (./SettingsHub) places on its
  * module and integration pages: payments, AI, ZATCA, Verify, rate cards. */
@@ -257,14 +257,7 @@ export function ZatcaCard({ property }: { property: string }) {
   if (!info || !doc) return null
   return (
     <div className="space-y-2">
-      <div
-        className={
-          "rounded-lg border px-4 py-3 text-sm " +
-          (info.missing.length
-            ? "border-amber-200 bg-amber-50 text-amber-800"
-            : "border-emerald-200 bg-emerald-50 text-emerald-800")
-        }
-      >
+      <Banner kind={info.missing.length ? "warning" : "success"}>
         {info.missing.length
           ? t("ZATCA: still needed for valid e-invoices - {fields}.", {
               fields: info.missing.join(", "),
@@ -275,7 +268,7 @@ export function ZatcaCard({ property }: { property: string }) {
           icv: info.last_icv,
           status: info.onboarding_status,
         })}
-      </div>
+      </Banner>
       <SettingsCard
         title={translateUI("ZATCA e-invoicing")}
         description={translateUI("Saudi Arabia (FATOORA). Seller details printed in every invoice XML.")}
@@ -855,8 +848,6 @@ export function AppearanceCard() {
   const langs = useOfferedLanguages()
   const [theme, setThemeState] = useState<Theme>(getTheme())
   const [lang, setLangState] = useState<Lang>(getLang())
-  const selectCls =
-    "rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
   return (
     <Card>
       <CardHeader>
@@ -868,9 +859,7 @@ export function AppearanceCard() {
       <CardContent className="space-y-4">
         <label className="flex flex-wrap items-center gap-3">
           <span className="w-24 text-sm font-medium text-zinc-600">{t("Theme")}</span>
-          <select
-            className={selectCls}
-            value={theme}
+          <Select density="sm" fluid value={theme}
             onChange={(e) => {
               const next = e.target.value as Theme
               setTheme(next)
@@ -880,13 +869,11 @@ export function AppearanceCard() {
             <option value="light">{t("Light")}</option>
             <option value="dark">{t("Dark")}</option>
             <option value="system">{t("System")}</option>
-          </select>
+          </Select>
         </label>
         <label className="flex flex-wrap items-center gap-3">
           <span className="w-24 text-sm font-medium text-zinc-600">{t("Language")}</span>
-          <select
-            className={selectCls}
-            value={lang}
+          <Select density="sm" fluid value={lang}
             onChange={(e) => {
               const l = e.target.value as Lang
               setLang(l)
@@ -899,7 +886,7 @@ export function AppearanceCard() {
                 {l.code !== "en" ? ` (${l.englishLabel})` : ""}
               </option>
             ))}
-          </select>
+          </Select>
           <span className="text-xs text-zinc-400">
             {langDef(lang).dir === "rtl"
               ? t("This language switches the interface to right-to-left.")
@@ -1004,15 +991,14 @@ export function LaundryRatesCard({ property }: { property: string }) {
         {importMsg && <p className="mb-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{importMsg}</p>}
         {form && (
           <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-zinc-50 p-2">
-            <input className="w-36 rounded-lg border border-zinc-300 px-2 py-1.5 text-sm" placeholder={translateUI("Item (Shirt…)")}
+            <Input density="sm" fluid className="w-36" placeholder={translateUI("Item (Shirt…)")}
               value={form.item} onChange={(e) => setForm({ ...form, item: e.target.value })} autoFocus />
-            <select className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-              value={form.service} onChange={(e) => setForm({ ...form, service: e.target.value })}>
+            <Select density="sm" fluid value={form.service} onChange={(e) => setForm({ ...form, service: e.target.value })}>
               {["Wash & Iron", "Dry Clean", "Iron Only"].map((s) => <option key={s} value={s}>{translateUI(s)}</option>)}
-            </select>
-            <input className="w-24 rounded-lg border border-zinc-300 px-2 py-1.5 text-sm" placeholder={translateUI("Rate {v0}", { v0: String(cur()) })} inputMode="numeric"
+            </Select>
+            <Input density="sm" fluid className="w-24" placeholder={translateUI("Rate {v0}", { v0: String(cur()) })} inputMode="numeric"
               value={form.rate} onChange={(e) => setForm({ ...form, rate: e.target.value.replace(/[^\d.]/g, "") })} />
-            <input className="w-28 rounded-lg border border-zinc-300 px-2 py-1.5 text-sm" placeholder={translateUI("Express {v0} (opt)", { v0: String(cur()) })} inputMode="numeric"
+            <Input density="sm" fluid className="w-28" placeholder={translateUI("Express {v0} (opt)", { v0: String(cur()) })} inputMode="numeric"
               value={form.express} onChange={(e) => setForm({ ...form, express: e.target.value.replace(/[^\d.]/g, "") })} />
             <Button disabled={!form.item.trim() || !form.rate} onClick={save}>{translateUI("Save")}</Button>
             <Button variant="ghost" onClick={() => setForm(null)}>{translateUI("Cancel")}</Button>
@@ -1123,22 +1109,20 @@ export function HurdleRatesCard({ property }: { property: string }) {
         {err && <p className="mb-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{translateUI(err)}</p>}
         {form && (
           <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-zinc-50 p-2">
-            <label className="flex items-center gap-1 text-sm text-zinc-600">{translateUI("Occupancy ≥")}<input className="w-16 rounded-lg border border-zinc-300 px-2 py-1.5 text-sm" placeholder="80" inputMode="numeric"
+            <label className="flex items-center gap-1 text-sm text-zinc-600">{translateUI("Occupancy ≥")}<Input density="sm" fluid className="w-16" placeholder="80" inputMode="numeric"
                 value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value.replace(/[^\d.]/g, "") })} autoFocus />
               %
             </label>
-            <label className="flex items-center gap-1 text-sm text-zinc-600">{translateUI("Premium +")}<input className="w-16 rounded-lg border border-zinc-300 px-2 py-1.5 text-sm" placeholder="15" inputMode="numeric"
+            <label className="flex items-center gap-1 text-sm text-zinc-600">{translateUI("Premium +")}<Input density="sm" fluid className="w-16" placeholder="15" inputMode="numeric"
                 value={form.premium} onChange={(e) => setForm({ ...form, premium: e.target.value.replace(/[^\d.]/g, "") })} />
               %
             </label>
             <label className="flex items-center gap-1 text-sm text-zinc-600">{translateUI("Hurdle ")}{cur()}
-              <input className="w-24 rounded-lg border border-zinc-300 px-2 py-1.5 text-sm" placeholder={translateUI("min rate")} inputMode="numeric"
+              <Input density="sm" fluid className="w-24" placeholder={translateUI("min rate")} inputMode="numeric"
                 value={form.min} onChange={(e) => setForm({ ...form, min: e.target.value.replace(/[^\d.]/g, "") })} />
             </label>
-            <label className="flex items-center gap-1 text-sm text-zinc-600">{translateUI("For")}<select
-                aria-label={translateUI("Room type")}
-                className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-                value={form.room_type}
+            <label className="flex items-center gap-1 text-sm text-zinc-600">{translateUI("For")}<Select density="sm" fluid
+                aria-label={translateUI("Room type")} value={form.room_type}
                 onChange={(e) => setForm({ ...form, room_type: e.target.value })}
               >
                 <option value="">{translateUI("All room types")}</option>
@@ -1148,7 +1132,7 @@ export function HurdleRatesCard({ property }: { property: string }) {
                 {form.room_type && !roomTypes.some((rt) => rt.name === form.room_type) && (
                   <option value={form.room_type}>{form.room_type}</option>
                 )}
-              </select>
+              </Select>
             </label>
             <Button disabled={!form.from} onClick={save}>{translateUI("Save")}</Button>
             <Button variant="ghost" onClick={() => setForm(null)}>{translateUI("Cancel")}</Button>
@@ -1360,7 +1344,6 @@ export function KitchenPrintersCard({ property }: { property: string }) {
     </Card>
   )
 }
-
 
 interface SopStepRow {
   step_key: string

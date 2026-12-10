@@ -2,18 +2,8 @@ import { useCallback, useEffect, useState } from "react"
 
 import { Button } from "../../components/ui/button"
 import { useT } from "../../lib/i18n"
-import {
-  ActBanners,
-  F,
-  Form,
-  SectionHead,
-  Table,
-  box,
-  useAct,
-  useFormState,
-  type InventoryCtx,
-  type Row,
-} from "./shared"
+import { ActBanners, F, Form, SectionHead, Table, useAct, useFormState, type InventoryCtx, type Row } from "./shared"
+import { Input, Select } from "../../components/ui/input"
 
 export default function Suppliers(ctx: InventoryCtx) {
   const { t } = useT()
@@ -80,28 +70,28 @@ export default function Suppliers(ctx: InventoryCtx) {
           }
         >
           <F label={t("Supplier name")}>
-            <input className={box} required value={f.sup_name ?? ""} onChange={set("sup_name")} />
+            <Input density="sm" fluid required value={f.sup_name ?? ""} onChange={set("sup_name")} />
           </F>
           <F label={t("Supplier code")}>
-            <input className={box} value={f.sup_code ?? ""} onChange={set("sup_code")} />
+            <Input density="sm" fluid value={f.sup_code ?? ""} onChange={set("sup_code")} />
           </F>
           <F label={t("Expense category")}>
-            <select className={box} value={f.sup_cat ?? "Housekeeping Supplies"} onChange={set("sup_cat")}>
+            <Select density="sm" fluid value={f.sup_cat ?? "Housekeeping Supplies"} onChange={set("sup_cat")}>
               {["Housekeeping Supplies", "Food & Beverage Supplies", "Linen & Laundry", "Repairs & Maintenance", "Utilities", "Other"].map(
                 (c) => (
                   <option key={c}>{c}</option>
                 ),
               )}
-            </select>
+            </Select>
           </F>
           <F label={t("Payment terms (days)")}>
-            <input className={box} type="number" value={f.sup_terms ?? "30"} onChange={set("sup_terms")} />
+            <Input density="sm" fluid type="number" value={f.sup_terms ?? "30"} onChange={set("sup_terms")} />
           </F>
           <F label={t("Tax ID")}>
-            <input className={box} value={f.sup_tax ?? ""} onChange={set("sup_tax")} />
+            <Input density="sm" fluid value={f.sup_tax ?? ""} onChange={set("sup_tax")} />
           </F>
           <F label={t("Address")}>
-            <input className={box} value={f.sup_addr ?? ""} onChange={set("sup_addr")} />
+            <Input density="sm" fluid value={f.sup_addr ?? ""} onChange={set("sup_addr")} />
           </F>
         </Form>
       ) : (
@@ -156,49 +146,49 @@ export default function Suppliers(ctx: InventoryCtx) {
           }
         >
           <F label={t("Item")}>
-            <select className={box} required value={f.pr_item ?? ""} onChange={set("pr_item")}>
+            <Select density="sm" fluid required value={f.pr_item ?? ""} onChange={set("pr_item")}>
               <option value="">{t("Item…")}</option>
               {ctx.items.map((i) => (
                 <option key={String(i.name)} value={String(i.name)}>
                   {String(i.item_name)} ({String(i.item_code)})
                 </option>
               ))}
-            </select>
+            </Select>
           </F>
           <F label={t("Supplier")}>
-            <select className={box} required value={f.pr_supplier ?? ""} onChange={set("pr_supplier")}>
+            <Select density="sm" fluid required value={f.pr_supplier ?? ""} onChange={set("pr_supplier")}>
               <option value="">{t("Supplier…")}</option>
               {ctx.vendors.map((v) => (
                 <option key={String(v.name)} value={String(v.name)}>
                   {String(v.vendor_name)}
                 </option>
               ))}
-            </select>
+            </Select>
           </F>
           <F label={t("Purchase unit")}>
-            <select className={box} value={f.pr_uom ?? ""} onChange={set("pr_uom")}>
+            <Select density="sm" fluid value={f.pr_uom ?? ""} onChange={set("pr_uom")}>
               <option value="">{t("Item's purchase unit")}</option>
               {ctx.uoms.map((u) => (
                 <option key={String(u.name)} value={String(u.name)}>
                   {String(u.uom_name)}
                 </option>
               ))}
-            </select>
+            </Select>
           </F>
           <F label={t("Unit price")}>
-            <input className={box} type="number" step="any" min="0" value={f.pr_price ?? ""} onChange={set("pr_price")} />
+            <Input density="sm" fluid type="number" step="any" min="0" value={f.pr_price ?? ""} onChange={set("pr_price")} />
           </F>
           <F label={t("Lead time (days)")}>
-            <input className={box} type="number" step="any" min="0" value={f.pr_lead ?? ""} onChange={set("pr_lead")} />
+            <Input density="sm" fluid type="number" step="any" min="0" value={f.pr_lead ?? ""} onChange={set("pr_lead")} />
           </F>
           <F label={t("Preferred supplier")}>
-            <select className={box} value={f.pr_preferred ?? "0"} onChange={set("pr_preferred")}>
+            <Select density="sm" fluid value={f.pr_preferred ?? "0"} onChange={set("pr_preferred")}>
               <option value="0">{t("No")}</option>
               <option value="1">{t("Yes")}</option>
-            </select>
+            </Select>
           </F>
           <F label={t("Notes")}>
-            <input className={box} value={f.pr_notes ?? ""} onChange={set("pr_notes")} />
+            <Input density="sm" fluid value={f.pr_notes ?? ""} onChange={set("pr_notes")} />
           </F>
         </Form>
       )}

@@ -6,6 +6,7 @@ import { Button } from "../components/ui/button"
 import { Card, CardContent } from "../components/ui/card"
 import { fmtMoney, useLocale } from "../lib/money"
 import { t as translate, uiDateLocale, useUILanguage } from "../lib/i18n"
+import { Input } from "../components/ui/input"
 
 // Cash outlook: the next 5, 15 or 30 days of money in and out
 // (pms_master.books.cash_forecast). Draft supplier bills count, flagged.
@@ -102,9 +103,7 @@ export default function CashForecast() {
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-zinc-200 bg-zinc-50/80 px-4 py-3">
         <label className="block text-sm">
           <span className="mb-1 block text-zinc-600">{translate("Cash and bank today")}</span>
-          <input
-            className="w-44 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm"
-            inputMode="decimal"
+          <Input density="md" fluid className="w-44" inputMode="decimal"
             placeholder={data ? String(data.opening) : ""}
             value={opening}
             onChange={(e) => setOpening(e.target.value)}

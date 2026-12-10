@@ -14,6 +14,7 @@ import { cur, fmtAmount } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 import { Button } from "./ui/button"
 import { Input, Select } from "./ui/input"
+import { Banner } from "./ui/toast"
 
 interface Req {
   name: string
@@ -111,7 +112,7 @@ export default function AllowanceRequests({ property, folio, cityLedgerAccount, 
         </p>
       )}
       {rows.map((r) => (
-        <div key={r.name} className="rounded-lg border border-amber-200 bg-amber-50/60 p-2.5 text-sm">
+        <Banner kind="warning">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="font-medium tabular-nums">{money(r.amount)}</span>
             <span className="min-w-0 flex-1 text-zinc-700">
@@ -212,7 +213,7 @@ export default function AllowanceRequests({ property, folio, cityLedgerAccount, 
               <Button variant="ghost" onClick={() => setRejecting(null)}>{t("Cancel")}</Button>
             </div>
           )}
-        </div>
+        </Banner>
       ))}
       {error && <p className="text-sm text-rose-600">{translate(error)}</p>}
     </div>

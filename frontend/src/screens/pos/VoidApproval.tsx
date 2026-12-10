@@ -10,6 +10,7 @@ import { call } from "../../lib/api"
 import { useT, t as translate } from "../../lib/i18n"
 import { Button } from "../../components/ui/button"
 import { Input, Select } from "../../components/ui/input"
+import { Banner } from "../../components/ui/toast"
 
 
 export interface VoidArgs {
@@ -69,7 +70,7 @@ export default function VoidApproval({
   }
 
   return (
-    <div className="space-y-2 rounded-lg border border-rose-200 bg-rose-50 p-2.5">
+    <Banner kind="error">
       <p className="text-xs font-semibold text-rose-800">{translate(title)}</p>
       {needsApproval ? (
         <p className="flex gap-1.5 text-xs text-rose-800">
@@ -121,6 +122,6 @@ export default function VoidApproval({
         </Button>
         <Button variant="ghost" className="h-10" onClick={onClose}>{t("Back")}</Button>
       </div>
-    </div>
+    </Banner>
   )
 }

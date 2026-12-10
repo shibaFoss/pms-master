@@ -11,6 +11,7 @@ import { serverError } from "../lib/resource"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Button } from "../components/ui/button"
 import { t as translate, useUILanguage } from "../lib/i18n"
+import { Banner } from "../components/ui/toast"
 
 function Copyable({ label, value }: { label: string; value: string }) {
   useUILanguage()
@@ -122,9 +123,9 @@ export default function Developers() {
       </div>
 
       {error && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <Banner kind="error">
           {translate(error)}
-        </div>
+        </Banner>
       )}
 
       {/* API key */}

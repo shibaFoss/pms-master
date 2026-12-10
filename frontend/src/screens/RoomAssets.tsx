@@ -14,16 +14,12 @@ import { Check, LogOut, Plus, RefreshCw, Save, Trash2, Upload, X } from "lucide-
 import { call, getCurrentProperty, serverError } from "../lib/api"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import { cn } from "../lib/utils"
-import {
-  assetSheet,
-  groupItems,
-  importAssetSheet,
-  type AssetItem,
-  type AssetSheet,
-} from "../lib/roomAssets"
+import { assetSheet, groupItems, importAssetSheet, type AssetItem, type AssetSheet } from "../lib/roomAssets"
 import { Button } from "../components/ui/button"
 import { Sheet } from "../components/ui/sheet"
 import { RoomCount } from "../components/RoomCount"
+import { Banner } from "../components/ui/toast"
+import { Input, Select } from "../components/ui/input"
 
 type Row = { name: string; group: string; quantity: string }
 type Editing = {
@@ -195,7 +191,7 @@ export default function RoomAssets() {
 
   if (!data)
     return error ? (
-      <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>
+      <Banner kind="error">{error}</Banner>
     ) : (
       <p className="py-10 text-center text-zinc-400">{t("Loading…")}</p>
     )
@@ -251,12 +247,12 @@ export default function RoomAssets() {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">
+        <Banner kind="error">
           {error}
-        </div>
+        </Banner>
       )}
       {notice && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{notice}</div>
+        <Banner kind="success">{notice}</Banner>
       )}
 
       {data.to_count.length > 0 && (
@@ -402,11 +398,11 @@ export default function RoomAssets() {
                           title={missing ? t("{n} missing on the last count", { n: missing }) : undefined}
                         >
                           {data.can_edit ? (
-                            <input
+                            <Input density="sm" fluid
                               inputMode="numeric"
                               aria-label={`${r.room_number} ${i.item_name}`}
                               className={cn(
-                                "w-12 rounded border border-transparent bg-transparent px-1 py-0.5 text-center hover:border-zinc-300 focus:border-brand-500 focus:bg-white",
+                                "w-12 text-center",
                                 k in drafts && "border-amber-400 bg-amber-50",
                                 !!missing && "font-semibold text-rose-700",
                                 !saved && !(k in drafts) && "text-zinc-300",
@@ -469,26 +465,20 @@ export default function RoomAssets() {
                 </div>
                 {editing.rows.map((r, i) => (
                   <div key={i} className="grid grid-cols-[1fr_1fr_4rem_1.5rem] items-center gap-2">
-                    <input
-                      autoFocus={i === editing.rows.length - 1}
-                      className="min-w-0 rounded-lg border border-zinc-300 px-2 py-1.5"
-                      placeholder={t("e.g. Iron box")}
+                    <Input density="sm" fluid className="min-w-0"
+                      autoFocus={i === editing.rows.length - 1} placeholder={t("e.g. Iron box")}
                       aria-label={t("Item")}
                       value={r.name}
                       onChange={(e) => setRow(i, { name: e.target.value })}
                     />
-                    <input
-                      list="room-asset-groups"
-                      className="min-w-0 rounded-lg border border-zinc-300 px-2 py-1.5"
-                      placeholder={t("e.g. Bathroom")}
+                    <Input density="sm" fluid className="min-w-0"
+                      list="room-asset-groups" placeholder={t("e.g. Bathroom")}
                       aria-label={t("Group")}
                       value={r.group}
                       onChange={(e) => setRow(i, { group: e.target.value })}
                     />
-                    <input
-                      inputMode="numeric"
-                      className="min-w-0 rounded-lg border border-zinc-300 px-2 py-1.5 text-center"
-                      aria-label={t("How many in each room")}
+                    <Input density="sm" fluid className="min-w-0 text-center"
+                      inputMode="numeric" aria-label={t("How many in each room")}
                       value={r.quantity}
                       onChange={(e) => setRow(i, { quantity: e.target.value.replace(/[^\d]/g, "") })}
                     />
@@ -532,20 +522,16 @@ export default function RoomAssets() {
             <>
             <label className="block">
               <span className="font-medium text-zinc-700">{t("Item")}</span>
-              <input
-                autoFocus
-                className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2"
-                placeholder={t("e.g. Iron box")}
+              <Input density="md" className="mt-1"
+                autoFocus placeholder={t("e.g. Iron box")}
                 value={editing.name}
                 onChange={(e) => setEditing({ ...editing, name: e.target.value })}
               />
             </label>
             <label className="block">
               <span className="font-medium text-zinc-700">{t("Group")}</span>
-              <input
-                list="room-asset-groups"
-                className="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2"
-                placeholder={t("e.g. Bathroom")}
+              <Input density="md" className="mt-1"
+                list="room-asset-groups" placeholder={t("e.g. Bathroom")}
                 value={editing.group}
                 onChange={(e) => setEditing({ ...editing, group: e.target.value })}
               />
@@ -586,9 +572,7 @@ export default function RoomAssets() {
                 ))}
               </div>
               {editing.mode === "type" ? (
-                <select
-                  className="w-full rounded-lg border border-zinc-300 px-3 py-2"
-                  value={editing.roomType}
+                <Select density="md" value={editing.roomType}
                   onChange={(e) => setEditing({ ...editing, roomType: e.target.value })}
                 >
                   <option value="">{t("Pick a room type")}</option>
@@ -600,7 +584,7 @@ export default function RoomAssets() {
                       </option>
                     )
                   })}
-                </select>
+                </Select>
               ) : (
                 <div className="grid max-h-60 grid-cols-4 gap-1.5 overflow-y-auto">
                   {data.all_rooms.map((r) => {
@@ -632,10 +616,8 @@ export default function RoomAssets() {
               {editing.item && (
               <label className="block">
                 <span className="font-medium text-zinc-700">{t("How many in each room")}</span>
-                <input
-                  inputMode="numeric"
-                  className="mt-1 block w-24 rounded-lg border border-zinc-300 px-3 py-2"
-                  value={editing.quantity}
+                <Input density="md" fluid className="mt-1 block w-24"
+                  inputMode="numeric" value={editing.quantity}
                   onChange={(e) => setEditing({ ...editing, quantity: e.target.value.replace(/[^\d]/g, "") })}
                 />
                 <span className="mt-1 block text-xs text-zinc-400">

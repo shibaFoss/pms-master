@@ -19,7 +19,7 @@ import { CardNetworkPicker } from "./CardNetworkPicker"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
 import { RoomItemsCheck } from "./RoomItemsCheck"
 import { Input, Select, Textarea } from "./ui/input"
-
+import { Banner } from "./ui/toast"
 
 /* Guided check-out, one stay at a time:
      Bill (folios, lines, bills not on the folio yet)
@@ -811,10 +811,10 @@ export default function CheckOutDialog(props: {
           />
 
           {ctx.sop.next_tip && !checkedOut && !tipIsGroupNote && (
-            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
+            <Banner kind="warning">
               <Lightbulb className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
               <p>{t(ctx.sop.next_tip)}</p>
-            </div>
+            </Banner>
           )}
 
           {current === "review" && (
@@ -1292,10 +1292,10 @@ export default function CheckOutDialog(props: {
                     ? t("to give the money back") : t("to take the payment")} />
               )}
               {settleDone && !groupReleased && (
-                <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                <Banner kind="success">
                   <Check className="me-1 inline size-4" aria-hidden />
                   {t("The guest's bill is settled.")}
-                </p>
+                </Banner>
               )}
 
               {groupBill && groupUnpaid && (
@@ -1622,10 +1622,10 @@ export default function CheckOutDialog(props: {
           {current === "invoice" && (
             <div className="space-y-4">
               {checkedOut ? (
-                <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                <Banner kind="success">
                   <Check className="me-1 inline size-4" aria-hidden />
                   {t("{name} is checked out.", { name: r.guest_name })}
-                </p>
+                </Banner>
               ) : (
                 <p className="text-sm text-zinc-600">{t("Invoices are issued once the guest is checked out.")}</p>
               )}

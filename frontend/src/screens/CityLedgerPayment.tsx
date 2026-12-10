@@ -5,6 +5,8 @@ import { Button } from "../components/ui/button"
 import { Sheet } from "../components/ui/sheet"
 import { fmtMoney, locale } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
+import { Banner } from "../components/ui/toast"
+import { Input, Select } from "../components/ui/input"
 
 // Record a company's payment against its city ledger (AR) balance. The
 // server (pms_master.ledger.city_ledger_settle) decides what it clears; this
@@ -229,10 +231,10 @@ export default function CityLedgerPayment(props: {
       ) : step === "done" && result ? (
         <div className="space-y-3 text-sm">
           {result.pending ? (
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900">{translate("Recorded for Finance to confirm. It does not change the account until a Finance user confirms it with their PIN.")}</p>
+            <Banner kind="warning">{translate("Recorded for Finance to confirm. It does not change the account until a Finance user confirms it with their PIN.")}</Banner>
           ) : (
-            <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-800">{translate("Payment recorded. Account balance is now ")}{fmtMoney(result.balance ?? 0)}.
-            </p>
+            <Banner kind="success">{translate("Payment recorded. Account balance is now ")}{fmtMoney(result.balance ?? 0)}.
+            </Banner>
           )}
           <ul className="space-y-1">
             {result.applied.map((a) => (
@@ -295,9 +297,7 @@ export default function CityLedgerPayment(props: {
           {acc.payment_pin_required ? (
             <label className="block max-w-xs">
               <span className="mb-1 block text-zinc-500">{translate("Your cashier PIN")}</span>
-              <input type="password" inputMode="numeric" autoComplete="off"
-                className="w-full rounded-lg border border-zinc-300 px-2 py-1.5"
-                value={pin} onChange={(e) => setPin(e.target.value)} />
+              <Input density="sm" type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={(e) => setPin(e.target.value)} />
             </label>
           ) : null}
         </div>
@@ -331,42 +331,34 @@ export default function CityLedgerPayment(props: {
           <div className="grid gap-3 sm:grid-cols-4">
             <label className="text-sm">
               <span className="mb-1 block text-zinc-500">{translate("Amount received")}</span>
-              <input
+              <Input density="sm"
                 type="number"
                 min="0"
                 step="0.01"
-                inputMode="decimal"
-                className="w-full rounded-lg border border-zinc-300 px-2 py-1.5"
-                value={amount}
+                inputMode="decimal" value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 autoFocus
               />
             </label>
             <label className="text-sm">
               <span className="mb-1 block text-zinc-500">{translate("Mode")}</span>
-              <select
-                className="w-full rounded-lg border border-zinc-300 px-2 py-1.5"
-                value={translate(mode)}
+              <Select density="sm" value={translate(mode)}
                 onChange={(e) => setMode(e.target.value)}
               >
                 {modes().map((m) => <option key={m} value={m}>{translate(m)}</option>)}
-              </select>
+              </Select>
             </label>
             <label className="text-sm">
               <span className="mb-1 block text-zinc-500">{translate("Reference (UTR / cheque no.)")}</span>
-              <input
-                className="w-full rounded-lg border border-zinc-300 px-2 py-1.5"
-                value={reference}
+              <Input density="sm" value={reference}
                 maxLength={120}
                 onChange={(e) => setReference(e.target.value)}
               />
             </label>
             <label className="text-sm">
               <span className="mb-1 block text-zinc-500">{translate("Received on")}</span>
-              <input
-                type="date"
-                className="w-full rounded-lg border border-zinc-300 px-2 py-1.5"
-                value={receivedOn}
+              <Input density="sm"
+                type="date" value={receivedOn}
                 onChange={(e) => setReceivedOn(e.target.value)}
                 title={translate("Leave blank for today's business date")}
               />
@@ -382,29 +374,27 @@ export default function CityLedgerPayment(props: {
               <div className="grid gap-3 sm:grid-cols-4">
                 <label>
                   <span className="mb-1 block text-zinc-500">{translate("Tax")}</span>
-                  <select className="w-full rounded-lg border border-zinc-300 px-2 py-1.5"
-                    value={taxDef?.code ?? ""} onChange={(e) => { setTax(e.target.value); setRate("") }}>
+                  <Select density="sm" value={taxDef?.code ?? ""} onChange={(e) => { setTax(e.target.value); setRate("") }}>
                     {taxes.map((x) => <option key={x.code} value={x.code}>{translate(x.label)}</option>)}
-                  </select>
+                  </Select>
                 </label>
                 {taxDef?.rates.length ? (
                   <label>
                     <span className="mb-1 block text-zinc-500">{translate("Rate")}</span>
-                    <select className="w-full rounded-lg border border-zinc-300 px-2 py-1.5"
-                      value={rate} onChange={(e) => setRate(e.target.value)}>
+                    <Select density="sm" value={rate} onChange={(e) => setRate(e.target.value)}>
                       <option value="">-</option>
                       {taxDef.rates.map((r) => <option key={r} value={String(r)}>{r}%</option>)}
-                    </select>
+                    </Select>
                   </label>
                 ) : null}
                 <label>
                   <span className="mb-1 block text-zinc-500">{translate("Certificate no. (if in)")}</span>
-                  <input className="w-full rounded-lg border border-zinc-300 px-2 py-1.5" maxLength={140}
+                  <Input density="sm" maxLength={140}
                     value={certNo} onChange={(e) => setCertNo(e.target.value)} />
                 </label>
                 <label>
                   <span className="mb-1 block text-zinc-500">{translate("Certificate period")}</span>
-                  <input className="w-full rounded-lg border border-zinc-300 px-2 py-1.5" maxLength={140}
+                  <Input density="sm" maxLength={140}
                     value={certPeriod} onChange={(e) => setCertPeriod(e.target.value)} />
                 </label>
               </div>
@@ -456,20 +446,16 @@ export default function CityLedgerPayment(props: {
                       <td className="py-2 pr-3 text-right tabular-nums">{fmtMoney(it.owed)}</td>
                       {withTax ? (
                         <td className="py-2 pr-3 text-right">
-                          <input type="number" min="0" step="0.01" inputMode="decimal"
-                            className="w-24 rounded border border-zinc-300 px-1.5 py-1 text-right"
-                            value={held[it.folio] ?? ""} aria-label={translate("Tax withheld")}
+                          <Input density="md" fluid className="w-24 text-right" type="number" min="0" step="0.01" inputMode="decimal" value={held[it.folio] ?? ""} aria-label={translate("Tax withheld")}
                             onChange={(e) => setHeld((cur) => ({ ...cur, [it.folio]: e.target.value }))} />
                         </td>
                       ) : null}
                       <td className="py-2 text-right tabular-nums">
                         {manual && picked ? (
-                          <input
+                          <Input density="md" fluid className="w-28 text-right"
                             type="number"
                             min="0"
-                            step="0.01"
-                            className="w-28 rounded border border-zinc-300 px-1.5 py-1 text-right"
-                            value={picks[it.folio]}
+                            step="0.01" value={picks[it.folio]}
                             onChange={(e) =>
                               setPicks((cur) => ({ ...cur, [it.folio]: e.target.value }))}
                           />

@@ -5,10 +5,10 @@ import { useState } from "react"
 import { call } from "../lib/api"
 import { Button } from "./ui/button"
 import { t as translate, useUILanguage } from "../lib/i18n"
+import { Input, Select } from "./ui/input"
+import { Banner } from "./ui/toast"
 
 interface Option { name: string; ingredient_name: string; uom: string }
-
-const box = "rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm"
 
 function useAction(done: () => void) {
   const [busy, setBusy] = useState(false)
@@ -64,16 +64,16 @@ export function TrackStockForm({ menuItem, itemName, ingredients, adopt, onDone,
       </label>
       {how === "new" && (
         <div className="mt-2 grid gap-2 pl-6 sm:grid-cols-2">
-          <input className={box} value={name} onChange={(e) => setName(e.target.value)}
+          <Input density="sm" fluid value={name} onChange={(e) => setName(e.target.value)}
             aria-label={translate("Name")} placeholder={translate("Name")} />
-          <input className={box} value={uom} onChange={(e) => setUom(e.target.value)} maxLength={16}
+          <Input density="sm" fluid value={uom} onChange={(e) => setUom(e.target.value)} maxLength={16}
             aria-label={translate("Unit")} placeholder={translate("Unit")} />
-          <input className={box} type="number" min="0" step="any" value={cost} onChange={(e) => setCost(e.target.value)}
+          <Input density="sm" fluid type="number" min="0" step="any" value={cost} onChange={(e) => setCost(e.target.value)}
             aria-label={translate("Cost each")} placeholder={translate("Cost each")} />
           <div className="flex gap-2">
-            <input className={`${box} min-w-0 flex-1`} value={buyUom} onChange={(e) => setBuyUom(e.target.value)} maxLength={16}
+            <Input density="sm" fluid className="min-w-0 flex-1" value={buyUom} onChange={(e) => setBuyUom(e.target.value)} maxLength={16}
               aria-label={translate("Buying unit")} placeholder={translate("Buying unit")} />
-            <input className={`${box} w-24`} type="number" min="0" step="any" value={buySize} onChange={(e) => setBuySize(e.target.value)}
+            <Input density="sm" fluid className="w-24" type="number" min="0" step="any" value={buySize} onChange={(e) => setBuySize(e.target.value)}
               aria-label={translate("Holds")} placeholder={translate("Holds")} />
           </div>
         </div>
@@ -84,11 +84,11 @@ export function TrackStockForm({ menuItem, itemName, ingredients, adopt, onDone,
       </label>
       {how === "existing" && (
         <div className="mt-2 pl-6">
-          <select className={`${box} w-full`} value={existing} disabled={!!adopt}
+          <Select density="sm" value={existing} disabled={!!adopt}
             aria-label={translate("Use an existing one")} onChange={(e) => setExisting(e.target.value)}>
             <option value="">{translate("Pick…")}</option>
             {ingredients.map((x) => <option key={x.name} value={x.name}>{x.ingredient_name} ({x.uom})</option>)}
-          </select>
+          </Select>
           <p className="mt-1 text-xs text-zinc-400">{translate("For the same bottle sold at another outlet. Each outlet keeps its own stock.")}</p>
         </div>
       )}
@@ -109,7 +109,7 @@ export function TrackedStock({ menuItem, name, uom, onHand, canChange, onDone }:
   const { busy, error, run } = useAction(onDone)
   const left = Math.round(onHand * 1000) / 1000
   return (
-    <div className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 text-sm">
+    <Banner kind="success" className="mb-3">
       <div className="font-bold text-zinc-800">
         {translate("Tracks its own stock: {name} · {qty} {uom} at this outlet", { name, qty: String(left), uom })}
       </div>
@@ -126,6 +126,6 @@ export function TrackedStock({ menuItem, name, uom, onHand, canChange, onDone }:
         <Button variant="outline" className="mt-3" onClick={() => setAsking(true)}>{translate("Stop tracking")}</Button>
       ) : null}
       <Refused error={error} />
-    </div>
+    </Banner>
   )
 }

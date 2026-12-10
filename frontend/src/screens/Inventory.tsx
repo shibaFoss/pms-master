@@ -9,12 +9,12 @@ import { useAuth } from "../lib/auth"
 import { Button } from "../components/ui/button"
 import { cn } from "../lib/utils"
 import { t as translate, useUILanguage, uiDateLocale } from "../lib/i18n"
-import {
-  defaultEntry, fmtUnitCost, receiveLine, receiveRow, type ReceiveEntry,
-} from "../lib/stockCost"
+import { defaultEntry, fmtUnitCost, receiveLine, receiveRow, type ReceiveEntry } from "../lib/stockCost"
 import { enteredLater, postedAt } from "../lib/stockDates"
 import { batchUse, type BatchLine } from "../lib/produce"
 import StockSummary from "./StockSummary"
+import { Input, Select, Textarea } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
 
 /* Kitchen stock. Two things here are deliberate and read as bugs if you don't
    know why:
@@ -134,9 +134,8 @@ function DateField({ value, onChange }: { value: string; onChange: (v: string) =
   return (
     <label className="mb-3 flex flex-wrap items-center gap-2 text-sm text-zinc-600">
       <span className="font-medium">{translate("Date and time")}</span>
-      <input type="datetime-local" min={earliest ? `${earliest}T00:00` : undefined} max={now}
-        value={value} onChange={(e) => onChange(e.target.value)}
-        className="rounded-lg border border-zinc-300 px-2.5 py-1.5 text-sm tabular-nums" />
+      <Input density="sm" fluid className="tabular-nums" type="datetime-local" min={earliest ? `${earliest}T00:00` : undefined} max={now}
+        value={value} onChange={(e) => onChange(e.target.value)} />
       {!value && <span className="text-xs text-zinc-400">{translate("Leave empty for now.")}</span>}
       {earliest && (
         <span className="text-xs text-zinc-400">
@@ -259,10 +258,9 @@ export default function Inventory() {
           {/* Stock is per outlet. There is no "all outlets" option because
               there is no such quantity - the bar's limes are not the
               kitchen's limes. */}
-          <select className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm"
-            value={outlet} onChange={(e) => setOutlet(e.target.value)}>
+          <Select density="sm" fluid value={outlet} onChange={(e) => setOutlet(e.target.value)}>
             {outlets.map((o) => <option key={o.name} value={o.name}>{o.outlet_name}</option>)}
-          </select>
+          </Select>
           {canWrite && (
             <>
               {/* reloaded on opening: a delivery is refused when a buying unit changed since */}
@@ -462,14 +460,11 @@ function ReceiveModal({ rows, busy, error, onClose, onSubmit }: {
   const lines = rows.map((r) => receiveRow(r, entryOf(r))).filter((l) => l !== null)
   // a quantity typed against an empty pack size must not be dropped unnoticed
   const incomplete = rows.some((r) => Number(entryOf(r).qty) > 0 && !receiveLine(r, entryOf(r)))
-  const box = "w-24 rounded border border-zinc-300 px-2 py-1 tabular-nums"
   return (
     <Modal title={translate("Receive stock")} onClose={onClose} wide>
       <div className="mb-4 grid gap-2 sm:grid-cols-2">
-        <input className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-          placeholder={translate("Supplier")} value={supplier} onChange={(e) => setSupplier(e.target.value)} />
-        <input className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-          placeholder={translate("Invoice no")} value={invoice} onChange={(e) => setInvoice(e.target.value)} />
+        <Input density="md" fluid placeholder={translate("Supplier")} value={supplier} onChange={(e) => setSupplier(e.target.value)} />
+        <Input density="md" fluid placeholder={translate("Invoice no")} value={invoice} onChange={(e) => setInvoice(e.target.value)} />
       </div>
       <DateField value={when} onChange={setWhen} />
       <div className="overflow-x-auto">
@@ -495,35 +490,30 @@ function ReceiveModal({ rows, busy, error, onClose, onSubmit }: {
               return (
                 <tr key={r.ingredient}>
                   <td className="py-1.5 pr-2 font-medium">{r.ingredient_name}</td>
-                  <td className="py-1.5 pr-2"><input type="number" min="0" step="any" inputMode="decimal"
-                    aria-label={`${r.ingredient_name} · ${translate("Qty in")}`}
-                    className={box} value={e.qty} onChange={(ev) => edit(r, { qty: ev.target.value })} /></td>
+                  <td className="py-1.5 pr-2"><Input density="md" fluid className="w-24 tabular-nums" type="number" min="0" step="any" inputMode="decimal"
+                    aria-label={`${r.ingredient_name} · ${translate("Qty in")}`} value={e.qty} onChange={(ev) => edit(r, { qty: ev.target.value })} /></td>
                   <td className="py-1.5 pr-2">
                     {r.buy_uom && Number(r.buy_size) > 0 ? (
-                      <select className="rounded border border-zinc-300 px-2 py-1"
-                        aria-label={`${r.ingredient_name} · ${translate("Unit")}`}
+                      <Select density="md" fluid aria-label={`${r.ingredient_name} · ${translate("Unit")}`}
                         value={e.unit}
                         onChange={(ev) => edit(r, ev.target.value === "buy"
                           ? { unit: "buy", size: String(r.buy_size) } : { unit: "stock" })}>
                         <option value="buy">{r.buy_uom} ({fmt(Number(r.buy_size))} {r.uom})</option>
                         <option value="stock">{r.uom}</option>
-                      </select>
+                      </Select>
                     ) : <span className="text-zinc-500">{r.uom}</span>}
                   </td>
                   <td className="py-1.5 pr-2 whitespace-nowrap">
                     {e.unit === "buy" && (
                       <>
-                        <input type="number" min="0" step="any" inputMode="decimal"
-                          aria-label={`${r.ingredient_name} · ${translate("Holds")}`}
-                          className="w-20 rounded border border-zinc-300 px-2 py-1 tabular-nums"
-                          value={e.size} onChange={(ev) => edit(r, { size: ev.target.value })} />
+                        <Input density="md" fluid className="w-20 tabular-nums" type="number" min="0" step="any" inputMode="decimal"
+                          aria-label={`${r.ingredient_name} · ${translate("Holds")}`} value={e.size} onChange={(ev) => edit(r, { size: ev.target.value })} />
                         <span className="ml-1 text-xs text-zinc-400">{r.uom}</span>
                       </>
                     )}
                   </td>
-                  <td className="py-1.5 pr-2"><input type="number" min="0" step="any" inputMode="decimal"
-                    aria-label={`${r.ingredient_name} · ${translate("Price per unit")}`}
-                    className={box} placeholder={current}
+                  <td className="py-1.5 pr-2"><Input density="md" fluid className="w-24 tabular-nums" type="number" min="0" step="any" inputMode="decimal"
+                    aria-label={`${r.ingredient_name} · ${translate("Price per unit")}`} placeholder={current}
                     value={e.price} onChange={(ev) => edit(r, { price: ev.target.value })} /></td>
                   <td className="py-1.5 text-xs tabular-nums text-zinc-500">
                     {line && vars
@@ -608,9 +598,7 @@ function CountModal({ rows, outlet, busy, error, onClose, onSubmit }: {
                     {/* Deliberately blank, never pre-filled with the system qty:
                         pre-filling invites blind confirmation, which is exactly
                         how a count rots into fiction. */}
-                    <input type="number" step="any" inputMode="decimal" placeholder={translate("count…")}
-                      className="w-24 rounded border border-zinc-300 px-2 py-1 tabular-nums"
-                      value={v ?? ""}
+                    <Input density="md" fluid className="w-24 tabular-nums" type="number" step="any" inputMode="decimal" placeholder={translate("count…")} value={v ?? ""}
                       onChange={(e) => setCounted({ ...counted, [r.ingredient]: e.target.value })} />
                   </td>
                   <td className={cn("py-1.5 text-right font-bold tabular-nums",
@@ -625,9 +613,8 @@ function CountModal({ rows, outlet, busy, error, onClose, onSubmit }: {
           </tbody>
         </table>
       )}
-      <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)}
-        placeholder={translate("What did you count, and why does it differ? (required)")}
-        className="mt-4 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
+      <Textarea density="md" className="mt-4" rows={2} value={note} onChange={(e) => setNote(e.target.value)}
+        placeholder={translate("What did you count, and why does it differ? (required)")} />
       <Refusal error={error} />
       <Button className="mt-3 h-12 w-full justify-center"
         disabled={busy || !lines.length || !note.trim()}
@@ -668,27 +655,24 @@ function WasteModal({ rows, busy, error, onClose, onSubmit }: {
             {query.trim() ? translate("No matches.") : translate("Nothing stocked at this outlet yet.")}
           </p>
         ) : (
-          <select className="min-h-11 w-full rounded-lg border border-zinc-300 px-3 text-sm"
-            value={ingredient} onChange={(e) => setIngredient(e.target.value)}>
+          <Select density="md" className="min-h-11" value={ingredient} onChange={(e) => setIngredient(e.target.value)}>
             <option value="">{translate("Pick an ingredient…")}</option>
             {options.map((r) => (
               <option key={r.ingredient} value={r.ingredient}>
                 {r.ingredient_name} - {fmt(r.qty_on_hand)} {r.uom}{translate(" on hand")}</option>
             ))}
-          </select>
+          </Select>
         )}
         {row && row.stocked === 0 && (
-          <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          <Banner kind="warning">
             {translate("This outlet has never held this ingredient. Writing it off will take the balance below zero.")}
-          </div>
+          </Banner>
         )}
-        <input type="number" min="0" step="any" inputMode="decimal" value={qty}
+        <Input density="md" className="tabular-nums" type="number" min="0" step="any" inputMode="decimal" value={qty}
           onChange={(e) => setQty(e.target.value)}
-          placeholder={(row ? translate("Qty wasted ({v0})", { v0: String(row.uom) }) : translate("Qty wasted"))}
-          className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm tabular-nums" />
-        <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)}
-          placeholder={translate("What happened? (required)")}
-          className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
+          placeholder={(row ? translate("Qty wasted ({v0})", { v0: String(row.uom) }) : translate("Qty wasted"))} />
+        <Textarea density="md" rows={2} value={note} onChange={(e) => setNote(e.target.value)}
+          placeholder={translate("What happened? (required)")} />
         <DateField value={when} onChange={setWhen} />
       </div>
       <Refusal error={error} />
@@ -754,20 +738,18 @@ function ProduceModal({ rows, outlet, outletName, initial, busy, error, onClose,
         {translate("Record a batch made at {outlet}. It goes into stock, and what it is made from comes out.", { outlet: outletName })}
       </p>
       <div className="space-y-3">
-        <select className="min-h-11 w-full rounded-lg border border-zinc-300 px-3 text-sm"
-          aria-label={translate("Made here (semi-finished)")} value={ingredient}
+        <Select density="md" className="min-h-11" aria-label={translate("Made here (semi-finished)")} value={ingredient}
           onChange={(e) => setPicked(e.target.value)}>
           <option value="">{translate("Pick an ingredient…")}</option>
           {made.map((r) => (
             <option key={r.ingredient} value={r.ingredient}>
               {r.ingredient_name} - {fmt(r.qty_on_hand)} {r.uom}{translate(" on hand")}</option>
           ))}
-        </select>
+        </Select>
         <label className="flex items-center gap-2 text-sm text-zinc-600">
           <span className="font-medium">{translate("Make")}</span>
-          <input type="number" min="0" step="any" inputMode="decimal" value={qty}
-            onChange={(e) => setQty(e.target.value)}
-            className="w-32 rounded-lg border border-zinc-300 px-3 py-2 tabular-nums" />
+          <Input density="md" fluid className="w-32 tabular-nums" type="number" min="0" step="any" inputMode="decimal" value={qty}
+            onChange={(e) => setQty(e.target.value)} />
           <span>{row?.uom}</span>
         </label>
         <DateField value={when} onChange={setWhen} />
@@ -796,9 +778,8 @@ function ProduceModal({ rows, outlet, outletName, initial, busy, error, onClose,
             </ul>
           </div>
         )}
-        <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)}
-          placeholder={translate("Note")} aria-label={translate("Note")}
-          className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
+        <Textarea density="md" rows={2} value={note} onChange={(e) => setNote(e.target.value)}
+          placeholder={translate("Note")} aria-label={translate("Note")} />
       </div>
       <Refusal error={error ?? (failed && translate(failed))} />
       <Button className="mt-4 h-12 w-full justify-center" disabled={busy || !uses.length}
@@ -835,19 +816,15 @@ function ShelfTools({ rows, query, onQuery, added, onAdd }: {
     : []
   return (
     <div className="mb-3 space-y-2">
-      <input
-        className="min-h-11 w-full rounded-lg border border-zinc-300 px-3 text-sm"
-        placeholder={translate("Search…")}
+      <Input density="md" className="min-h-11" placeholder={translate("Search…")}
         aria-label={translate("Search…")}
         value={query}
         onChange={(e) => onQuery(e.target.value)}
       />
       {adding ? (
         <div className="space-y-2">
-          <input
-            autoFocus
-            className="min-h-11 w-full rounded-lg border border-zinc-300 px-3 text-sm"
-            placeholder={translate("Add ingredient")}
+          <Input density="md" className="min-h-11"
+            autoFocus placeholder={translate("Add ingredient")}
             aria-label={translate("Add ingredient")}
             value={addQuery}
             onChange={(e) => setAddQuery(e.target.value)}
@@ -889,10 +866,9 @@ function ParModal({ row, busy, onClose, onSubmit }: {
   return (
     <Modal title={translate("{v0} · low-stock level", { v0: String(row.ingredient_name) })} onClose={onClose}>
       <p className="mb-3 text-sm text-zinc-500">{translate("This ingredient shows as LOW when the stock on hand is at or below this level. Enter 0 for no warning.")}</p>
-      <input type="number" min="0" step="any" inputMode="decimal" autoFocus value={level}
+      <Input density="md" className="tabular-nums" type="number" min="0" step="any" inputMode="decimal" autoFocus value={level}
         onChange={(e) => setLevel(e.target.value)}
-        placeholder={translate("Level ({v0})", { v0: String(row.uom) })}
-        className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm tabular-nums" />
+        placeholder={translate("Level ({v0})", { v0: String(row.uom) })} />
       <Button className="mt-4 h-12 w-full justify-center" disabled={busy || !valid}
         onClick={() => onSubmit({ ingredient: row.ingredient, par_level: Number(level) })}>{translate("Save level")}</Button>
     </Modal>
@@ -957,9 +933,9 @@ function LedgerModal({ row, outlet, period, canCancel, onChanged, onClose }: His
           onDone={(unchanged) => { setAsking(null); setKept(unchanged); setVersion((v) => v + 1); onChanged() }} />
       )}
       {kept.length > 0 && (
-        <div role="status" className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        <Banner kind="warning" className="mb-3">
           {translate("Cost not changed: it has moved since. Check it on the ingredient.")} ({kept.join(", ")})
-        </div>
+        </Banner>
       )}
       {entries === null ? (
         <p className="text-sm text-zinc-400">{translate("Loading…")}</p>
@@ -1053,18 +1029,17 @@ function CancelAsk({ entry, onKeep, onDone }: {
     }
   }
   return (
-    <div className="mb-3 rounded-xl border-2 border-rose-200 bg-rose-50/60 p-3">
+    <Banner kind="error" className="mb-3">
       <div className="text-sm font-bold text-zinc-800">{words.ask}</div>
       {what && <div className="text-sm text-zinc-600">{what}</div>}
-      <input autoFocus value={why} onChange={(e) => setWhy(e.target.value)}
-        placeholder={translate("Reason (required)")} aria-label={translate("Reason (required)")}
-        className="mt-2 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm" />
+      <Input density="md" className="mt-2" autoFocus value={why} onChange={(e) => setWhy(e.target.value)}
+        placeholder={translate("Reason (required)")} aria-label={translate("Reason (required)")} />
       <Refusal error={error} />
       <div className="mt-2 flex justify-end gap-2">
         <Button variant="outline" onClick={onKeep}>{translate("Keep it")}</Button>
         <Button disabled={busy || !why.trim()} onClick={go}>{words.yes}</Button>
       </div>
-    </div>
+    </Banner>
   )
 }
 

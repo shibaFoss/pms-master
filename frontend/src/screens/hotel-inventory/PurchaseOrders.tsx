@@ -6,21 +6,8 @@ import { Button } from "../../components/ui/button"
 import { useT } from "../../lib/i18n"
 import { fmtMoney } from "../../lib/money"
 import { serverError } from "../../lib/resource"
-import {
-  ActBanners,
-  F,
-  Form,
-  LineEditor,
-  LocSelect,
-  SectionHead,
-  Table,
-  box,
-  emptyLine,
-  useAct,
-  useFormState,
-  type InventoryCtx,
-  type Row,
-} from "./shared"
+import { ActBanners, F, Form, LineEditor, LocSelect, SectionHead, Table, emptyLine, useAct, useFormState, type InventoryCtx, type Row } from "./shared"
+import { Input, Select } from "../../components/ui/input"
 
 export default function PurchaseOrders(ctx: InventoryCtx) {
   const { t } = useT()
@@ -223,18 +210,18 @@ export default function PurchaseOrders(ctx: InventoryCtx) {
           }
         >
           <F label={t("Supplier")}>
-            <select className={box} required value={f.po_supplier ?? ""} onChange={set("po_supplier")}>
+            <Select density="sm" fluid required value={f.po_supplier ?? ""} onChange={set("po_supplier")}>
               <option value="">{t("Supplier…")}</option>
               {ctx.vendors.map((v) => (
                 <option key={String(v.name)} value={String(v.name)}>
                   {String(v.vendor_name)}
                 </option>
               ))}
-            </select>
+            </Select>
           </F>
           <LocSelect locations={ctx.locations} value={f.po_loc ?? ""} onChange={set("po_loc")} label={t("Delivery location")} />
           <F label={t("Expected delivery")}>
-            <input className={box} type="date" value={f.po_date ?? ""} onChange={set("po_date")} />
+            <Input density="sm" fluid type="date" value={f.po_date ?? ""} onChange={set("po_date")} />
           </F>
           <LineEditor items={ctx.items} lines={lines} setLines={setLines} priceLabel={t("Unit price")} />
         </Form>

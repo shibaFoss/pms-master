@@ -9,6 +9,7 @@ import { listResource, serverError } from "../lib/resource"
 import { useT } from "../lib/i18n"
 import { roomsConfig } from "./configs"
 import { Input, Select } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
 
 type Plan = { create: string[]; skipped: string[]; created: number }
 type Opt = { value: string; label: string }
@@ -67,7 +68,7 @@ export function AddRooms({ onClose, onDone }: { onClose: () => void; onDone: () 
       }
     >
       <div className="grid gap-3">
-        {err && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{err}</div>}
+        {err && <Banner kind="error">{err}</Banner>}
         <label className="text-sm">
           <span className="mb-1 block text-zinc-600">{t("Floor")}</span>
           <Input density="sm" list="add-rooms-floors"  value={f.floor}

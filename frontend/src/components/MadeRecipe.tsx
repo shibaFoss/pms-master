@@ -11,11 +11,10 @@ import { fmtUnitCost } from "../lib/stockCost"
 import { cur } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
 import { Button } from "./ui/button"
+import { Input, Select } from "./ui/input"
 
 interface Line { name?: string; ingredient: string; qty: number | string }
 interface Part extends CostIngredient { uom: string; is_active: 0 | 1; is_made: 0 | 1 }
-
-const box = "rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm"
 
 export default function MadeRecipe({ value, onChange, draft, recordName }: {
   value: unknown
@@ -47,13 +46,12 @@ export default function MadeRecipe({ value, onChange, draft, recordName }: {
           p.name === line.ingredient || (!p.is_made && !!p.is_active && p.name !== recordName))
         return (
           <div key={line.name ?? i} className="flex items-center gap-2">
-            <select className={`${box} min-w-0 flex-1`} value={line.ingredient} aria-label={translate("Ingredient")}
+            <Select density="sm" fluid className="min-w-0 flex-1" value={line.ingredient} aria-label={translate("Ingredient")}
               onChange={(e) => edit(i, { ingredient: e.target.value })}>
               <option value="">{translate("Pick an ingredient…")}</option>
               {options.map((p) => <option key={p.name} value={p.name}>{p.ingredient_name}</option>)}
-            </select>
-            <input type="number" min="0" step="any" inputMode="decimal" className={`${box} w-28 tabular-nums`}
-              aria-label={`${picked?.ingredient_name ?? translate("Ingredient")} · ${translate("Quantity")}`}
+            </Select>
+            <Input density="sm" fluid className="w-28 tabular-nums" type="number" min="0" step="any" inputMode="decimal" aria-label={`${picked?.ingredient_name ?? translate("Ingredient")} · ${translate("Quantity")}`}
               value={line.qty} onChange={(e) => edit(i, { qty: e.target.value })} />
             <span className="w-12 truncate text-sm text-zinc-400">{picked?.uom}</span>
             <button type="button" aria-label={translate("Remove")}

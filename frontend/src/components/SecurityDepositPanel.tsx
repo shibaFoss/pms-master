@@ -16,6 +16,7 @@ import { cur, useLocale, fmtAmount } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 import { Button } from "./ui/button"
 import { Input } from "./ui/input"
+import { Banner } from "./ui/toast"
 
 
 export interface SecurityDepositState {
@@ -335,9 +336,9 @@ export default function SecurityDepositPanel(props: {
       )}
 
       {error && (
-        <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <Banner kind="error" className="mt-3">
           {translate(error)}
-        </div>
+        </Banner>
       )}
     </div>
   )

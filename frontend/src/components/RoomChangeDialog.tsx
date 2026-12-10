@@ -11,6 +11,8 @@ import { cur, fmtAmount } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import { Button } from "./ui/button"
+import { Input, Select } from "./ui/input"
+import { Banner } from "./ui/toast"
 
 
 interface MovableRoom {
@@ -212,13 +214,11 @@ export default function RoomChangeDialog(props: {
           </div>
           <label className="relative ml-auto">
             <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-zinc-400" aria-hidden />
-            <input
+            <Input density="md" fluid className="w-32 pl-8 pr-2"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder={t("Room no.")}
-              aria-label={t("Search room number")}
-              className="w-32 rounded-lg border border-zinc-300 py-2 pl-8 pr-2 text-sm focus:outline-2 focus:outline-brand-600"
-            />
+              aria-label={t("Search room number")} />
           </label>
         </div>
 
@@ -327,16 +327,14 @@ export default function RoomChangeDialog(props: {
                     </button>
                   ))}
                   {rateMode === "custom" && (
-                    <input
+                    <Input density="md" fluid className="w-32"
                       type="number"
                       min={1}
                       inputMode="decimal"
                       value={agreedRate}
                       onChange={(e) => setAgreedRate(e.target.value)}
                       placeholder={t("Rate per night")}
-                      aria-label={t("Rate per night")}
-                      className="w-32 rounded-md border border-zinc-300 bg-white px-2 py-1 text-xs"
-                    />
+                      aria-label={t("Rate per night")} />
                   )}
                 </div>
               )}
@@ -353,30 +351,26 @@ export default function RoomChangeDialog(props: {
             </div>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <Select density="md" fluid
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              aria-label={t("Reason")}
-              className="rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-sm"
-            >
+              aria-label={t("Reason")} >
               {REASONS.map((r) => (
                 <option key={r} value={r}>
                   {t(r)}
                 </option>
               ))}
-            </select>
-            <input
+            </Select>
+            <Input density="md" fluid className="min-w-0 flex-1"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder={t("Note (optional)")}
-              className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-sm"
-            />
+              placeholder={t("Note (optional)")} />
             <Button disabled={!pick || !preview || busy} onClick={confirm}>
               {busy ? t("Moving…") : pick ? t("Move to {room}", { room: pick.room_number }) : t("Pick a room")}
             </Button>
           </div>
           {error && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(error)}</div>
+            <Banner kind="error">{translate(error)}</Banner>
           )}
         </footer>
       </div>

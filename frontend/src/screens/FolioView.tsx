@@ -9,13 +9,13 @@ import AllowanceRequests from "../components/AllowanceRequests"
 import FolioDiscount from "../components/FolioDiscount"
 import { pickedRate } from "../lib/pickedRate"
 import ChangeCompany from "../components/ChangeCompany"
-import { loadLocale, sellsAlcohol, taxRates, fmtAmount } from "../lib/money"
+import { loadLocale, sellsAlcohol, taxRates, fmtAmount, cur, locale, taxLabel, useLocale } from "../lib/money"
 import { serverError } from "../lib/resource"
 import { useCashierAuth } from "../lib/cashierAuth"
 import { useAuth } from "../lib/auth"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
-import { cur, locale, taxLabel, useLocale } from "../lib/money"
+
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
 import {
   Card,
@@ -26,7 +26,7 @@ import {
 import { CardNetworkPicker } from "../components/CardNetworkPicker"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
 import { Input, Select } from "../components/ui/input"
-
+import { Banner } from "../components/ui/toast"
 
 const inr = (n: unknown) =>
   fmtAmount(n ?? 0)
@@ -680,15 +680,13 @@ export default function FolioView() {
       </div>
 
       {showCancel && !open && (
-        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm print:hidden">
+        <Banner kind="warning" className="mb-4 print:hidden">
           <span className="text-amber-800">
             {t("Cancel {invoice}? The number goes on the cancelled register and the folio reopens for correction.", {
               invoice: folio.invoice_number ?? "",
             })}
           </span>
-          <input
-            className="min-w-56 flex-1 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm"
-            placeholder={t("Reason (required - goes on the record)")}
+          <Input density="sm" fluid className="min-w-56 flex-1" placeholder={t("Reason (required - goes on the record)")}
             value={cancelReason}
             onChange={(e) => setCancelReason(e.target.value)}
           />
@@ -708,7 +706,7 @@ export default function FolioView() {
           >
             {t("Confirm cancel")}
           </Button>
-        </div>
+        </Banner>
       )}
 
       {stay.reservation && (
@@ -738,9 +736,9 @@ export default function FolioView() {
         </div>
       ) : null}
       {error && (
-        <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700 print:hidden">
+        <Banner kind="error" className="mb-4 print:hidden">
           {translate(error)}
-        </div>
+        </Banner>
       )}
       {panel === "company" && data.stay.reservation && (
         <div className="mb-4 print:hidden">
@@ -1428,7 +1426,7 @@ export default function FolioView() {
                 ))}
               </ul>
               {refund ? (
-                <div className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-rose-200 bg-rose-50 p-2">
+                <Banner kind="error" className="mt-2">
                   <Input density="sm" fluid className={"w-24"} type="number" placeholder={translate(cur())}
                     value={refund.amount} onChange={(e) => setRefund({ ...refund, amount: e.target.value })} />
                   <Select density="sm" fluid  value={refund.mode}
@@ -1448,7 +1446,7 @@ export default function FolioView() {
                     {t("Refund")}
                   </Button>
                   <Button variant="ghost" onClick={() => setRefund(null)}>✕</Button>
-                </div>
+                </Banner>
               ) : folio.balance < 0 && (
                 /* only money the guest is owed goes back; a guest who still
                    owes settles first (the server refuses it too) */

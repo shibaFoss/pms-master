@@ -5,6 +5,7 @@ import { call, getCurrentProperty, postRaw } from "../lib/api"
 import { cn } from "../lib/utils"
 import { Markdown } from "../lib/markdown"
 import { t as translate, useUILanguage } from "../lib/i18n"
+import { Input } from "./ui/input"
 
 /** How-to help assistant - explains how to use PMS Master (it never acts on data;
  *  that's PMS Master Agent). Streams answers, grounded in the app. */
@@ -167,9 +168,7 @@ export default function HelpPanel() {
               send(input)
             }}
           >
-            <input
-              className="flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
-              placeholder={translate("How do I…?")}
+            <Input density="sm" fluid className="flex-1" placeholder={translate("How do I…?")}
               value={input}
               onChange={(e) => setInput(e.target.value)}
             />

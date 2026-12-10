@@ -2,6 +2,7 @@ import { useRef, useState } from "react"
 import { Upload } from "lucide-react"
 import { uploadFile } from "../lib/api"
 import { t as translate, useUILanguage } from "../lib/i18n"
+import { Input } from "./ui/input"
 
 /** Thumbnail src rebuilt from a Frappe /files/ path with the name
  * URI-encoded, so pasted text never reaches <img src> as-is
@@ -73,9 +74,7 @@ export default function ImageField(props: {
             className="size-9 shrink-0 rounded-md border border-zinc-200 bg-zinc-50 object-cover"
           />
         ) : null}
-        <input
-          className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
-          placeholder={(props.placeholder ? translate(props.placeholder) : translate("Upload, or paste an image URL"))}
+        <Input density="sm" fluid className="min-w-0 flex-1" placeholder={(props.placeholder ? translate(props.placeholder) : translate("Upload, or paste an image URL"))}
           value={props.value}
           onChange={(e) => props.onChange(e.target.value)}
         />

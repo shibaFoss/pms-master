@@ -49,6 +49,7 @@ import { useAuth } from "../lib/auth"
 import { cur, fmtAmount } from "../lib/money"
 import { t as translate, tn, useUILanguage } from "../lib/i18n"
 import { Input, Textarea } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
 
 const inr = (n: number) =>
   `${cur()}` + fmtAmount(n || 0)
@@ -170,9 +171,9 @@ function IdentityCard({ d, reload }: { d: Detail; reload: () => void }) {
       ) : null}
 
       {err && (
-        <p className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+        <Banner kind="error" className="mt-2">
           {translate(err)}
-        </p>
+        </Banner>
       )}
     </Card>
   )
@@ -338,9 +339,9 @@ export default function ReservationDetail({
       </div>
 
       {error && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <Banner kind="error">
           {translate(error)}
-        </div>
+        </Banner>
       )}
 
       {/* money - the question everyone asks first */}
@@ -383,7 +384,7 @@ export default function ReservationDetail({
           </div>
         </div>
         {Number(money.refund_due ?? 0) > 0 && (
-          <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{translate("Refund due: ")}<span className="font-semibold">{inr(money.refund_due ?? 0)}</span>{" "}{translate("- the advance taken at booking, with no folio or fee against it.")}</div>
+          <Banner kind="warning" className="mt-3">{translate("Refund due: ")}<span className="font-semibold">{inr(money.refund_due ?? 0)}</span>{" "}{translate("- the advance taken at booking, with no folio or fee against it.")}</Banner>
         )}
         <p className="mt-2 text-xs text-zinc-400">
           {money.source === "folio"
@@ -672,7 +673,7 @@ export default function ReservationDetail({
 
       {/* cancellation record, if any */}
       {d.cancellation && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+        <Banner kind="error">
           <p className="font-semibold">{translate("Cancelled - ")}{d.cancellation.number}
           </p>
           <p className="mt-0.5">
@@ -689,11 +690,11 @@ export default function ReservationDetail({
             onClick={onClose}
             className="mt-1 inline-block font-medium text-rose-900 underline"
           >{translate("Cancellation letter")}</Link>
-        </div>
+        </Banner>
       )}
 
       {d.status === "Requested" && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <Banner kind="warning">
           <p className="font-semibold">{translate("Booking request - waiting for your answer")}</p>
           <p className="mt-0.5 text-xs">{translate("A request holds no room. Accepting checks availability again and takes a room; declining cancels it with no fee and tells the guest.")}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -712,7 +713,7 @@ export default function ReservationDetail({
               }
             >{translate("Decline")}</Button>
           </div>
-        </div>
+        </Banner>
       )}
 
       {/* primary actions */}
@@ -775,14 +776,14 @@ export default function ReservationDetail({
           <ReverseCheckInPanel reservation={name} onDone={(k) => { setReverseKeys(k); refresh(); reload() }} />
         )}
         {reverseKeys && (
-          <div className="w-full rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <Banner kind="warning" className="w-full">
             <p>{translate(reverseKeys)}</p>
-          </div>
+          </Banner>
         )}
         {reinstated.length > 0 && (
-          <div className="w-full space-y-1 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <Banner kind="warning" className="w-full">
             {reinstated.map((w) => <p key={w}>{w}</p>)}
-          </div>
+          </Banner>
         )}
         <Link
           to={`/grc/${encodeURIComponent(name)}`}

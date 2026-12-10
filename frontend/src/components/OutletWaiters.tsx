@@ -4,6 +4,7 @@ import { call } from "../lib/api"
 import { serverError, type Row } from "../lib/resource"
 import { Button } from "./ui/button"
 import { t, useUILanguage } from "../lib/i18n"
+import { Input } from "./ui/input"
 
 export type OutletWaiterList = {
   waiters: { waiter_name: string; active: number }[]
@@ -53,7 +54,7 @@ export default function OutletWaiters({ row }: { row: Row; reload: () => void })
       </ul>
       {list?.can_edit && (
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim()) void save(name.trim(), 1) }}>
-          <input className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm" value={name}
+          <Input density="sm" value={name}
             aria-label={t("Waiter name")} placeholder={t("Waiter name")} onChange={(e) => setName(e.target.value)} />
           <Button type="submit" variant="outline" disabled={!name.trim()}>{t("Add")}</Button>
         </form>

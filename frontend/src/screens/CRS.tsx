@@ -14,6 +14,7 @@ import { useT, t as translate } from "../lib/i18n"
 import { useCashierAuth } from "../lib/cashierAuth"
 import { shiftDate } from "../lib/stay"
 import { Input, Select } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
 
 
 interface RoomTypeAvail {
@@ -292,14 +293,14 @@ export default function CRS() {
       </Card>
 
       {error && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <Banner kind="error">
           {translate(error)}
-        </div>
+        </Banner>
       )}
       {done && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+        <Banner kind="success">
           {done}
-        </div>
+        </Banner>
       )}
 
       {trip.length > 0 && (
@@ -579,7 +580,7 @@ function TripSheet({ name, onClose, onChanged }: { name: string; onClose: () => 
     >
       {!d && !error && <p className="py-10 text-center text-zinc-400">{t("Loading…")}</p>}
       {error && (
-        <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(error)}</div>
+        <Banner kind="error" className="mb-3">{translate(error)}</Banner>
       )}
       {d && (
         <div className="space-y-4">
@@ -662,7 +663,7 @@ function TripSheet({ name, onClose, onChanged }: { name: string; onClose: () => 
             </div>
           )}
           {preview && (
-            <div className="space-y-2 rounded-lg border border-rose-200 bg-rose-50/50 p-3 text-sm">
+            <Banner kind="error">
               <p className="font-medium">{t("Cancel every confirmed stay, each under its own property's policy:")}</p>
               {preview.legs.map((l) => (
                 <div key={l.reservation} className="flex justify-between">
@@ -687,7 +688,7 @@ function TripSheet({ name, onClose, onChanged }: { name: string; onClose: () => 
                     : t("Cancel trip")}
                 </Button>
               </div>
-            </div>
+            </Banner>
           )}
         </div>
       )}

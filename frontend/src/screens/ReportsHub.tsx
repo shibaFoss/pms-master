@@ -1,20 +1,5 @@
 import { Link, useOutletContext } from "react-router-dom"
-import {
-  BarChart3,
-  BookOpen,
-  ChartLine,
-  ClipboardCheck,
-  FileSpreadsheet,
-  FileX2,
-  History,
-  LayoutDashboard,
-  MoonStar,
-  ScrollText,
-  Smartphone,
-  Timer,
-  TrendingUp,
-  type LucideIcon,
-} from "lucide-react"
+import { BarChart3, BookOpen, ChartLine, ClipboardCheck, FileSpreadsheet, FileX2, History, LayoutDashboard, MoonStar, ScrollText, Smartphone, Timer, TrendingUp, type LucideIcon } from "lucide-react"
 
 import { useAuth } from "../lib/auth"
 import { visibleApps } from "../lib/apps"

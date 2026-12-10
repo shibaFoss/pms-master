@@ -14,6 +14,8 @@ import { Button } from "../../components/ui/button"
 import { newAttemptKey, refundApproval, refundClick, refundRequest, type RefundKind } from "../../lib/refunds"
 import { useCashierAuth } from "../../lib/cashierAuth"
 import CashierPinDialog from "../../components/CashierPinDialog"
+import { Input, Select } from "../../components/ui/input"
+import { Banner } from "../../components/ui/toast"
 
 interface Options {
   eligible: boolean
@@ -30,8 +32,6 @@ interface Options {
   has_pin: boolean
 }
 interface Quote { amount: number; lines: { row: string; qty: number; amount: number }[] }
-
-const box = "rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm"
 
 export default function RefundDialog({ order, onClose, onDone }: {
   order: string; onClose: () => void; onDone: () => void
@@ -152,7 +152,7 @@ export default function RefundDialog({ order, onClose, onDone }: {
                 ))}
               </div>
               {kind === "amount" ? (
-                <input className={cn(box, "w-48")} type="number" min="0" step="any" inputMode="decimal"
+                <Input density="sm" fluid className="w-48" type="number" min="0" step="any" inputMode="decimal"
                   value={amount} onChange={(e) => setAmount(e.target.value)}
                   placeholder={t("Up to {amount}", { amount: money(opts.remaining) })} aria-label={t("An amount")} />
               ) : (
@@ -178,7 +178,7 @@ export default function RefundDialog({ order, onClose, onDone }: {
                           <td className="py-1.5 pr-3 text-right tabular-nums">{left}</td>
                           {kind === "items" && (
                             <td className="py-1.5">
-                              <input className={cn(box, "w-20")} type="number" min="0" max={left} step="any" disabled={left <= 0}
+                              <Input density="sm" fluid className="w-20" type="number" min="0" max={left} step="any" disabled={left <= 0}
                                 value={qtys[l.row] ?? ""} onChange={(e) => setQtys({ ...qtys, [l.row]: e.target.value })}
                                 aria-label={`${label} · ${t("Refund")}`} />
                             </td>
@@ -199,32 +199,32 @@ export default function RefundDialog({ order, onClose, onDone }: {
               <div className="grid gap-2 sm:grid-cols-2">
                 <label className="flex flex-col gap-1">
                   <span className="font-medium text-zinc-600">{t("Reason")}</span>
-                  <select className={box} value={reason} onChange={(e) => setReason(e.target.value)}>
+                  <Select density="sm" fluid value={reason} onChange={(e) => setReason(e.target.value)}>
                     {opts.reasons.map((r) => <option key={r.code} value={r.code}>{translate(r.label)}</option>)}
-                  </select>
+                  </Select>
                 </label>
                 <label className="flex flex-col gap-1">
                   <span className="font-medium text-zinc-600">{needsNote ? t("Note (required)") : t("Note")}</span>
-                  <input className={box} value={note} onChange={(e) => setNote(e.target.value)} />
+                  <Input density="sm" fluid value={note} onChange={(e) => setNote(e.target.value)} />
                 </label>
                 <label className="flex flex-col gap-1">
                   <span className="font-medium text-zinc-600">{t("Money back as")}</span>
-                  <select className={box} value={mode} onChange={(e) => setMode(e.target.value)}>
+                  <Select density="sm" fluid value={mode} onChange={(e) => setMode(e.target.value)}>
                     {opts.modes.map((m) => <option key={m} value={m}>{translate(m)}</option>)}
-                  </select>
+                  </Select>
                 </label>
                 <div />
                 {approval?.ask === "supervisor" && (
                   <>
                     <label className="flex flex-col gap-1">
                       <span className="font-medium text-zinc-600">{t("Supervisor")}</span>
-                      <select className={box} value={supervisor} onChange={(e) => { setSupervisor(e.target.value); setPin("") }}>
+                      <Select density="sm" fluid value={supervisor} onChange={(e) => { setSupervisor(e.target.value); setPin("") }}>
                         {opts.approvers.map((a) => <option key={a.user} value={a.user}>{a.full_name}</option>)}
-                      </select>
+                      </Select>
                     </label>
                     <label className="flex flex-col gap-1">
                       <span className="font-medium text-zinc-600">{t("Supervisor's PIN")}</span>
-                      <input className={box} type="password" inputMode="numeric" autoComplete="one-time-code"
+                      <Input density="sm" fluid type="password" inputMode="numeric" autoComplete="one-time-code"
                         value={pin} onChange={(e) => setPin(e.target.value)} />
                     </label>
                   </>
@@ -232,7 +232,7 @@ export default function RefundDialog({ order, onClose, onDone }: {
                 {approval?.ask === "own-pin" && (
                   <label className="flex flex-col gap-1">
                     <span className="font-medium text-zinc-600">{t("Your cashier PIN")}</span>
-                    <input className={box} type="password" inputMode="numeric" autoComplete="one-time-code"
+                    <Input density="sm" fluid type="password" inputMode="numeric" autoComplete="one-time-code"
                       value={pin} onChange={(e) => setPin(e.target.value)} />
                   </label>
                 )}
@@ -260,7 +260,7 @@ export default function RefundDialog({ order, onClose, onDone }: {
           {problem && <div role="alert" className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-rose-700">{translate(problem)}</div>}
         </div>
         {opts?.eligible && (confirming && current ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-amber-200 bg-amber-50 p-4">
+          <Banner kind="warning">
             <span role="alert" className="text-sm font-semibold text-amber-900">
               {t("Give back {amount} by {mode}?", { amount: money(current.amount), mode: translate(mode) })}
             </span>
@@ -272,7 +272,7 @@ export default function RefundDialog({ order, onClose, onDone }: {
                 {t("Back")}
               </Button>
             </div>
-          </div>
+          </Banner>
         ) : (
           <div className="flex items-center justify-between gap-3 border-t border-zinc-200 p-4">
             <span className="text-sm text-zinc-600">

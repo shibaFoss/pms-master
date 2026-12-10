@@ -17,14 +17,7 @@ import {
   TrendingUp,
 } from "lucide-react"
 
-import {
-  banquet,
-  type AvailabilityVenue,
-  type EquipmentCalendar,
-  type BanquetPipeline,
-  type FunctionStatus,
-  type ReminderRow,
-} from "../lib/api"
+import { banquet, type AvailabilityVenue, type EquipmentCalendar, type BanquetPipeline, type FunctionStatus, type ReminderRow } from "../lib/api"
 import { listResource, serverError, type Row } from "../lib/resource"
 import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
@@ -46,7 +39,6 @@ import { Empty,
   today } from "./banquet/shared"
 import { useT, t as translate } from "../lib/i18n"
 import { Input, Select as UiSelect, Textarea } from "../components/ui/input"
-
 
 type Tab = "today" | "pipeline" | "functions" | "equipment"
 
@@ -252,19 +244,15 @@ export default function Banquet() {
       {tab === "pipeline" && (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <input
+            <Input density="sm" fluid
               type="date"
-              aria-label={t("From")}
-              className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-              value={fromDate}
+              aria-label={t("From")} value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
             />
             <span className="text-sm text-zinc-400">→</span>
-            <input
+            <Input density="sm" fluid
               type="date"
-              aria-label={t("To")}
-              className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-              value={toDate}
+              aria-label={t("To")} value={toDate}
               min={fromDate || undefined}
               onChange={(e) => setToDate(e.target.value)}
             />

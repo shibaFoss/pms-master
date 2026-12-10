@@ -11,6 +11,7 @@ import { Button } from "./ui/button"
 import CheckInDialog from "./CheckInDialog"
 import CheckOutDialog from "./CheckOutDialog"
 import type { ShellContext } from "../AppShell"
+import { Input } from "./ui/input"
 
 /** What a PMS Master Agent turn hands the chat (pms_master.assistant._turn_cards). */
 export type AgentCard =
@@ -172,13 +173,11 @@ function StayCard({ reservation }: { reservation: string }) {
 
       {waiving && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <input
+          <Input density="md" fluid className="min-w-0 flex-1"
             autoFocus
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder={t("Reason (goes on the record)")}
-            className="min-w-0 flex-1 rounded-lg border border-zinc-200 px-2.5 py-1 text-xs outline-none focus:border-brand-400"
-          />
+            placeholder={t("Reason (goes on the record)")} />
           <Button className="px-2.5 py-1 text-xs" disabled={busy || !reason.trim()} onClick={waive}>
             {t("Waive")}
           </Button>

@@ -49,6 +49,7 @@ import ChildAges, {
   type ChildAge, type StayFit,
 } from "../components/ChildAges"
 import { Input, Textarea, controlClass } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
 
 
 const inr = (n: number) =>
@@ -1852,9 +1853,9 @@ export default function PublicBooking() {
                 </div>
 
                 {ratesFailed && (
-                  <p role="alert" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                  <Banner kind="warning" className="mt-4">
                     {t("We couldn't load prices for these dates. Try different dates, or contact the property.")}
-                  </p>
+                  </Banner>
                 )}
 
                 {isMulti && (
@@ -2040,10 +2041,10 @@ export default function PublicBooking() {
 
                 <div className="mt-5 space-y-5">
                   {isMulti && matchesRoomError(error, activeRoomIndex, selectedRooms[activeRoomIndex]?.room_type_name, selectedRooms[activeRoomIndex]?.room_type, errorRoomIndex) && (
-                    <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700 flex items-center gap-2">
+                    <Banner kind="error">
                       <AlertCircle className="size-4 shrink-0" />
                       <span>{translate(error!)}</span>
-                    </div>
+                    </Banner>
                   )}
                   {roomsShown.length === 0 && (
                     <div className="rounded-2xl border border-dashed border-zinc-300 bg-white px-6 py-10 text-center">
@@ -2795,10 +2796,10 @@ export default function PublicBooking() {
               </div>
 
               {error && (!isMulti || !selectedRoomsList.some(([idx, r]) => matchesRoomError(error, Number(idx), r.room_type_name, r.room_type, errorRoomIndex))) && (
-                <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 flex items-center gap-2">
+                <Banner kind="error">
                   <AlertCircle className="size-4 shrink-0" />
                   <span>{translate(error)}</span>
-                </div>
+                </Banner>
               )}
             </div>
           )}

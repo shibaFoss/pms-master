@@ -11,6 +11,7 @@ import { periodRange, type Period } from "../lib/periods"
 import { useT, t as translate } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import { Button } from "../components/ui/button"
+import { Input, Select } from "../components/ui/input"
 
 export interface SummaryRow {
   ingredient: string
@@ -34,8 +35,6 @@ const COLUMNS = ["beginning", "purchases", "production", "used", "wastage", "adj
 
 const fmt = (n: number) => (Math.round(n * 1000) / 1000).toString()
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
-const box = "rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm"
-
 export default function StockSummary({ outlets, outlet, onOpen }: {
   outlets: { name: string; outlet_name: string }[]
   outlet: string
@@ -78,7 +77,7 @@ export default function StockSummary({ outlets, outlet, onOpen }: {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <select className={box} value={period} aria-label={t("Period")}
+        <Select density="sm" fluid value={period} aria-label={t("Period")}
           onChange={(e) => {
             const next = e.target.value as Period | "custom"
             if (next === "custom") setCustom([from, to])
@@ -91,20 +90,20 @@ export default function StockSummary({ outlets, outlet, onOpen }: {
           <option value="thisMonth">{t("This month")}</option>
           <option value="lastMonth">{t("Last month")}</option>
           <option value="custom">{t("Custom")}</option>
-        </select>
+        </Select>
         {period === "custom" && (
           <>
-            <input type="date" className={box} value={custom[0]} aria-label={t("From")}
+            <Input density="sm" fluid type="date" value={custom[0]} aria-label={t("From")}
               onChange={(e) => e.target.value && setCustom([e.target.value, custom[1]])} />
-            <input type="date" className={box} value={custom[1]} aria-label={t("To")}
+            <Input density="sm" fluid type="date" value={custom[1]} aria-label={t("To")}
               onChange={(e) => e.target.value && setCustom([custom[0], e.target.value])} />
           </>
         )}
-        <select className={box} value={where} onChange={(e) => setWhere(e.target.value)} aria-label={t("Outlet")}>
+        <Select density="sm" fluid value={where} onChange={(e) => setWhere(e.target.value)} aria-label={t("Outlet")}>
           <option value="">{t("All outlets")}</option>
           {outlets.map((o) => <option key={o.name} value={o.name}>{o.outlet_name}</option>)}
-        </select>
-        <input className={box} value={search} onChange={(e) => setSearch(e.target.value)}
+        </Select>
+        <Input density="sm" fluid value={search} onChange={(e) => setSearch(e.target.value)}
           placeholder={t("Search…")} aria-label={t("Search…")} />
         <label className="flex items-center gap-1.5 text-sm text-zinc-600">
           <input type="checkbox" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} />{t("Low only")}

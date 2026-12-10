@@ -8,6 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { cur, fmtAmount } from "../lib/money"
 import { getLang } from "../lib/dir"
 import { t as translate, useUILanguage } from "../lib/i18n"
+import { Banner } from "../components/ui/toast"
+import { Input, Select } from "../components/ui/input"
 
 const inr = (n: number) =>
   fmtAmount(n || 0)
@@ -130,9 +132,9 @@ function BudgetVsActual() {
       </CardHeader>
       <CardContent>
         {error && (
-          <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          <Banner kind="error" className="mb-3">
             {translate(error)}
-          </div>
+          </Banner>
         )}
         {data && (
           <table className="w-full text-sm">
@@ -154,10 +156,8 @@ function BudgetVsActual() {
                   </td>
                   <td className="py-2.5 pr-3 text-right tabular-nums">
                     {edit ? (
-                      <input
-                        type="number"
-                        className="w-24 rounded-lg border border-zinc-300 px-2 py-1 text-right text-sm"
-                        value={draft[r.key] ?? ""}
+                      <Input density="md" fluid className="w-24 text-right"
+                        type="number" value={draft[r.key] ?? ""}
                         onChange={(e) =>
                           setDraft((d) => ({ ...d, [r.key]: e.target.value }))
                         }
@@ -265,24 +265,18 @@ function Contribution() {
           <p className="mt-0.5 text-xs text-zinc-400">{translate("Who brings the business - revenue and share by channel.")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <input
-            type="date"
-            className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-            value={from}
+          <Input density="sm" fluid
+            type="date" value={from}
             onChange={(e) => setFrom(e.target.value)}
             aria-label={translate("From")}
           />
           <span className="text-xs text-zinc-400">{translate("to")}</span>
-          <input
-            type="date"
-            className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-            value={to}
+          <Input density="sm" fluid
+            type="date" value={to}
             onChange={(e) => setTo(e.target.value)}
             aria-label={translate("To")}
           />
-          <select
-            className="rounded-lg border border-zinc-300 px-2.5 py-1.5 text-sm"
-            value={by}
+          <Select density="sm" fluid value={by}
             onChange={(e) => setBy(e.target.value)}
             aria-label={translate("Group by")}
           >
@@ -291,7 +285,7 @@ function Contribution() {
                 {translate(o.label)}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </CardHeader>
       <CardContent>

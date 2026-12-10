@@ -5,20 +5,13 @@
 
 import { useState } from "react"
 import { ArrowDown, ArrowLeftRight, ArrowUp, Eye, EyeOff } from "lucide-react"
-import {
-  resetTodayLayout,
-  saveTodayLayout,
-  saveTodayLayoutDefault,
-  type TodayLayout,
-  type TodayLayoutInfo,
-  type WidgetId,
-} from "../lib/rooms"
+import { resetTodayLayout, saveTodayLayout, saveTodayLayoutDefault, type TodayLayout, type TodayLayoutInfo, type WidgetId } from "../lib/rooms"
 import { serverError } from "../lib/resource"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import { Sheet } from "./ui/sheet"
 import { Button } from "./ui/button"
-
+import { Banner } from "./ui/toast"
 
 export const WIDGET_LABEL: Record<WidgetId, string> = {
   kpis: "Key numbers",
@@ -201,14 +194,14 @@ export default function CustomizeToday(props: {
     >
       <p className="mb-4 rounded-lg bg-zinc-50 px-3 py-2 text-sm text-zinc-600">{sourceText}</p>
       {error && (
-        <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <Banner kind="error" className="mb-3">
           {translate(error)}
-        </div>
+        </Banner>
       )}
       {note && (
-        <div className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+        <Banner kind="success" className="mb-3">
           {note}
-        </div>
+        </Banner>
       )}
       {column("top", t("Top of the page"))}
       {column("left", t("Narrow column"))}

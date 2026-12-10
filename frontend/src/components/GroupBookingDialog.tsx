@@ -2,12 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { Download, FileText, Plus, Trash2, Upload, X } from "lucide-react"
 import { Link } from "react-router-dom"
 
-import {
-  call,
-  getBookingOptions,
-  getCurrentProperty,
-  type BookingOptions,
-} from "../lib/api"
+import { call, getBookingOptions, getCurrentProperty, type BookingOptions } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { cur, fmtAmount } from "../lib/money"
 import { freeCounts, type RoomSales } from "../lib/roomsToSell"
@@ -15,6 +10,7 @@ import { useT } from "../lib/i18n"
 import { Button } from "./ui/button"
 import PhoneInput from "./PhoneInput"
 import { Input, Select, Textarea } from "./ui/input"
+import { Banner } from "./ui/toast"
 
 /** New group booking (corporate, wedding, event), in the order the desk
  *  works a group: the group, its room blocks, the rooming list, then
@@ -406,7 +402,7 @@ export default function GroupBookingDialog(props: {
 
         <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
           {error && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</div>
+            <Banner kind="error">{error}</Banner>
           )}
 
           {result ? (
@@ -629,7 +625,7 @@ export default function GroupBookingDialog(props: {
                 </div>
               )}
               {notice && (
-                <div className={`rounded-lg border px-3 py-2 ${noticeShort ? "border-amber-300 bg-amber-50 text-amber-900" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>{notice}</div>
+                <Banner kind={noticeShort ? "warning" : "success"}>{notice}</Banner>
               )}
               <label className="flex items-center gap-2 text-sm text-zinc-600">
                 <input type="checkbox" checked={datesOn} disabled={anyNightly}

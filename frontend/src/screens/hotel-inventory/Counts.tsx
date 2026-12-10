@@ -2,21 +2,8 @@ import { useCallback, useEffect, useState } from "react"
 
 import { Button } from "../../components/ui/button"
 import { useT } from "../../lib/i18n"
-import {
-  ActBanners,
-  F,
-  Form,
-  LineEditor,
-  LocSelect,
-  SectionHead,
-  Table,
-  box,
-  emptyLine,
-  useAct,
-  useFormState,
-  type InventoryCtx,
-  type Row,
-} from "./shared"
+import { ActBanners, F, Form, LineEditor, LocSelect, SectionHead, Table, emptyLine, useAct, useFormState, type InventoryCtx, type Row } from "./shared"
+import { Select } from "../../components/ui/input"
 
 export default function Counts(ctx: InventoryCtx) {
   const { t } = useT()
@@ -99,20 +86,20 @@ export default function Counts(ctx: InventoryCtx) {
           >
             <LocSelect locations={ctx.locations} value={f.ct_loc ?? ""} onChange={set("ct_loc")} label={t("Location")} />
             <F label={t("Category (blank = all)")}>
-              <select className={box} value={f.ct_cat ?? ""} onChange={set("ct_cat")}>
+              <Select density="sm" fluid value={f.ct_cat ?? ""} onChange={set("ct_cat")}>
                 <option value="">{t("All items")}</option>
                 {ctx.categories.map((c) => (
                   <option key={String(c.name)} value={String(c.name)}>
                     {String(c.category_name)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </F>
             <F label={t("Blind counting")}>
-              <select className={box} value={f.ct_blind ?? "0"} onChange={set("ct_blind")}>
+              <Select density="sm" fluid value={f.ct_blind ?? "0"} onChange={set("ct_blind")}>
                 <option value="0">{t("Counters see expected")}</option>
                 <option value="1">{t("Blind")}</option>
-              </select>
+              </Select>
             </F>
           </Form>
           <Form
@@ -128,14 +115,14 @@ export default function Counts(ctx: InventoryCtx) {
             }
           >
             <F label={t("Count")}>
-              <select className={box} required value={f.ct_name ?? ""} onChange={set("ct_name")}>
+              <Select density="sm" fluid required value={f.ct_name ?? ""} onChange={set("ct_name")}>
                 <option value="">{t("Choose a count…")}</option>
                 {docs.map((d) => (
                   <option key={String(d.name)} value={String(d.name)}>
                     {String(d.name)} · {String(d.status ?? "")}
                   </option>
                 ))}
-              </select>
+              </Select>
             </F>
             <LineEditor items={ctx.items} lines={lines} setLines={setLines} />
           </Form>

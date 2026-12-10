@@ -16,7 +16,7 @@ import { Badge } from "./ui/badge"
 import { Button } from "./ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card"
 import CameraCapture from "./CameraCapture"
-
+import { Input } from "./ui/input"
 
 export interface GuestDocs {
   id: {
@@ -39,9 +39,6 @@ export interface GuestDocs {
 }
 
 const label = "mb-1 block text-xs font-medium uppercase tracking-wider text-zinc-400"
-const input =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
-
 export default function GuestDocuments({ guestId, docs, onSaved }: {
   guestId: string
   docs: GuestDocs
@@ -118,7 +115,7 @@ export default function GuestDocuments({ guestId, docs, onSaved }: {
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm">
             <span className={label}>{t("Document type")}</span>
-            <input list="guest-id-types" className={input} value={type}
+            <Input density="md" list="guest-id-types" value={type}
               onChange={(e) => setType(e.target.value)} />
             <datalist id="guest-id-types">
               {idTypes.map((x) => <option key={x} value={x} />)}
@@ -126,20 +123,20 @@ export default function GuestDocuments({ guestId, docs, onSaved }: {
           </label>
           <label className="block text-sm">
             <span className={label}>{t("ID number")}</span>
-            <input className={input} value={number} onChange={(e) => setNumber(e.target.value)} />
+            <Input density="md" value={number} onChange={(e) => setNumber(e.target.value)} />
           </label>
           <label className="block text-sm">
             <span className={label}>{t("Place of issue")}</span>
-            <input className={input} value={place} onChange={(e) => setPlace(e.target.value)} />
+            <Input density="md" value={place} onChange={(e) => setPlace(e.target.value)} />
           </label>
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-sm">
               <span className={label}>{t("Date of issue")}</span>
-              <input type="date" className={input} value={issued} onChange={(e) => setIssued(e.target.value)} />
+              <Input density="md" type="date" value={issued} onChange={(e) => setIssued(e.target.value)} />
             </label>
             <label className="block text-sm">
               <span className={label}>{t("Date of expiry")}</span>
-              <input type="date" className={cn(input, id.status === "expired" && "border-rose-300")}
+              <Input density="md" type="date" className={cn("", id.status === "expired" && "border-rose-300")}
                 value={expires} min={issued || undefined} onChange={(e) => setExpires(e.target.value)} />
             </label>
           </div>

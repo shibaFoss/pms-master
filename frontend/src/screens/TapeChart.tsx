@@ -18,7 +18,7 @@ import CheckOutDialog from "../components/CheckOutDialog"
 import CheckInDialog from "../components/CheckInDialog"
 import RoomChangeDialog from "../components/RoomChangeDialog"
 import { Input, Select } from "../components/ui/input"
-
+import { Banner } from "../components/ui/toast"
 
 /** The tape chart: rooms × dates, bookings as bars. Click a bar to open the
  *  stay panel (move room, change dates, check in / out); with a mouse, drag a
@@ -489,7 +489,7 @@ export default function TapeChart() {
 
       {/* back-to-back conflicts: the incoming guest lands before the room frees */}
       {mode === "day" && (data?.conflicts?.length ?? 0) > 0 && (
-        <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <Banner kind="error" className="mb-3">
           <span className="font-semibold">
             {tn(data!.conflicts.length, "{n} changeover conflict", "{n} changeover conflicts")}:
           </span>{" "}
@@ -502,7 +502,7 @@ export default function TapeChart() {
               })}
             </span>
           ))}
-        </div>
+        </Banner>
       )}
 
       {mode === "day" && (
@@ -776,10 +776,9 @@ export default function TapeChart() {
               </div>
             ))}
             {alloc.unfittable.map((u) => (
-              <div key={u.reservation}
-                className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+              <Banner kind="error">
                 {u.guest_name} - {u.reason}
-              </div>
+              </Banner>
             ))}
             <p className="text-xs text-zinc-400">
               {t("Rooms are matched to each guest's type and preferences. Assigning places them now; \"Review\" flags a choice worth a second look.")}
@@ -995,9 +994,9 @@ export default function TapeChart() {
               {t("Date changes re-price automatically (unless the booking holds a manual amount) and the double-booking guard re-checks the room.")}
             </p>
             {error && (
-              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+              <Banner kind="error">
                 {translate(error)}
-              </div>
+              </Banner>
             )}
           </div>
         </Sheet>

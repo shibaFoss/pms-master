@@ -2,22 +2,8 @@ import { useCallback, useEffect, useState } from "react"
 
 import { Button } from "../../components/ui/button"
 import { useT } from "../../lib/i18n"
-import {
-  ActBanners,
-  DeptInput,
-  F,
-  Form,
-  LineEditor,
-  LocSelect,
-  SectionHead,
-  Table,
-  box,
-  emptyLine,
-  useAct,
-  useFormState,
-  type InventoryCtx,
-  type Row,
-} from "./shared"
+import { ActBanners, DeptInput, F, Form, LineEditor, LocSelect, SectionHead, Table, emptyLine, useAct, useFormState, type InventoryCtx, type Row } from "./shared"
+import { Input, Select } from "../../components/ui/input"
 
 export default function Requisitions(ctx: InventoryCtx) {
   const { t } = useT()
@@ -94,9 +80,7 @@ export default function Requisitions(ctx: InventoryCtx) {
           if (r.status === "Approved" && canConvert)
             return (
               <span className="flex gap-1">
-                <select
-                  className={`${box} w-44`}
-                  defaultValue=""
+                <Select density="sm" fluid className="w-44" defaultValue=""
                   aria-label={t("Supplier")}
                   onChange={(e) => {
                     if (e.target.value) setF((s) => ({ ...s, [`convert_${name}`]: e.target.value }))
@@ -108,7 +92,7 @@ export default function Requisitions(ctx: InventoryCtx) {
                       {String(v.vendor_name)}
                     </option>
                   ))}
-                </select>
+                </Select>
                 <Button
                   variant="outline"
                   className="px-2 py-1 text-sm"
@@ -149,10 +133,10 @@ export default function Requisitions(ctx: InventoryCtx) {
           <DeptInput locations={ctx.locations} value={f.req_dept ?? ""} onChange={set("req_dept")} label={t("Department")} required />
           <LocSelect locations={ctx.locations} value={f.req_loc ?? ""} onChange={set("req_loc")} label={t("Requesting location")} />
           <F label={t("Required by")}>
-            <input className={box} type="date" value={f.req_date ?? ""} onChange={set("req_date")} />
+            <Input density="sm" fluid type="date" value={f.req_date ?? ""} onChange={set("req_date")} />
           </F>
           <F label={t("Reason")}>
-            <input className={box} value={f.req_reason ?? ""} onChange={set("req_reason")} />
+            <Input density="sm" fluid value={f.req_reason ?? ""} onChange={set("req_reason")} />
           </F>
           <LineEditor items={ctx.items} lines={lines} setLines={setLines} />
         </Form>

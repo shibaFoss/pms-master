@@ -6,6 +6,7 @@ import { Button } from "../components/ui/button"
 import { Badge } from "../components/ui/badge"
 import { fmtAmount } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
+import { Input, Select } from "../components/ui/input"
 
 const inr = (n: unknown) =>
   fmtAmount(n ?? 0)
@@ -83,36 +84,28 @@ export default function FolioHistory() {
           <h1 className="text-2xl font-semibold">{translate("Folio History")}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <input
-            className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm"
-            placeholder={translate("Search guest / invoice")}
+          <Input density="sm" fluid placeholder={translate("Search guest / invoice")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
-          <select
-            className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-            value={status}
+          <Select density="sm" fluid value={status}
             onChange={(e) => setStatus(e.target.value)}
           >
             <option value="">{translate("All")}</option>
             <option value="Open">{translate("Open")}</option>
             <option value="Closed">{translate("Closed")}</option>
-          </select>
+          </Select>
           <label className="flex items-center gap-1 text-xs text-zinc-500">
             {translate("Closed from")}
-            <input
-              type="date"
-              className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-              value={fromDate}
+            <Input density="sm" fluid
+              type="date" value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
             />
           </label>
           <label className="flex items-center gap-1 text-xs text-zinc-500">
             {translate("To")}
-            <input
-              type="date"
-              className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-              value={toDate}
+            <Input density="sm" fluid
+              type="date" value={toDate}
               min={fromDate || undefined}
               disabled={!fromDate}
               onChange={(e) => setToDate(e.target.value)}

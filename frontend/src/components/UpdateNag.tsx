@@ -4,6 +4,7 @@ import { ArrowUpCircle, X } from "lucide-react"
 import { call } from "../lib/api"
 import { useAuth } from "../lib/auth"
 import { useT } from "../lib/i18n"
+import { Banner } from "./ui/toast"
 
 type NagPayload = {
   available: boolean
@@ -69,10 +70,7 @@ export default function UpdateNag() {
   }
 
   return (
-    <div
-      role="status"
-      className="flex flex-wrap items-center justify-between gap-2 border-b border-sky-200 bg-sky-50 px-4 py-2 text-sm text-sky-950"
-    >
+    <Banner kind="info">
       <div className="flex min-w-0 items-center gap-2">
         <ArrowUpCircle className="size-4 shrink-0 text-sky-700" aria-hidden />
         <p className="min-w-0">
@@ -108,6 +106,6 @@ export default function UpdateNag() {
           <X className="size-4" aria-hidden />
         </button>
       </div>
-    </div>
+    </Banner>
   )
 }

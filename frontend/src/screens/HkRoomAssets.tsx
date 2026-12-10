@@ -14,6 +14,7 @@ import { assetSheet, type AssetSheet } from "../lib/roomAssets"
 import { Button } from "../components/ui/button"
 import { Sheet } from "../components/ui/sheet"
 import { RoomCount } from "../components/RoomCount"
+import { Banner } from "../components/ui/toast"
 
 export default function HkRoomAssets() {
   const { t, tn } = useT()
@@ -35,7 +36,7 @@ export default function HkRoomAssets() {
 
   if (!data)
     return error ? (
-      <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">{error}</div>
+      <Banner kind="error">{error}</Banner>
     ) : (
       <p className="py-10 text-center text-zinc-400">{t("Loading…")}</p>
     )
@@ -59,10 +60,10 @@ export default function HkRoomAssets() {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">{error}</div>
+        <Banner kind="error">{error}</Banner>
       )}
       {notice && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{notice}</div>
+        <Banner kind="success">{notice}</Banner>
       )}
 
       {!data.rooms.length ? (

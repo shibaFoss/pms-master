@@ -10,7 +10,6 @@ import { useT, t as translate } from "../lib/i18n"
 import { Badge } from "./ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card"
 
-
 export default function OpenTasksCard({ refreshKey }: { refreshKey?: number }) {
   const { t } = useT()
   const [rows, setRows] = useState<BoardRoom[] | null>(null)

@@ -3,19 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import { htmlToText } from "../lib/utils"
 import { useNavigate } from "react-router-dom"
 import { ChevronDown, Loader2, Megaphone, Plus, ShieldAlert, Star, Trash2, X } from "lucide-react"
-import {
-  call,
-  createBooking,
-  getBookingOptions,
-  getCurrentProperty,
-  getQuote,
-  guestAlert,
-  guestSearch,
-  type BookingOptions,
-  type GuestAlert,
-  type GuestHit,
-  type Quote,
-} from "../lib/api"
+import { call, createBooking, getBookingOptions, getCurrentProperty, getQuote, guestAlert, guestSearch, type BookingOptions, type GuestAlert, type GuestHit, type Quote } from "../lib/api"
 import { pickDefaultRoomType } from "../lib/bookingDefaults"
 import { freeCounts, saleState, sellableRooms, type RoomSales } from "../lib/roomsToSell"
 import { Button } from "./ui/button"
@@ -37,11 +25,11 @@ import { CardNetworkPicker } from "./CardNetworkPicker"
 import { cardProblem, isCard } from "../lib/cardNetwork"
 import { Input, Select, Textarea, controlClass } from "./ui/input"
 import { Field } from "./ui/field"
+import { Banner } from "./ui/toast"
 
 /** Reservation.market_segment options (same list as the doctype). */
 const MARKET_SEGMENTS = ["Corporate", "Leisure", "Group", "MICE", "Government", "Wedding",
   "Long Stay", "Airline Crew", "Complimentary", "House Use"]
-
 
 interface CompanyCredit {
   applies: boolean
@@ -65,9 +53,6 @@ interface ExtraRoom {
   /** nights the desk priced by hand for this room (its own, not the main room's) */
   night_prices?: NightPrice[]
 }
-
-
-
 
 interface FreeRoom {
   name: string
@@ -1070,7 +1055,7 @@ export function BookingDialog(props: {
         {done ? (
           <div className="space-y-5 overflow-y-auto px-6 py-8 md:px-8">
             {done.walkIn ? (
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-emerald-800">
+              <Banner kind="success">
                 <p className="text-lg font-semibold">
                   {done.walkIn.checked_in === 0 && !walkInCheckedIn
                     ? t("Booked · Room {n}. Check-in not finished yet.", { n: done.walkIn.room_number })
@@ -1086,16 +1071,16 @@ export function BookingDialog(props: {
                       })
                     : t("Nothing collected yet - it's all on the bill.")}
                 </p>
-              </div>
+              </Banner>
             ) : done.waitlist ? (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-amber-800">
+              <Banner kind="warning">
                 <p className="text-lg font-semibold">{t("Waitlisted · {ref}", { ref: done.ref })}</p>
                 <p className="mt-1 text-sm">
                   {t("Parked with no room. Promote it from the reservation when a room frees. Auto-purges 2 days after departure.")}
                 </p>
-              </div>
+              </Banner>
             ) : (
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-emerald-800">
+              <Banner kind="success">
                 <p className="text-lg font-semibold">{t("Booked · {ref}", { ref: done.ref })}</p>
                 <p className="mt-1 text-sm">
                   {done.room
@@ -1103,7 +1088,7 @@ export function BookingDialog(props: {
                     : t("No room auto-assigned - pick one from Reservations.")}{" "}
                   {t("Find it under Arrivals on the stay date.")}
                 </p>
-              </div>
+              </Banner>
             )}
 
             {/* Stay receipt for the desk: guest, room and dates in one place
@@ -1705,14 +1690,8 @@ export function BookingDialog(props: {
                 ) : null}
 
                 {selectedRt && extraBeds > 0 && (
-                  <div
-                    className={
-                      "space-y-2 rounded-xl border px-3 py-2.5 text-sm " +
-                      (form.over_capacity_guests > 0
-                        ? "border-amber-200 bg-amber-50 text-amber-800"
-                        : "border-zinc-200 text-zinc-600")
-                    }
-                  >
+                  <Banner kind={form.over_capacity_guests > 0 ? "warning" : "neutral"}>
+                    <div className="space-y-2">
                     <div>
                       {t("Extra guests by arrangement - up to {beds} above the {cap} it sleeps, at a price you agree", {
                         beds: extraBeds,
@@ -1758,7 +1737,8 @@ export function BookingDialog(props: {
                         }
                         placeholder={t("Who agreed it, and why (required)")}/>
                     )}
-                  </div>
+                    </div>
+                  </Banner>
                 )}
 
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -2641,9 +2621,9 @@ export function BookingDialog(props: {
                 )}
 
                 {error && (
-                  <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">
+                  <Banner kind="error" className="mt-4">
                     {translate(error)}
-                  </div>
+                  </Banner>
                 )}
               </div>
 

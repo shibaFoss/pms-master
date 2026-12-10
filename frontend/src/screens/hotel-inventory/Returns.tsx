@@ -2,22 +2,8 @@ import { useCallback, useEffect, useState } from "react"
 
 import { Button } from "../../components/ui/button"
 import { useT } from "../../lib/i18n"
-import {
-  ActBanners,
-  DeptInput,
-  F,
-  Form,
-  LineEditor,
-  LocSelect,
-  SectionHead,
-  Table,
-  box,
-  emptyLine,
-  useAct,
-  useFormState,
-  type InventoryCtx,
-  type Row,
-} from "./shared"
+import { ActBanners, DeptInput, F, Form, LineEditor, LocSelect, SectionHead, Table, emptyLine, useAct, useFormState, type InventoryCtx, type Row } from "./shared"
+import { Input } from "../../components/ui/input"
 
 export default function Returns(ctx: InventoryCtx) {
   const { t } = useT()
@@ -91,7 +77,7 @@ export default function Returns(ctx: InventoryCtx) {
           <LocSelect locations={ctx.locations} value={f.rt_to ?? ""} onChange={set("rt_to")} label={t("Back to")} />
           <DeptInput locations={ctx.locations} value={f.rt_dept ?? ""} onChange={set("rt_dept")} label={t("Department")} />
           <F label={t("Reason")}>
-            <input className={box} value={f.rt_reason ?? ""} onChange={set("rt_reason")} />
+            <Input density="sm" fluid value={f.rt_reason ?? ""} onChange={set("rt_reason")} />
           </F>
           <LineEditor items={ctx.items} lines={lines} setLines={setLines} condition />
         </Form>

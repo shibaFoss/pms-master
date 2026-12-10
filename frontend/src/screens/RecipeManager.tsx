@@ -8,6 +8,7 @@ import { cur } from "../lib/money"
 import { fmtCost, recipeTotals } from "../lib/recipeCost"
 import { useAuth } from "../lib/auth"
 import { TrackStockForm, TrackedStock } from "../components/TrackStock"
+import { Input, Select } from "../components/ui/input"
 
 /* Recipes: what a dish takes off the shelf when it is fired.
    Deliberately reachable from the Menu screen rather than bolted into the
@@ -150,8 +151,7 @@ export default function RecipeManager({ onClose }: { onClose: () => void }) {
           <div className="flex w-72 shrink-0 flex-col border-r border-zinc-200">
             <div className="relative p-2">
               <Search className="absolute left-4 top-1/2 size-4 -translate-y-1/2 text-zinc-400" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={translate("Find a dish…")}
-                className="w-full rounded-lg border border-zinc-300 py-1.5 pl-8 pr-2 text-sm" />
+              <Input density="sm" className="pl-8 pr-2" value={q} onChange={(e) => setQ(e.target.value)} placeholder={translate("Find a dish…")} />
             </div>
             <ul className="flex-1 overflow-y-auto px-2 pb-2">
               {shown.map((d) => (
@@ -226,24 +226,22 @@ export default function RecipeManager({ onClose }: { onClose: () => void }) {
                           return (
                             <tr key={i}>
                               <td className="py-1.5 pr-2">
-                                <select value={l.ingredient}
+                                <Select density="md" value={l.ingredient}
                                   onChange={(e) => setLines(lines.map((x, j) =>
-                                    j === i ? { ...x, ingredient: e.target.value } : x))}
-                                  className="w-full rounded border border-zinc-300 px-2 py-1 text-sm">
+                                    j === i ? { ...x, ingredient: e.target.value } : x))} >
                                   <option value="">{translate("Pick…")}</option>
                                   {ings.filter((x) => x.is_active || x.name === l.ingredient).map((x) => (
                                     <option key={x.name} value={x.name}>
                                       {x.ingredient_name} ({x.uom})
                                     </option>
                                   ))}
-                                </select>
+                                </Select>
                               </td>
                               <td className="py-1.5 pr-2 whitespace-nowrap">
-                                <input type="number" min="0" step="any" inputMode="decimal"
+                                <Input density="md" fluid className="w-24 tabular-nums" type="number" min="0" step="any" inputMode="decimal"
                                   value={l.qty}
                                   onChange={(e) => setLines(lines.map((x, j) =>
-                                    j === i ? { ...x, qty: e.target.value } : x))}
-                                  className="w-24 rounded border border-zinc-300 px-2 py-1 tabular-nums" />
+                                    j === i ? { ...x, qty: e.target.value } : x))} />
                                 <span className="ml-1 text-xs text-zinc-400">
                                   {meta?.uom ?? l.uom ?? ""}
                                 </span>

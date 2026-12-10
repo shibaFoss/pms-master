@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { CheckCircle2, Download, FileUp, ShieldAlert } from "lucide-react"
+import { Download, FileUp } from "lucide-react"
 
 import { call, getCurrentProperty } from "../lib/api"
 import { serverError } from "../lib/resource"
@@ -10,6 +10,7 @@ import { cn } from "../lib/utils"
 import { fmtMoney } from "../lib/money"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
 import { Select, Textarea } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
 
 
 /** Go-live import: move a hotel off its old system on one night, from
@@ -256,9 +257,9 @@ export default function GoLiveImport({
         </header>
       )}
       {!property && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <Banner kind="warning">
           {t("Pick a property first.")}
-        </div>
+        </Banner>
       )}
 
       <div className="flex flex-wrap gap-1 rounded-xl bg-zinc-100 p-1" role="tablist">
@@ -391,7 +392,7 @@ export default function GoLiveImport({
       )}
 
       {error && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(error)}</div>
+        <Banner kind="error">{translate(error)}</Banner>
       )}
     </div>
   )
@@ -489,19 +490,7 @@ function ReconView({ recon }: { recon: Reconciliation }) {
   const { t } = useT()
   return (
     <div className="space-y-3">
-      <div
-        className={cn(
-          "flex items-start gap-3 rounded-lg border px-4 py-3 text-sm",
-          recon.ready
-            ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-            : "border-amber-200 bg-amber-50 text-amber-900",
-        )}
-      >
-        {recon.ready ? (
-          <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden />
-        ) : (
-          <ShieldAlert className="mt-0.5 size-5 shrink-0" aria-hidden />
-        )}
+      <Banner kind={recon.ready ? "success" : "warning"}>
         <div>
           <p className="font-semibold">
             {recon.ready ? t("Ready for go-live") : t("Not ready for go-live yet")}
@@ -514,7 +503,7 @@ function ReconView({ recon }: { recon: Reconciliation }) {
               : t("Fix what is listed below, import again (already-posted rows are skipped), then reconcile again.")}
           </p>
         </div>
-      </div>
+      </Banner>
 
       <div className="overflow-x-auto">
         <table className="w-full min-w-[34rem] text-left text-sm">

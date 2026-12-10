@@ -10,6 +10,8 @@ import { serverError } from "../lib/resource"
 import { useCashierAuth } from "../lib/cashierAuth"
 import { useT } from "../lib/i18n"
 import { Button } from "./ui/button"
+import { Input } from "./ui/input"
+import { Banner } from "./ui/toast"
 
 export default function ReinstatePanel({ reservation, onDone }: {
   reservation: string
@@ -47,17 +49,17 @@ export default function ReinstatePanel({ reservation, onDone }: {
     )
   }
   return (
-    <div className="w-full space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm">
+    <Banner kind="warning" className="w-full">
       <p className="text-amber-900">
         {t("Puts the guest back in house in the same room. The invoice is cancelled (it stays in the cancelled register) and a company bill comes off the company's account. Only before the night audit.")}
       </p>
-      <input className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2" value={reason}
+      <Input density="md" value={reason}
         onChange={(e) => setReason(e.target.value)} placeholder={t("Why (e.g. checked out the wrong room)")} />
       {err && <p className="text-xs font-medium text-rose-700">{err}</p>}
       <div className="flex gap-2">
         <Button disabled={busy || !reason.trim()} onClick={() => void go()}>{t("Undo checkout")}</Button>
         <Button variant="outline" disabled={busy} onClick={() => setOpen(false)}>{t("Cancel")}</Button>
       </div>
-    </div>
+    </Banner>
   )
 }

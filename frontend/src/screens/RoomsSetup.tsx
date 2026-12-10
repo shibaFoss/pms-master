@@ -11,6 +11,7 @@ import { t as translate, useUILanguage } from "../lib/i18n"
 import { roomsConfig } from "./configs"
 import { AddRooms } from "./AdminRooms"
 import { Textarea } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
 
 /** Admin → Rooms: the generic room list, a numbered run on one floor
  *  (pms_master.floors.add_rooms), and a spreadsheet import for a property that
@@ -126,14 +127,14 @@ function RoomImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
       <div className="space-y-4">
         {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
         {report ? (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">
+          <Banner kind="success">
             <p className="flex items-center gap-2 font-semibold">
               <Check className="size-5" aria-hidden />{translate("Rooms imported")}</p>
             <p className="mt-1 text-sm">
               {translate("{a} new · {b} updated · {c} skipped", { a: report.created, b: report.updated, c: report.skipped })}
             </p>
             <Issues issues={report.issues} />
-          </div>
+          </Banner>
         ) : preview ? (
           <>
             <table className="w-full text-sm">
@@ -186,13 +187,13 @@ function RoomImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
 function Issues({ issues }: { issues: Issue[] }) {
   if (!issues.length) return null
   return (
-    <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+    <Banner kind="warning">
       <p className="mb-1 font-medium">{translate("{n} row(s) skipped", { n: issues.length })}</p>
       <ul className="space-y-0.5 text-xs">
         {issues.map((i) => (
           <li key={i.row}>{translate("Row {row}", { row: i.row })}{i.room ? ` (${i.room})` : ""}: {i.error}</li>
         ))}
       </ul>
-    </div>
+    </Banner>
   )
 }

@@ -5,6 +5,7 @@ import { serverError } from "../lib/resource"
 import { Badge } from "../components/ui/badge"
 import { useLocale, fmtAmount } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
+import { Input } from "../components/ui/input"
 
 
 const inr = (n: unknown) =>
@@ -122,19 +123,15 @@ export default function CashierShiftReport() {
           >
             {t("My Till")}
           </Link>
-          <input
+          <Input density="sm" fluid
             type="date"
-            aria-label={t("Business date")}
-            className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-            value={date}
+            aria-label={t("Business date")} value={date}
             onChange={(e) => setDate(e.target.value)}
           />
           <span className="text-sm text-zinc-400">→</span>
-          <input
+          <Input density="sm" fluid
             type="date"
-            aria-label={t("To")}
-            className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-            value={toDate || date}
+            aria-label={t("To")} value={toDate || date}
             min={date}
             onChange={(e) => setToDate(e.target.value === date ? "" : e.target.value)}
           />

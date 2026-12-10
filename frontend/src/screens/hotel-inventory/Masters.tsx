@@ -1,16 +1,6 @@
 import { useT } from "../../lib/i18n"
-import {
-  ActBanners,
-  F,
-  Form,
-  LocSelect,
-  SectionHead,
-  Table,
-  box,
-  useAct,
-  useFormState,
-  type InventoryCtx,
-} from "./shared"
+import { ActBanners, F, Form, LocSelect, SectionHead, Table, useAct, useFormState, type InventoryCtx } from "./shared"
+import { Input, Select } from "../../components/ui/input"
 
 export default function Masters(ctx: InventoryCtx) {
   const { t } = useT()
@@ -81,17 +71,17 @@ export default function Masters(ctx: InventoryCtx) {
           }
         >
           <F label={t("Category name")}>
-            <input className={box} required value={f.cat_name ?? ""} onChange={set("cat_name")} />
+            <Input density="sm" fluid required value={f.cat_name ?? ""} onChange={set("cat_name")} />
           </F>
           <F label={t("Parent")}>
-            <select className={box} value={f.cat_parent ?? ""} onChange={set("cat_parent")}>
+            <Select density="sm" fluid value={f.cat_parent ?? ""} onChange={set("cat_parent")}>
               <option value="">{t("None")}</option>
               {ctx.categories.map((c) => (
                 <option key={String(c.name)} value={String(c.name)}>
                   {String(c.category_name)}
                 </option>
               ))}
-            </select>
+            </Select>
           </F>
         </Form>
       )}
@@ -118,33 +108,33 @@ export default function Masters(ctx: InventoryCtx) {
           }
         >
           <F label={t("Unit code")}>
-            <input className={box} required value={f.uom_code ?? ""} onChange={set("uom_code")} />
+            <Input density="sm" fluid required value={f.uom_code ?? ""} onChange={set("uom_code")} />
           </F>
           <F label={t("Unit name")}>
-            <input className={box} required value={f.uom_name ?? ""} onChange={set("uom_name")} />
+            <Input density="sm" fluid required value={f.uom_name ?? ""} onChange={set("uom_name")} />
           </F>
           <F label={t("Conversion from")}>
-            <select className={box} value={f.conv_from ?? ""} onChange={set("conv_from")}>
+            <Select density="sm" fluid value={f.conv_from ?? ""} onChange={set("conv_from")}>
               <option value="">{t("None")}</option>
               {ctx.uoms.map((u) => (
                 <option key={String(u.name)} value={String(u.name)}>
                   {String(u.uom_name)}
                 </option>
               ))}
-            </select>
+            </Select>
           </F>
           <F label={t("Conversion to")}>
-            <select className={box} value={f.conv_to ?? ""} onChange={set("conv_to")}>
+            <Select density="sm" fluid value={f.conv_to ?? ""} onChange={set("conv_to")}>
               <option value="">{t("None")}</option>
               {ctx.uoms.map((u) => (
                 <option key={String(u.name)} value={String(u.name)}>
                   {String(u.uom_name)}
                 </option>
               ))}
-            </select>
+            </Select>
           </F>
           <F label={t("1 From = … To")}>
-            <input className={box} type="number" step="any" value={f.conv_factor ?? ""} onChange={set("conv_factor")} />
+            <Input density="sm" fluid type="number" step="any" value={f.conv_factor ?? ""} onChange={set("conv_factor")} />
           </F>
         </Form>
       )}
@@ -166,21 +156,21 @@ export default function Masters(ctx: InventoryCtx) {
           }
         >
           <F label={t("Location name")}>
-            <input className={box} required value={f.loc_name ?? ""} onChange={set("loc_name")} />
+            <Input density="sm" fluid required value={f.loc_name ?? ""} onChange={set("loc_name")} />
           </F>
           <F label={t("Location code")}>
-            <input className={box} required value={f.loc_code ?? ""} onChange={set("loc_code")} />
+            <Input density="sm" fluid required value={f.loc_code ?? ""} onChange={set("loc_code")} />
           </F>
           <F label={t("Type")}>
-            <select className={box} value={f.loc_type ?? "Store"} onChange={set("loc_type")}>
+            <Select density="sm" fluid value={f.loc_type ?? "Store"} onChange={set("loc_type")}>
               {["Store", "Department", "Floor Store"].map((x) => (
                 <option key={x}>{x}</option>
               ))}
-            </select>
+            </Select>
           </F>
           <LocSelect locations={ctx.locations} value={f.loc_parent ?? ""} onChange={set("loc_parent")} label={t("Parent location")} includeSystem={false} />
           <F label={t("Department")}>
-            <input className={box} value={f.loc_dept ?? ""} onChange={set("loc_dept")} />
+            <Input density="sm" fluid value={f.loc_dept ?? ""} onChange={set("loc_dept")} />
           </F>
         </Form>
       )}

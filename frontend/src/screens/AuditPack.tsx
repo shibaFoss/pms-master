@@ -16,7 +16,6 @@ import { useT, t as translate, useUILanguage, uiDateLocale } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import { downloadCsv } from "../lib/csv"
 
-
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 const money = (n: unknown) => fmtAmount(n)

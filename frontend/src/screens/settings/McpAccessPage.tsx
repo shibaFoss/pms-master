@@ -9,8 +9,8 @@ import { call, getCurrentProperty } from "../../lib/api"
 import { useT, uiDateLocale } from "../../lib/i18n"
 import { serverError } from "../../lib/resource"
 import { Switch } from "./ModulePage"
-import { Input, Textarea } from "../../components/ui/input"
-
+import { Input, Textarea, Select } from "../../components/ui/input"
+import { Banner } from "../../components/ui/toast"
 
 /** Settings, AI access (MCP): who may connect Claude or another MCP client,
  *  what the AI may do at this property, and the live connections. MCP Read
@@ -141,7 +141,7 @@ export function McpAccessPage() {
           {t("MCP is turned off for this whole site (pms_master_mcp_disabled), so nothing below takes effect until IT turns it back on.")}
         </p>
       )}
-      {notice && <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</p>}
+      {notice && <Banner kind="success">{notice}</Banner>}
       {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">{t(error)}</p>}
 
       <Card>
@@ -201,9 +201,7 @@ export function McpAccessPage() {
                 {s.level === "admin" ? (
                   <Badge tone="brand">{t("Full access (admin)")}</Badge>
                 ) : (
-                  <select
-                    className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:opacity-60"
-                    value={s.level}
+                  <Select density="sm" fluid value={s.level}
                     disabled={!s.editable || s.is_self || busy === s.user}
                     aria-label={t("AI access for {name}", { name: s.full_name || s.email })}
                     onChange={(e) => run(s.user, () => call("pms_master.mcp_access.set_mcp_level", {
@@ -211,7 +209,7 @@ export function McpAccessPage() {
                     }), t("AI access updated for {name}.", { name: s.full_name || s.email }))}
                   >
                     {LEVELS.map((l) => <option key={l.value} value={l.value}>{t(l.label)}</option>)}
-                  </select>
+                  </Select>
                 )}
               </li>
             ))}

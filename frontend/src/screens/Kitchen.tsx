@@ -16,7 +16,7 @@ import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import { usePref } from "../lib/notifications"
 import { playAlert, previewSound } from "../lib/sound"
 import { usePrintStation, type StationPrinter } from "../lib/printStation"
-
+import { Select } from "../components/ui/input"
 
 type LineState = "cooking" | "held" | "cancelled" | "done"
 
@@ -638,12 +638,10 @@ export default function Kitchen() {
           <span className="text-sm font-medium text-zinc-400">{t("{n} tickets", { n: orders.filter((o) => !isReady(o)).length })}</span>
         </h1>
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm"
-            value={outlet} onChange={(e) => setOutlet(e.target.value)}>
+          <Select density="sm" fluid value={outlet} onChange={(e) => setOutlet(e.target.value)}>
             <option value="">{t("All outlets")}</option>
             {outlets.map((o) => <option key={o.name} value={o.name}>{o.outlet_name}</option>)}
-          </select>
+          </Select>
           {(stationPrinters.length > 0 || printStation.printer) && (
             <label className="inline-flex items-center gap-1.5 text-sm"
               title={(printStation.error
@@ -656,14 +654,12 @@ export default function Kitchen() {
                   : t("Tickets for this printer print on this device's default printer."))}>
               <span className={cn("size-2 rounded-full",
                 !printStation.printer ? "bg-zinc-300" : printStation.error ? "bg-rose-500" : "bg-emerald-500")} />
-              <select
-                className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm"
-                value={printStation.printer} onChange={(e) => printStation.choose(e.target.value)}>
+              <Select density="sm" fluid value={printStation.printer} onChange={(e) => printStation.choose(e.target.value)}>
                 <option value="">{t("Don't print here")}</option>
                 {stationPrinters.map((p) => (
                   <option key={p.name} value={p.name}>{t("Print for {printer}", { printer: p.printer_name })}</option>
                 ))}
-              </select>
+              </Select>
             </label>
           )}
           <div className="flex flex-wrap rounded-lg border border-zinc-200 bg-white p-0.5 text-sm">

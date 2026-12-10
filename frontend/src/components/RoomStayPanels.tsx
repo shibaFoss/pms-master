@@ -18,6 +18,7 @@ import type { RoomDetail } from "../lib/rooms"
 import { CardNetworkPicker } from "./CardNetworkPicker"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
 import { Input, Select } from "./ui/input"
+import { Banner } from "./ui/toast"
 
 
 const CATEGORIES = [
@@ -31,16 +32,9 @@ const CHARGE_TYPES = [
 
 function Note({ tone, children }: { tone: "error" | "ok"; children: React.ReactNode }) {
   return (
-    <div
-      className={cn(
-        "mb-3 rounded-lg border px-3 py-2 text-sm",
-        tone === "error"
-          ? "border-rose-200 bg-rose-50 text-rose-700"
-          : "border-emerald-200 bg-emerald-50 text-emerald-800",
-      )}
-    >
+    <Banner kind={tone === "error" ? "error" : "success"} className="mb-3">
       {children}
-    </div>
+    </Banner>
   )
 }
 

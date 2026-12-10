@@ -9,6 +9,7 @@ import { cn } from "../lib/utils"
 import { cur, sellsAlcohol } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
 import { Select, Textarea } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
 
 /** Bulk menu upload: paste or drop a spreadsheet export, see exactly how the
  * columns map and what would be created vs updated, then import. Mirrors the
@@ -204,14 +205,14 @@ export default function MenuImport({
         {/* ---------- result ---------- */}
         {report ? (
           <div className="space-y-3">
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">
+            <Banner kind="success">
               <p className="flex items-center gap-2 font-semibold">
                 <Check className="size-5" aria-hidden />{translate("Menu imported")}</p>
               <p className="mt-1 text-sm">
                 {report.created}{translate(" new item")}{report.created === 1 ? "" : translate("s")} ·{" "}
                 {report.updated}{translate(" updated")}{report.skipped ? translate(" · {v0} skipped", { v0: String(report.skipped) }) : ""}
               </p>
-            </div>
+            </Banner>
             {report.errors.length > 0 && (
               <IssueList
                 title={translate("{v0} row(s) couldn't be imported", { v0: String(report.errors.length) })}

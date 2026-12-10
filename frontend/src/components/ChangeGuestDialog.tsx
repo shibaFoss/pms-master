@@ -6,13 +6,14 @@
     saved, and a short confirmation after. */
 
 import { useEffect, useState } from "react"
-import { CheckCircle2, X } from "lucide-react"
+import { CheckCircle2 } from "lucide-react"
 import { call, guestAlert, guestSearch, type GuestAlert, type GuestHit } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { useT } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import { Button } from "./ui/button"
 import { Input } from "./ui/input"
+import { Dialog } from "./ui/dialog"
 
 type Mode = "new" | "existing"
 
@@ -129,22 +130,28 @@ export default function ChangeGuestDialog(props: {
   )
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={t("Change guest")}>
-      <div className="absolute inset-0 bg-black/40" onClick={done ? props.onDone : props.onClose} aria-hidden />
-      <div className="relative w-full max-w-md rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl">
-        <header className="flex items-start justify-between gap-3 border-b border-zinc-200 px-5 py-4">
-          <div>
-            <h2 className="text-lg font-semibold text-zinc-900">{t("Change guest")}</h2>
-            <p className="text-sm text-zinc-500">{t("Booked under {name}", { name: props.guestName })}</p>
-          </div>
-          <Button variant="ghost" onClick={done ? props.onDone : props.onClose} aria-label={t("Close")}>
-            <X className="size-5" />
-          </Button>
-        </header>
-
+    <Dialog
+      open
+      onClose={done ? props.onDone : props.onClose}
+      title={t("Change guest")}
+      description={t("Booked under {name}", { name: props.guestName })}
+      className="sm:max-w-md"
+      footer={done ? <><Button onClick={props.onDone}>{t("Done")}</Button></> : <><Button variant="outline" disabled={busy} onClick={props.onClose}>
+                {t("Cancel")}
+              </Button>
+              {confirming ? (
+                <Button disabled={busy || !ready} onClick={() => void submit()}>
+                  {busy ? t("Saving…") : t("Confirm change")}
+                </Button>
+              ) : (
+                <Button disabled={busy || !ready} onClick={() => setConfirming(true)}>
+                  {t("Change guest")}
+                </Button>
+              )}</>}
+    >
         {done ? (
           <>
-            <div className="px-5 py-4 text-sm">
+            <div className="text-sm">
               <p role="status" className="flex items-start gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800">
                 <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />
                 <span>
@@ -154,13 +161,10 @@ export default function ChangeGuestDialog(props: {
                 </span>
               </p>
             </div>
-            <footer className="flex justify-end gap-2 border-t border-zinc-100 px-5 py-3">
-              <Button onClick={props.onDone}>{t("Done")}</Button>
-            </footer>
           </>
         ) : (
           <>
-            <div className="space-y-3 px-5 py-4 text-sm">
+            <div className="space-y-3 text-sm">
               <p className="text-zinc-600">
                 {t("Use this when a different person arrives for the booking. The booking and its bill move to them. The old guest's profile and other stays are not touched.")}
               </p>
@@ -272,23 +276,8 @@ export default function ChangeGuestDialog(props: {
               {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-rose-700">{error}</p>}
             </div>
 
-            <footer className="flex justify-end gap-2 border-t border-zinc-100 px-5 py-3">
-              <Button variant="outline" disabled={busy} onClick={props.onClose}>
-                {t("Cancel")}
-              </Button>
-              {confirming ? (
-                <Button disabled={busy || !ready} onClick={() => void submit()}>
-                  {busy ? t("Saving…") : t("Confirm change")}
-                </Button>
-              ) : (
-                <Button disabled={busy || !ready} onClick={() => setConfirming(true)}>
-                  {t("Change guest")}
-                </Button>
-              )}
-            </footer>
           </>
         )}
-      </div>
-    </div>
+    </Dialog>
   )
 }

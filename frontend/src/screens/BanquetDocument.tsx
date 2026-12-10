@@ -12,18 +12,12 @@ import { useEffect, useState } from "react"
 import { Link, useParams } from "react-router-dom"
 import { ArrowLeft, Printer } from "lucide-react"
 
-import {
-  banquet,
-  type BanquetDocument as Doc,
-  type DocumentKind,
-  type MenuCard,
-} from "../lib/api"
+import { banquet, type BanquetDocument as Doc, type DocumentKind, type MenuCard } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { Button } from "../components/ui/button"
 import { taxLabel } from "../lib/money"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
 import { Empty, ErrorNote, inrExact } from "./banquet/shared"
-
 
 const KINDS: DocumentKind[] = ["quote", "contract", "beo", "pack_list", "invoice"]
 /** The menu card isn't one of the priced documents - it's the sheet the

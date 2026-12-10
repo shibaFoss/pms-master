@@ -19,15 +19,7 @@ import {
   Wrench,
 } from "lucide-react"
 import { call, setHousekeepingStatus } from "../lib/api"
-import {
-  getRoomAvailability,
-  getRoomDetail,
-  getRoomHistory,
-  type HkStatus,
-  type RoomAvailability,
-  type RoomDetail,
-  type RoomHistory,
-} from "../lib/rooms"
+import { getRoomAvailability, getRoomDetail, getRoomHistory, type HkStatus, type RoomAvailability, type RoomDetail, type RoomHistory } from "../lib/rooms"
 import { serverError } from "../lib/resource"
 import { fmtMoney } from "../lib/money"
 import { useT, t as translate, useUILanguage, uiDateLocale } from "../lib/i18n"
@@ -37,7 +29,8 @@ import { Button } from "./ui/button"
 import { Badge } from "./ui/badge"
 import { HkMediaView } from "./HkMedia"
 import { GuestRequests, StayBilling } from "./RoomStayPanels"
-
+import { Banner } from "./ui/toast"
+import { Input, Textarea } from "./ui/input"
 
 export type RoomTab =
   | "status"
@@ -174,9 +167,9 @@ export default function RoomDrawer(props: {
   return (
     <Sheet title={translate(title)} description={translate(description)} onClose={props.onClose} wide>
       {error && (
-        <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <Banner kind="error" className="mb-3">
           {translate(error)}
-        </div>
+        </Banner>
       )}
       {!d ? (
         <p className="text-sm text-zinc-400">{t("Loading…")}</p>
@@ -431,33 +424,27 @@ function StatusTab({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="text-sm text-zinc-600">
                 {t("From")}
-                <input
+                <Input density="md" className="mt-1 block min-h-11"
                   type="date"
                   value={from}
                   min={today}
-                  onChange={(e) => setFrom(e.target.value)}
-                  className="mt-1 block min-h-11 w-full rounded-lg border border-zinc-300 px-3"
-                />
+                  onChange={(e) => setFrom(e.target.value)} />
               </label>
               <label className="text-sm text-zinc-600">
                 {t("Back on (first night it can be sold)")}
-                <input
+                <Input density="md" className="mt-1 block min-h-11"
                   type="date"
                   value={to}
                   min={from}
-                  onChange={(e) => setTo(e.target.value)}
-                  className="mt-1 block min-h-11 w-full rounded-lg border border-zinc-300 px-3"
-                />
+                  onChange={(e) => setTo(e.target.value)} />
               </label>
             </div>
             <label className="mt-3 block text-sm text-zinc-600">
               {t("Note (what is wrong, who is fixing it)")}
-              <textarea
+              <Textarea density="md" className="mt-1 block"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                rows={2}
-                className="mt-1 block w-full rounded-lg border border-zinc-300 px-3 py-2"
-              />
+                rows={2} />
             </label>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button

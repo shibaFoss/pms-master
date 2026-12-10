@@ -4,14 +4,15 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { BarChart3, BedDouble, Clock, Wallet, Wrench } from "lucide-react"
-import { getRoomInsights, type InsightRoom, type RoomInsights as Data } from "../lib/rooms"
+import { getRoomInsights, type RoomInsights as Data, type InsightRoom } from "../lib/rooms"
 import { serverError } from "../lib/resource"
 import { fmtMoney } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import { StatCard } from "./ui/stat-card"
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card"
-
+import { Banner } from "./ui/toast"
+import { Input } from "./ui/input"
 
 type SortKey = "nights" | "occupancy_pct" | "revenue" | "out_of_service_nights" | "avg_clean_minutes"
 
@@ -73,18 +74,14 @@ export default function RoomInsights(props: { onOpenRoom: (room: string) => void
             {t("Last {n} days", { n })}
           </button>
         ))}
-        <input
+        <Input density="md" fluid className="min-h-10"
           type="date"
-          aria-label={t("From")}
-          className="min-h-10 rounded-lg border border-zinc-200 px-2 text-sm"
-          value={fromDate}
+          aria-label={t("From")} value={fromDate}
           onChange={(e) => setFromDate(e.target.value)}
         />
-        <input
+        <Input density="md" fluid className="min-h-10"
           type="date"
-          aria-label={t("To")}
-          className="min-h-10 rounded-lg border border-zinc-200 px-2 text-sm"
-          value={toDate}
+          aria-label={t("To")} value={toDate}
           min={fromDate || undefined}
           disabled={!fromDate}
           onChange={(e) => setToDate(e.target.value)}
@@ -96,9 +93,9 @@ export default function RoomInsights(props: { onOpenRoom: (room: string) => void
         )}
       </div>
       {error && (
-        <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <Banner kind="error" className="mb-3">
           {translate(error)}
-        </div>
+        </Banner>
       )}
       {!d ? (
         !error && <p className="text-sm text-zinc-400">{t("Loading…")}</p>

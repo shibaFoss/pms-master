@@ -11,10 +11,7 @@ import SettleSheet from "./pos/SettleSheet"
 import OpenBillsPopup from "./pos/OpenBillsPopup"
 import UnsentDialog from "./pos/UnsentDialog"
 import { billReady, settleStep, unsentItems } from "../lib/unsentItems"
-import {
-  browserStore, countWaiting, newLineKey, notYetSent, putBack, readAllWaiting, readWaiting, saveWaiting,
-  waitingOrder, billWithWaiting, withStored, type Waiting,
-} from "../lib/waitingItems"
+import { browserStore, countWaiting, newLineKey, notYetSent, putBack, readAllWaiting, readWaiting, saveWaiting, waitingOrder, billWithWaiting, withStored, type Waiting } from "../lib/waitingItems"
 import WaitingBadge from "./pos/WaitingBadge"
 import OrderHistory from "./pos/OrderHistory"
 import MoveRoomBill from "./pos/MoveRoomBill"
@@ -38,7 +35,7 @@ import { useT, t as translate } from "../lib/i18n"
 import { docsUrl } from "../components/InfoTip"
 import { cardArgs } from "../lib/cardNetwork"
 import { Input, Select } from "../components/ui/input"
-
+import { Banner } from "../components/ui/toast"
 
 interface MenuItem {
   name: string
@@ -1626,23 +1623,23 @@ export default function POS() {
         ))}
       </div>
 
-      {error && <div className="shrink-0 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(error)}</div>}
-      {stockNote && <div role="status" className="shrink-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{stockNote}</div>}
+      {error && <Banner kind="error">{translate(error)}</Banner>}
+      {stockNote && <Banner kind="warning">{stockNote}</Banner>}
       {printTip && (
-        <div className="flex shrink-0 items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <Banner kind="warning">
           <span>
             {t("Printing waited on the print dialog. Start Chrome with --kiosk-printing on this till to print KOTs instantly.")}{" "}
             <a className="font-semibold underline" href={docsUrl("features#fast-silent-printing")}
               target="_blank" rel="noreferrer">{t("How")}</a>
           </span>
           <button className="text-xs font-semibold" onClick={() => setPrintTip(false)}>{t("Dismiss")}</button>
-        </div>
+        </Banner>
       )}
       {printNote && (
-        <div className="flex shrink-0 items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+        <Banner kind="success">
           <span>{printNote}</span>
           <button className="text-xs font-semibold" onClick={() => setPrintNote(null)}>{t("Dismiss")}</button>
-        </div>
+        </Banner>
       )}
       {open.length > 0 && (
         <div className="shrink-0">
@@ -1954,8 +1951,7 @@ export default function POS() {
                           className="grid size-11 place-items-center rounded-lg bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-40">
                           <Plus className="size-4" />
                         </button>
-                        <input className="ms-auto min-w-0 flex-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-2.5 text-xs text-zinc-800 placeholder:text-zinc-400"
-                          placeholder={t("Notes")} disabled={onItsWay(l.key)}
+                        <Input density="md" fluid className="ms-auto min-w-0 flex-1 text-zinc-800" placeholder={t("Notes")} disabled={onItsWay(l.key)}
                           value={l.instructions} onChange={(e) => setInstr(l.key, e.target.value)} />
                       </div>
                     </li>
@@ -2094,7 +2090,7 @@ export default function POS() {
             </div>
 
             {ncOpen && selected && (
-              <div className="mb-2 rounded-lg border border-amber-200 bg-amber-50 p-2">
+              <Banner kind="warning" className="mb-2">
                 <p className="mb-1 text-xs font-medium text-amber-800">{t("Complimentary (no charge) - who authorized?")}</p>
                 <div className="flex gap-1">
                   <Select density="sm" className={" !w-28 !py-1 text-xs"} value={ncBy} onChange={(e) => setNcBy(e.target.value)}>
@@ -2106,7 +2102,7 @@ export default function POS() {
                   <Button variant="outline" className="!px-2 !py-1 text-xs font-semibold text-amber-700" disabled={busy} onClick={() => saveNc()}>{translate("NC")}</Button>
                   <Button variant="ghost" className="!px-2 !py-1 text-xs" onClick={() => setNcOpen(false)}>✕</Button>
                 </div>
-              </div>
+              </Banner>
             )}
 
             {cancelling && selected && detail && (

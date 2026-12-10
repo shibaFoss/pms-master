@@ -7,6 +7,7 @@ import type { FunctionStatus } from "../../lib/api"
 import { cur, fmtAmount, locale } from "../../lib/money"
 import { t as translate, useUILanguage, uiDateLocale } from "../../lib/i18n"
 import { controlClass } from "../../components/ui/input"
+import { Banner } from "../../components/ui/toast"
 
 export const inr = (n: unknown) => cur() + fmtAmount(n || 0)
 
@@ -285,9 +286,9 @@ export function ErrorNote({ error }: { error: string | null }) {
   useUILanguage()
   if (!error) return null
   return (
-    <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+    <Banner kind="error" className="mb-3">
       {translate(error)}
-    </div>
+    </Banner>
   )
 }
 

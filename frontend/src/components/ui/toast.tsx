@@ -2,13 +2,14 @@ import { createContext, useCallback, useContext, useRef, useState } from "react"
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from "lucide-react"
 import { cn } from "../../lib/utils"
 
-export type ToastKind = "success" | "error" | "info" | "warning"
+export type ToastKind = "success" | "error" | "info" | "warning" | "neutral"
 
 const KIND_ICON = {
   success: CheckCircle2,
   error: XCircle,
   info: Info,
   warning: AlertTriangle,
+  neutral: Info,
 } as const
 
 const KIND_BAR: Record<ToastKind, string> = {
@@ -16,6 +17,7 @@ const KIND_BAR: Record<ToastKind, string> = {
   error: "border-danger text-danger",
   info: "border-info text-info",
   warning: "border-warning text-warning",
+  neutral: "border-zinc-300 text-zinc-500",
 }
 
 const KIND_SOFT: Record<ToastKind, string> = {
@@ -23,6 +25,7 @@ const KIND_SOFT: Record<ToastKind, string> = {
   error: "border-rose-200 bg-rose-50 text-rose-800",
   info: "border-sky-200 bg-sky-50 text-sky-800",
   warning: "border-amber-200 bg-amber-50 text-amber-800",
+  neutral: "border-zinc-200 bg-zinc-50 text-zinc-700",
 }
 
 /** Inline alert band (form errors, notices). Toasts are for outcomes. */

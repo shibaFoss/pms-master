@@ -16,6 +16,7 @@ import {
 import { cn } from "../lib/utils"
 import { useT, t as translate } from "../lib/i18n"
 import { Input, Select, Textarea } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
 
 
 type View = "open" | "mine" | "unassigned" | "overdue" | "resolved" | "all"
@@ -188,7 +189,7 @@ function TicketSheet({
       onClose={onClose}
     >
       {err && (
-        <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(err)}</div>
+        <Banner kind="error" className="mb-3">{translate(err)}</Banner>
       )}
       {!d ? (
         <p className="text-sm text-zinc-400">{t("Loading…")}</p>
@@ -458,9 +459,9 @@ export default function Tickets() {
       </CardHeader>
       <CardContent>
         {error && (
-          <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          <Banner kind="error" className="mb-3">
             {translate(error)}
-          </div>
+          </Banner>
         )}
 
         <div className="mb-3 flex flex-wrap gap-1.5" role="tablist">

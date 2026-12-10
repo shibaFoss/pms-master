@@ -30,6 +30,7 @@ import ChildAges, {
   type ChildAge, type StayFit,
 } from "../components/ChildAges"
 import { Input, controlClass } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
 
 
 const inr = (n: number) =>
@@ -873,12 +874,12 @@ export default function PublicListing() {
           }
         >
           {done ? (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-4 text-emerald-800">
+            <Banner kind="success">
               <p className="text-lg font-semibold">{done.reservation}</p>
               <p className="mt-1 text-sm">
                 {t("Total {amount}", { amount: `${cur()}${inr(done.amount)}` })}
               </p>
-            </div>
+            </Banner>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block">

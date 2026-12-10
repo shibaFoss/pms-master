@@ -8,6 +8,7 @@ import { useT, t as translate } from "../lib/i18n"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Badge } from "../components/ui/badge"
 import { Input } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
 
 
 interface Group {
@@ -165,9 +166,9 @@ export default function OpsSLA() {
       </div>
 
       {error && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <Banner kind="error">
           {translate(error)}
-        </div>
+        </Banner>
       )}
 
       {data && (

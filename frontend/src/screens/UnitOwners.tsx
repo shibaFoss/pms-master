@@ -241,7 +241,7 @@ function DeskPanel() {
                   : rooms.filter((x) => x !== r.name))} />
               {r.room_number}
               {rooms.includes(r.name) && (
-                <input className="w-14 rounded border border-zinc-200 px-1 text-sm" inputMode="decimal"
+                <Input density="md" fluid className="w-14" inputMode="decimal"
                   placeholder="%" aria-label={t("Commission % for {unit}", { unit: r.room_number })}
                   value={unitCut[r.name] ?? ""}
                   onChange={(e) => setUnitCut({ ...unitCut, [r.name]: e.target.value })} />

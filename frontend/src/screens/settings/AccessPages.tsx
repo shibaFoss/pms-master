@@ -13,21 +13,10 @@ import { useT, t as translate, uiDateLocale } from "../../lib/i18n"
 import { isPhoneComplete } from "../../lib/phone"
 import { serverError } from "../../lib/resource"
 import { cn } from "../../lib/utils"
-import {
-  listStaff,
-  resetCashierPin,
-  saveStaff,
-  setModuleEnabled,
-  staffRoles,
-  uploadStaffImage,
-  type RoleInfo,
-  type SettingsModule,
-  type StaffInput,
-  type StaffRow,
-} from "./api"
+import { listStaff, resetCashierPin, saveStaff, setModuleEnabled, staffRoles, uploadStaffImage, type RoleInfo, type SettingsModule, type StaffInput, type StaffRow } from "./api"
 import { Switch } from "./ModulePage"
-import { Input } from "../../components/ui/input"
-
+import { Input, Select } from "../../components/ui/input"
+import { Banner } from "../../components/ui/toast"
 
 const ADMIN_ROLES = ["Hotel Admin", "System Manager", "Administrator"]
 // suggestions only: any job title can be typed
@@ -107,9 +96,7 @@ export function StaffPage() {
             aria-label={t("Search staff")}
           />
         </div>
-        <select
-          className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
-          value={roleFilter}
+        <Select density="sm" fluid value={roleFilter}
           onChange={(e) => setRoleFilter(e.target.value)}
           aria-label={t("Filter by role")}
         >
@@ -117,7 +104,7 @@ export function StaffPage() {
           {roles.map((r) => (
             <option key={r.role} value={r.role}>{t(r.label)}</option>
           ))}
-        </select>
+        </Select>
         <Button onClick={() => setEditing("new")}>
           <UserPlus className="size-4" aria-hidden />
           {t("Add staff")}
@@ -125,7 +112,7 @@ export function StaffPage() {
       </div>
 
       {notice && (
-        <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</p>
+        <Banner kind="success">{notice}</Banner>
       )}
       {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">{translate(error)}</p>}
 

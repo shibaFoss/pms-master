@@ -35,7 +35,6 @@ import { cn } from "../lib/utils"
 import { cur, moneyLocale } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 
-
 interface Result {
   id: string
   label: string

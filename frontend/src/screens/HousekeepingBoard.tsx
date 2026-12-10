@@ -14,7 +14,8 @@ import { cn } from "../lib/utils"
 import { sortFloors, type FloorOrder } from "../lib/floors"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import { InspectionQuality, RoomStatusCases } from "../components/HkQuality"
-
+import { Select } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
 
 // Ready: passed its inspection when the turnover profile requires one
 type HkStatus = "Clean" | "Dirty" | "Inspected" | "Ready" | "Out of Order"
@@ -155,9 +156,9 @@ export default function HousekeepingBoard() {
 
   if (error && !rooms)
     return (
-      <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+      <Banner kind="error">
         {translate(error)}
-      </div>
+      </Banner>
     )
   if (!rooms) return <p className="py-10 text-center text-zinc-400">{t("Loading…")}</p>
 
@@ -214,9 +215,9 @@ export default function HousekeepingBoard() {
       </div>
 
       {error && (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">
+        <Banner kind="error">
           {translate(error)}
-        </div>
+        </Banner>
       )}
 
       <div className="flex flex-wrap gap-2" role="toolbar" aria-label={t("Filter rooms")}>
@@ -261,19 +262,17 @@ export default function HousekeepingBoard() {
           <CardTitle>{t("Rooms")}</CardTitle>
           <div className="flex flex-wrap items-center gap-2">
           {roomTypes.length > 1 && (
-            <select
+            <Select density="md" fluid
               value={type}
               onChange={(e) => setType(e.target.value)}
-              aria-label={t("Room type")}
-              className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-xs"
-            >
+              aria-label={t("Room type")} >
               <option value="All">{t("All room types")}</option>
               {roomTypes.map((rt) => (
                 <option key={rt.name} value={rt.name}>
                   {rt.room_type_name}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
           {floors.length > 1 && (
             <div className="flex flex-wrap gap-1">
@@ -390,9 +389,7 @@ export default function HousekeepingBoard() {
                                 <UserPlus className="size-3.5" aria-hidden />
                                 {t("Assign {task} to", { task: t(r.task.type) })}
                               </label>
-                              <select
-                                className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-sm"
-                                value=""
+                              <Select density="sm" className="mt-1" value=""
                                 onChange={(e) => e.target.value && assign(r.name, r.task!.name, e.target.value)}
                               >
                                 <option value="">
@@ -403,7 +400,7 @@ export default function HousekeepingBoard() {
                                     {u.full_name}
                                   </option>
                                 ))}
-                              </select>
+                              </Select>
                             </div>
                           )}
                         </div>

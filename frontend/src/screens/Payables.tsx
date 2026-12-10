@@ -8,6 +8,8 @@ import { Sheet } from "../components/ui/sheet"
 import { fmtMoney, taxLabel, taxRates, useLocale } from "../lib/money"
 import { useAuth } from "../lib/auth"
 import { t as translate, useUILanguage } from "../lib/i18n"
+import { Banner } from "../components/ui/toast"
+import { Input, Select, Textarea } from "../components/ui/input"
 
 // Accounts payable: suppliers and the bills the hotel owes them. Every
 // figure (tax, total, still owed, aging) comes from pms_master.payables.
@@ -53,7 +55,6 @@ type Vendor = {
 
 type Aging = Record<"not_due" | "d1_30" | "d31_60" | "d61_90" | "d90p" | "overdue" | "balance", number>
 
-const field = "w-full rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
 const today = () => new Date().toISOString().slice(0, 10)
 
 export default function Payables() {
@@ -131,7 +132,7 @@ export default function Payables() {
         ) : null}
       </div>
       {err ? <p className="text-sm text-rose-600">{translate(err)}</p> : null}
-      {notice ? <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{notice}</p> : null}
+      {notice ? <Banner kind="success">{notice}</Banner> : null}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label="Owed to suppliers" value={fmtMoney(aging?.balance ?? 0)} />
@@ -170,13 +171,13 @@ export default function Payables() {
             ))}
           </div>
           {tab === "bills" ? (
-            <select className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm" value={status} onChange={(e) => setStatus(e.target.value)}>
+            <Select density="sm" fluid value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="open">{translate("Still to pay")}</option>
               <option value="Awaiting Approval">{translate("Awaiting approval")}</option>
               <option value="Paid">{translate("Paid")}</option>
               <option value="Cancelled">{translate("Cancelled")}</option>
               <option value="all">{translate("All bills")}</option>
-            </select>
+            </Select>
           ) : null}
         </CardHeader>
         <CardContent className="overflow-x-auto">
@@ -391,30 +392,30 @@ function NewBill(props: { vendors: Vendor[]; categories: string[]; onClose: () =
       <div className="space-y-4 text-sm">
         {err ? <p className="text-rose-600">{translate(err)}</p> : null}
         <Field label="Vendor">
-          <select className={field} value={vendor} onChange={(e) => setVendor(e.target.value)}>
+          <Select density="sm" value={vendor} onChange={(e) => setVendor(e.target.value)}>
             {props.vendors.map((x) => <option key={x.name} value={x.name}>{x.vendor_name}</option>)}
-          </select>
+          </Select>
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Supplier's bill number"><input className={field} value={number} onChange={(e) => setNumber(e.target.value)} /></Field>
+          <Field label="Supplier's bill number"><Input density="sm" value={number} onChange={(e) => setNumber(e.target.value)} /></Field>
           <Field label="Expense category">
-            <select className={field} value={category} onChange={(e) => setCategory(e.target.value)}>
+            <Select density="sm" value={category} onChange={(e) => setCategory(e.target.value)}>
               {props.categories.map((c) => <option key={c} value={c}>{translate(c)}</option>)}
-            </select>
+            </Select>
           </Field>
-          <Field label="Bill date"><input type="date" className={field} value={billDate} max={today()} onChange={(e) => setBillDate(e.target.value)} /></Field>
+          <Field label="Bill date"><Input density="sm" type="date" value={billDate} max={today()} onChange={(e) => setBillDate(e.target.value)} /></Field>
           <Field label="Due date">
-            <input type="date" className={field} value={due} min={billDate} onChange={(e) => setDue(e.target.value)} />
+            <Input density="sm" type="date" value={due} min={billDate} onChange={(e) => setDue(e.target.value)} />
           </Field>
-          <Field label="Amount before tax"><input className={field} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+          <Field label="Amount before tax"><Input density="sm" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
           <Field label={translate("{v0} rate %", { v0: taxLabel() })}>
-            <select className={field} value={rate} onChange={(e) => setRate(e.target.value)}>
+            <Select density="sm" value={rate} onChange={(e) => setRate(e.target.value)}>
               {Array.from(new Set([0, ...taxRates()])).map((r) => <option key={r} value={String(r)}>{r}%</option>)}
-            </select>
+            </Select>
           </Field>
         </div>
         {!due && v ? <p className="text-sm text-zinc-500">{translate("Left empty, it is due {n} days after the bill date.", { n: v.payment_terms_days })}</p> : null}
-        <Field label="Description"><textarea className={field} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
+        <Field label="Description"><Textarea density="sm" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
         <p className="text-right text-zinc-500">{translate("Total about {v0}", { v0: fmtMoney(preview) })}</p>
       </div>
     </Sheet>
@@ -446,20 +447,20 @@ function VendorSheet(props: { vendor?: Vendor; categories: string[]; onClose: ()
       footer={<Footer busy={busy} disabled={!name.trim()} label="Save" onClose={props.onClose} onSave={() => void run()} />}>
       <div className="space-y-4 text-sm">
         {err ? <p className="text-rose-600">{translate(err)}</p> : null}
-        <Field label="Vendor name"><input className={field} value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field label="Vendor name"><Input density="sm" value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Usual expense category">
-            <select className={field} value={category} onChange={(e) => setCategory(e.target.value)}>
+            <Select density="sm" value={category} onChange={(e) => setCategory(e.target.value)}>
               {props.categories.map((c) => <option key={c} value={c}>{translate(c)}</option>)}
-            </select>
+            </Select>
           </Field>
-          <Field label="Pay within (days)"><input className={field} inputMode="numeric" value={terms} onChange={(e) => setTerms(e.target.value)} /></Field>
-          <Field label="Tax ID"><input className={field} value={taxId} onChange={(e) => setTaxId(e.target.value)} /></Field>
-          <Field label="Contact name"><input className={field} value={contact} onChange={(e) => setContact(e.target.value)} /></Field>
-          <Field label="Phone"><input className={field} value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
-          <Field label="Email"><input className={field} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+          <Field label="Pay within (days)"><Input density="sm" inputMode="numeric" value={terms} onChange={(e) => setTerms(e.target.value)} /></Field>
+          <Field label="Tax ID"><Input density="sm" value={taxId} onChange={(e) => setTaxId(e.target.value)} /></Field>
+          <Field label="Contact name"><Input density="sm" value={contact} onChange={(e) => setContact(e.target.value)} /></Field>
+          <Field label="Phone"><Input density="sm" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
+          <Field label="Email"><Input density="sm" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         </div>
-        <Field label="Notes"><textarea className={field} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
+        <Field label="Notes"><Textarea density="sm" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
         {v ? (
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={disabled} onChange={(e) => setDisabled(e.target.checked)} />
@@ -494,14 +495,14 @@ function PayBill(props: { bill: Bill; onClose: () => void; onPaid: () => void })
       <div className="space-y-4 text-sm">
         {err ? <p className="text-rose-600">{translate(err)}</p> : null}
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Amount"><input className={field} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
-          <Field label="Date"><input type="date" className={field} value={date} min={b.bill_date} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>
+          <Field label="Amount"><Input density="sm" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+          <Field label="Date"><Input density="sm" type="date" value={date} min={b.bill_date} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>
           <Field label="Paid by">
-            <select className={field} value={mode} onChange={(e) => setMode(e.target.value)}>
+            <Select density="sm" value={mode} onChange={(e) => setMode(e.target.value)}>
               {modes.map((m) => <option key={m} value={m}>{translate(m)}</option>)}
-            </select>
+            </Select>
           </Field>
-          <Field label="Reference"><input className={field} value={reference} onChange={(e) => setReference(e.target.value)} /></Field>
+          <Field label="Reference"><Input density="sm" value={reference} onChange={(e) => setReference(e.target.value)} /></Field>
         </div>
         <p className="text-sm text-zinc-500">{translate("This records the payment. It does not take cash from a till.")}</p>
       </div>
@@ -521,7 +522,7 @@ function CancelBill(props: { bill: Bill; onClose: () => void; onDone: () => void
       footer={<Footer busy={busy} disabled={!reason.trim()} label="Cancel bill" onClose={props.onClose} onSave={() => void run()} />}>
       <div className="space-y-4 text-sm">
         {err ? <p className="text-rose-600">{translate(err)}</p> : null}
-        <Field label="Why"><textarea className={field} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
+        <Field label="Why"><Textarea density="sm" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
       </div>
     </Sheet>
   )

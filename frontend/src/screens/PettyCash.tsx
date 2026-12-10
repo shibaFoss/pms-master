@@ -8,6 +8,7 @@ import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { fmtAmount } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
+import { Input, Select } from "../components/ui/input"
 
 
 const inr = (n: unknown) =>
@@ -167,9 +168,7 @@ export default function PettyCash() {
           <span className="mb-1 block text-zinc-600">
             {t("Imprest for this property")}
           </span>
-          <input
-            className="w-40 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm"
-            inputMode="decimal"
+          <Input density="md" fluid className="w-40" inputMode="decimal"
             value={imprestAmt}
             onChange={(e) => setImprestAmt(e.target.value)}
           />
@@ -200,30 +199,22 @@ export default function PettyCash() {
           </p>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2">
-          <input
-            className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-            placeholder={t("Payee")}
+          <Input density="md" fluid placeholder={t("Payee")}
             value={payee}
             onChange={(e) => setPayee(e.target.value)}
           />
-          <input
-            className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-            placeholder={t("Amount")}
+          <Input density="md" fluid placeholder={t("Amount")}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
           />
-          <select
-            className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-            value={category}
+          <Select density="md" fluid value={category}
             onChange={(e) => setCategory(e.target.value)}
           >
             {CATS.map((c) => (
               <option key={c} value={c}>{translate(c)}</option>
             ))}
-          </select>
-          <input
-            className="rounded-lg border border-zinc-300 px-3 py-2 text-sm sm:col-span-2"
-            placeholder={t("Reason")}
+          </Select>
+          <Input density="md" fluid className="sm:col-span-2" placeholder={t("Reason")}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />

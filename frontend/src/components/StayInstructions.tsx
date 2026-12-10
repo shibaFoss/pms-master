@@ -10,6 +10,7 @@ import { serverError } from "../lib/resource"
 import { Button } from "./ui/button"
 import { cn } from "../lib/utils"
 import { t as translate, useUILanguage } from "../lib/i18n"
+import { Input, Select } from "./ui/input"
 
 const DEPARTMENTS = ["Housekeeping", "Front Desk", "F&B", "Concierge", "Transport", "Maintenance", "Security"]
 
@@ -123,22 +124,18 @@ export default function StayInstructions({
 
       {canAdd && (
         <div className="mt-3 flex flex-wrap gap-2">
-          <select
+          <Select density="sm" fluid
             aria-label={translate("For")}
             value={dept}
-            onChange={(e) => setDept(e.target.value)}
-            className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
-          >
+            onChange={(e) => setDept(e.target.value)} >
             {DEPARTMENTS.map((d) => (
               <option key={d} value={d}>{translate(d)}</option>
             ))}
-          </select>
-          <input
+          </Select>
+          <Input density="sm" fluid className="min-w-0 flex-1"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={translate("e.g. Fruit basket before arrival")}
-            className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
-          />
+            placeholder={translate("e.g. Fruit basket before arrival")} />
           <Button
             variant="outline"
             disabled={busy || !text.trim()}

@@ -6,14 +6,7 @@ import { useCallback, useEffect, useState } from "react"
 import { CheckCircle2, Download, FileText, MoonStar, TriangleAlert } from "lucide-react"
 import { Link, useNavigate } from "react-router-dom"
 import { getCurrentProperty } from "../lib/api"
-import {
-  auditHistory,
-  eodOverview,
-  rebuildAuditPack,
-  recoverStuckBusinessDate,
-  type OverviewRow,
-  type RunRow,
-} from "../lib/eod"
+import { auditHistory, eodOverview, rebuildAuditPack, recoverStuckBusinessDate, type OverviewRow, type RunRow } from "../lib/eod"
 import { serverError } from "../lib/resource"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
@@ -22,7 +15,8 @@ import { cur, fmtAmount } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 import { fmtDay } from "./AuditPack"
 import { downloadCsv } from "../lib/csv"
-
+import { Input, Select } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
 
 const amount = (n: unknown) =>
   fmtAmount(n ?? 0)
@@ -102,7 +96,6 @@ export default function EndOfDay() {
     }
   }
 
-
   const exportHistory = () =>
     downloadCsv(
       `night-audits-${histProp}${from ? `-from-${from}` : ""}${to ? `-to-${to}` : ""}`,
@@ -119,7 +112,7 @@ export default function EndOfDay() {
           {t("Close each property's business date. The automatic audit does the same at the time set in Settings, Front Desk.")}
         </p>
       </div>
-      {err && <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(err)}</p>}
+      {err && <Banner kind="error">{translate(err)}</Banner>}
       {!rows && !err && <p className="text-sm text-zinc-400">{t("Loading…")}</p>}
       <div className="grid gap-4 lg:grid-cols-2">
         {(rows ?? []).map((r) => (
@@ -162,16 +155,16 @@ export default function EndOfDay() {
             </CardHeader>
             <CardContent className="pt-3">
               {r.stuck_date && (
-                <p className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                <Banner kind="error" className="mb-3">
                   {t("The night audit already closed {d}, but the business date did not move. Advance it without posting again.", {
                     d: fmtDay(r.stuck_date.business_date),
                   })}
-                </p>
+                </Banner>
               )}
               {r.held && !r.stuck_date && (
-                <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                <Banner kind="warning" className="mb-3">
                   {t("The scheduled audit held the date. Clear the blockers, then close the day.")}
-                </p>
+                </Banner>
               )}
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <Count label={translate("Arrivals pending")} n={r.arrivals_pending} />
@@ -221,26 +214,22 @@ export default function EndOfDay() {
           <CardTitle>{t("Audit history")}</CardTitle>
           <div className="flex flex-wrap items-center gap-2">
             {(rows?.length ?? 0) > 1 && (
-              <select
-                className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
-                value={histProp}
+              <Select density="sm" fluid value={histProp}
                 onChange={(e) => setHistProp(e.target.value)}
                 aria-label={t("Property")}
               >
                 {rows!.map((r) => (
                   <option key={r.property} value={r.property}>{r.property_name}</option>
                 ))}
-              </select>
+              </Select>
             )}
             <label className="flex items-center gap-1 text-sm text-zinc-500">
               {t("From")}
-              <input type="date" value={from} onChange={(e) => setFrom(e.target.value)}
-                className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-sm" />
+              <Input density="md" fluid type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
             </label>
             <label className="flex items-center gap-1 text-sm text-zinc-500">
               {t("To")}
-              <input type="date" value={to} onChange={(e) => setTo(e.target.value)}
-                className="rounded-lg border border-zinc-300 bg-white px-2 py-1 text-sm" />
+              <Input density="md" fluid type="date" value={to} onChange={(e) => setTo(e.target.value)} />
             </label>
             <Button variant="outline" disabled={!history.length} onClick={exportHistory}>
               <Download className="size-4" aria-hidden />

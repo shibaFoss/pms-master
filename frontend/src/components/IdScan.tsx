@@ -12,6 +12,7 @@ import { call, getCurrentProperty } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { useT } from "../lib/i18n"
 import { Button } from "./ui/button"
+import { Textarea } from "./ui/input"
 
 export interface IdRead {
   id_type: string
@@ -106,14 +107,12 @@ export default function IdScan({ onRead, onClose }: {
       {camera ? (
         <video ref={video} playsInline muted className="max-h-56 w-full rounded-lg bg-zinc-900 object-contain" />
       ) : (
-        <textarea
+        <Textarea density="md" className="resize-none font-mono"
           ref={box}
           rows={2}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={t("Scan the passport strip or the QR on the card now. Or paste what the scanner read.")}
-          className="w-full resize-none rounded-lg border border-zinc-300 bg-white px-3 py-2 font-mono text-xs focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
-          autoComplete="off"
+          placeholder={t("Scan the passport strip or the QR on the card now. Or paste what the scanner read.")} autoComplete="off"
           spellCheck={false}
         />
       )}

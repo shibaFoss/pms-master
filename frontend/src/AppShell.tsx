@@ -22,24 +22,10 @@ import ErrorBoundary from "./components/ErrorBoundary"
 import SetupNag from "./components/SetupNag"
 import { Avatar } from "./components/ui/avatar"
 import { Button } from "./components/ui/button"
-import {
-  appForPath,
-  useConnectedApps,
-  itemVisible,
-  visibleApps,
-  type AppDef,
-  type AppNavItem,
-} from "./lib/apps"
+import { appForPath, useConnectedApps, itemVisible, visibleApps, type AppDef, type AppNavItem } from "./lib/apps"
 import ConnectedAppIcon from "./components/ConnectedAppIcon"
 import { Select } from "./components/ui/input"
-import {
-  call,
-  enabledModules,
-  getCurrentProperty,
-  myProperties,
-  setCurrentProperty,
-  type PropertyRow,
-} from "./lib/api"
+import { call, enabledModules, getCurrentProperty, myProperties, setCurrentProperty, type PropertyRow } from "./lib/api"
 import { asset } from "./lib/asset"
 import { useAuth } from "./lib/auth"
 import { subscribeRealtime } from "./lib/realtime"
@@ -55,7 +41,6 @@ import NotificationHost from "./components/NotificationHost"
 import NotificationBell from "./components/NotificationBell"
 import CashierPinDialog from "./components/CashierPinDialog"
 import { useCashierAuth } from "./lib/cashierAuth"
-
 
 // On-demand UI kept out of the entry chunk: the booking dialog opens on
 // request; the palette and help panel load right after the shell paints.

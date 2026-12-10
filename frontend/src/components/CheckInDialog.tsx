@@ -30,14 +30,9 @@ import DepositPanel, { type DepositState } from "./DepositPanel"
 import SecurityDepositPanel, { type SecurityDepositState } from "./SecurityDepositPanel"
 import RoomChangeDialog from "./RoomChangeDialog"
 import TillCard, { type TillState } from "./TillCard"
-import {
-  StepFlowFooter,
-  StepFlowHeader,
-  useStepFlow,
-  type FlowStep,
-} from "./StepFlow"
+import { StepFlowFooter, StepFlowHeader, useStepFlow, type FlowStep } from "./StepFlow"
 import { Input, Select, Textarea } from "./ui/input"
-
+import { Banner } from "./ui/toast"
 
 /* Guided check-in: one decision per screen, in the property's order
    (Settings > Front desk > Check-in steps). Only the room hard-blocks
@@ -649,7 +644,7 @@ export default function CheckInDialog(props: {
         }
       >
         <div className="space-y-4">
-          <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-emerald-900">
+          <Banner kind="success">
             <CircleCheck className="mt-0.5 size-6 shrink-0 text-emerald-600" aria-hidden />
             <div>
               <p className="text-lg font-semibold">
@@ -663,7 +658,7 @@ export default function CheckInDialog(props: {
                   : t("No keys recorded.")}
               </p>
             </div>
-          </div>
+          </Banner>
           {(finished.keys?.message || keyMessage) && (
             <p className="flex items-start gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-700">
               <KeyRound className="mt-0.5 size-4 shrink-0 text-zinc-500" aria-hidden />
@@ -785,14 +780,14 @@ export default function CheckInDialog(props: {
           {nav.current === "guest_ids" && (
             <div className="space-y-4">
               {flow.ids.online && (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+                <Banner kind="success">
                   <p className="font-semibold">{t("Done online")}</p>
                   <p>
                     {t("The guest checked in online{when}. Check what they sent against the guest at the desk.", {
                       when: flow.ids.precheckin_on ? ` (${when(flow.ids.precheckin_on)})` : "",
                     })}
                   </p>
-                </div>
+                </Banner>
               )}
               <dl className="divide-y divide-zinc-100 rounded-xl border border-zinc-200 bg-white px-4">
                 <Row label={t("Name")} value={flow.guest.full_name} strong />
@@ -1050,9 +1045,9 @@ export default function CheckInDialog(props: {
                 </div>
               )}
               {payer === "Company" && otaBilled && flow.billing.company && (
-                <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                <Banner kind="success">
                   {t("The room is billed to {account}. The guest pays only the extras.", { account: otaBilled })}
-                </p>
+                </Banner>
               )}
               {payer === "OTA prepaid" && flow.billing.ota_offer && (
                 <OtaAccountOffer offer={flow.billing.ota_offer} busy={busy} onBill={(a) => void billToOtaAccount(a)} />
@@ -1161,11 +1156,11 @@ export default function CheckInDialog(props: {
                 />
               )}
               {flow.deposit.satisfied ? (
-                <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+                <Banner kind="success">
                   {flow.deposit.security.status === "Waived"
                     ? t("Security deposit waived. Continue.")
                     : t("Security deposit is taken. Continue.")}
-                </p>
+                </Banner>
               ) : (
                 <p className="text-sm font-medium text-rose-700">
                   {t("Take the security deposit or waive it with a reason to continue.")}
@@ -1185,9 +1180,9 @@ export default function CheckInDialog(props: {
                 <Printer className="size-5" aria-hidden /> {t("Open the card to show or print")}
               </a>
               {flow.grc.signed && !signature && (
-                <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+                <Banner kind="success">
                   {t("The guest already signed (online or earlier). Continue, or ask them to sign again below.")}
-                </p>
+                </Banner>
               )}
               <div>
                 <p className="mb-1 text-sm font-medium text-zinc-700">{t("Guest signs here")}</p>
@@ -1245,10 +1240,10 @@ export default function CheckInDialog(props: {
           {nav.current === "guest_requests" && (
             <div className="space-y-4">
               {r.special_requests && (
-                <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                <Banner kind="warning">
                   <span className="font-semibold">{t("Booking notes")}: </span>
                   {r.special_requests}
-                </p>
+                </Banner>
               )}
               <div className="flex flex-wrap gap-2">
                 {flow.request_presets.map((p) => {
@@ -1291,9 +1286,9 @@ export default function CheckInDialog(props: {
           {nav.current === "room_charges" && (
             <div className="space-y-3">
               {flow.room_charges.recommend_block && (
-                <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                <Banner kind="warning">
                   {t("The OTA paid the room and nothing is held for extras. Blocking charges to the room is safer.")}
-                </p>
+                </Banner>
               )}
               <Choice
                 selected={allowCharges === true}
@@ -1326,7 +1321,7 @@ export default function CheckInDialog(props: {
             <div className="space-y-3">
               <h3 className="text-lg font-semibold text-zinc-900">{t("Check-in summary")}</h3>
               {earlyTo && early && (
-                <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                <Banner kind="warning">
                   {t("Booked to arrive {date}. Checking in now moves the arrival to {target}: {n} extra night(s), total {old} → {new}.", {
                     date: r.check_in_date,
                     target: earlyTo,
@@ -1334,7 +1329,7 @@ export default function CheckInDialog(props: {
                     old: fmtMoney(early.current_amount),
                     new: fmtMoney(early.new_amount),
                   })}
-                </p>
+                </Banner>
               )}
               <ul className="divide-y divide-zinc-100 rounded-xl border border-zinc-200 bg-white">
                 {flow.steps
@@ -1389,9 +1384,9 @@ export default function CheckInDialog(props: {
                   {t("Assign a room before check-in.")}
                 </p>
               ) : softPending > 0 ? (
-                <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                <Banner kind="warning">
                   {tn(softPending, "{n} item left for after check-in. The guest can go to the room now.", "{n} items left for after check-in. The guest can go to the room now.")}
-                </p>
+                </Banner>
               ) : (
                 <p className="text-sm text-zinc-600">{t("Ready. Check the guest in.")}</p>
               )}

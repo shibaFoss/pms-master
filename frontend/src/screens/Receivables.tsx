@@ -13,6 +13,8 @@ import { downloadCsv } from "../lib/csv"
 import CityLedgerPayment from "./CityLedgerPayment"
 import AllowanceRequests from "../components/AllowanceRequests"
 import { serverLang, t as translate, useUILanguage } from "../lib/i18n"
+import { Banner } from "../components/ui/toast"
+import { Input, Select, Textarea } from "../components/ui/input"
 
 // Accounts receivable: the company accounts the hotel bills on credit.
 // /receivables lists them; /receivables/:account is one account - its bills,
@@ -169,8 +171,6 @@ type Account = {
   payment_pin_required?: boolean
 }
 
-const field = "w-full rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-
 export default function Receivables() {
   const { account } = useParams()
   return account ? <AccountPage account={account} /> : <AccountList />
@@ -271,7 +271,7 @@ function AccountList() {
         ) : null}
       </div>
       {err ? <p className="text-sm text-rose-600">{translate(err)}</p> : null}
-      {notice ? <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{notice}</p> : null}
+      {notice ? <Banner kind="success">{notice}</Banner> : null}
       <WithheldTax />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" role="group" aria-label={translate("Show")}>
@@ -295,9 +295,7 @@ function AccountList() {
 
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center gap-3">
-          <input
-            className="w-full max-w-xs rounded-lg border border-zinc-300 px-3 py-1.5 text-sm"
-            aria-label={translate("Search company, account no. or contact")}
+          <Input density="sm" className="max-w-xs" aria-label={translate("Search company, account no. or contact")}
             placeholder={translate("Search company, account no. or contact")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -494,12 +492,12 @@ function AccountPage({ account }: { account: string }) {
         ) : null}
       </div>
       {err ? <p className="text-sm text-rose-600">{translate(err)}</p> : null}
-      {notice ? <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{notice}</p> : null}
+      {notice ? <Banner kind="success">{notice}</Banner> : null}
       {acc.restricted ? (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+        <Banner kind="warning">
           {translate("Restricted: no new bills go on this account.")}
           {acc.restricted_reason ? ` ${acc.restricted_reason}` : ""}
-        </p>
+        </Banner>
       ) : null}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -827,8 +825,7 @@ function AccountAction(props: { acc: Account; action: Action; onClose: () => voi
             <p className="text-zinc-600">{translate("The amount comes off the bill and the account as bad debt. Above the approval line a manager approves it first.")}</p>
             <label className="block">
               <span className="mb-1 block text-zinc-500">{translate("Amount")}</span>
-              <input type="number" min="0" step="0.01" max={a.item.outstanding} className={field}
-                value={amount} onChange={(e) => setAmount(e.target.value)} />
+              <Input density="sm" type="number" min="0" step="0.01" max={a.item.outstanding} value={amount} onChange={(e) => setAmount(e.target.value)} />
             </label>
           </>
         ) : null}
@@ -848,26 +845,25 @@ function AccountAction(props: { acc: Account; action: Action; onClose: () => voi
         {a.kind === "reverse" || a.kind === "writeoff" ? (
           <label className="block">
             <span className="mb-1 block text-zinc-500">{translate("Reason")}</span>
-            <select className={field} value={code} onChange={(e) => setCode(e.target.value)}>
+            <Select density="sm" value={code} onChange={(e) => setCode(e.target.value)}>
               {(codes.length ? codes : a.kind === "writeoff"
                 ? [{ name: "ADJ-BADDEBT", description: "Bad debt - the company will not pay" }]
                 : [{ name: "REV-BOUNCE", description: "Cheque bounced" }]).map((c) => (
                 <option key={c.name} value={c.name}>{translate(c.description)}</option>
               ))}
-            </select>
+            </Select>
           </label>
         ) : null}
         {a.kind !== "confirm" && !clearing ? (
           <label className="block">
             <span className="mb-1 block text-zinc-500">{needsNote ? translate("Note") : translate("Note (optional)")}</span>
-            <textarea className={field} rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+            <Textarea density="sm" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
           </label>
         ) : null}
         {askPin ? (
           <label className="block">
             <span className="mb-1 block text-zinc-500">{pinOptional ? translate("Your PIN (if asked)") : translate("Your cashier PIN")}</span>
-            <input type="password" inputMode="numeric" autoComplete="off" className={field}
-              value={pin} onChange={(e) => setPin(e.target.value)} />
+            <Input density="sm" type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={(e) => setPin(e.target.value)} />
           </label>
         ) : null}
       </div>
@@ -955,8 +951,7 @@ function DocumentPreview(props: {
         {props.kind === "monthly" ? (
           <label className="flex items-center gap-2 text-zinc-600">
             {translate("Month")}
-            <input type="month" value={props.month} onChange={(e) => props.onMonth(e.target.value)}
-              className="rounded-lg border border-zinc-300 px-2 py-1" />
+            <Input density="md" fluid type="month" value={props.month} onChange={(e) => props.onMonth(e.target.value)} />
           </label>
         ) : null}
         {err ? <p className="text-rose-600">{translate(err)}</p> : null}
@@ -1061,10 +1056,10 @@ function AccountSetup(props: { acc?: Account; onClose: () => void; onSaved: (acc
         {!a ? (
           <label className="block">
             <span className="mb-1 block text-zinc-500">{translate("Company")}</span>
-            <select className={field} value={company} onChange={(e) => setCompany(e.target.value)} autoFocus>
+            <Select density="sm" value={company} onChange={(e) => setCompany(e.target.value)} autoFocus>
               <option value="">{translate("Pick a company…")}</option>
               {companies.map((c) => <option key={c.name} value={c.name}>{c.company_name || c.name}</option>)}
-            </select>
+            </Select>
             <span className="mt-1 block text-xs text-zinc-400">
               {translate("Not listed? Add it under Companies first. Opening an account puts the company on credit.")}
             </span>
@@ -1072,12 +1067,12 @@ function AccountSetup(props: { acc?: Account; onClose: () => void; onSaved: (acc
         ) : null}
         <label className="block">
           <span className="mb-1 block text-zinc-500">{translate("Account number")}</span>
-          <input className={field} value={number} maxLength={40} placeholder={translate("Leave blank to number it for you")}
+          <Input density="sm" value={number} maxLength={40} placeholder={translate("Leave blank to number it for you")}
             onChange={(e) => setNumber(e.target.value)} />
         </label>
         <label className="block">
           <span className="mb-1 block text-zinc-500">{translate("Credit limit")}</span>
-          <input className={field} type="number" min="0" step="0.01" inputMode="decimal" value={limit}
+          <Input density="sm" type="number" min="0" step="0.01" inputMode="decimal" value={limit}
             placeholder={translate("0 = no limit")} onChange={(e) => setLimit(e.target.value)} />
         </label>
         <div>
@@ -1088,13 +1083,13 @@ function AccountSetup(props: { acc?: Account; onClose: () => void; onSaved: (acc
           {!useDefault ? (
             <label className="mt-2 block">
               <span className="mb-1 block text-zinc-500">{translate("Days to pay after the invoice date")}</span>
-              <input className={field} type="number" min="0" step="1" value={days} onChange={(e) => setDays(e.target.value)} />
+              <Input density="sm" type="number" min="0" step="1" value={days} onChange={(e) => setDays(e.target.value)} />
             </label>
           ) : null}
         </div>
         <label className="block">
           <span className="mb-1 block text-zinc-500">{translate("Billing address")}</span>
-          <textarea className={field} rows={3} value={address} onChange={(e) => setAddress(e.target.value)} />
+          <Textarea density="sm" rows={3} value={address} onChange={(e) => setAddress(e.target.value)} />
         </label>
         <div className="rounded-lg border border-zinc-200 p-3">
           <label className="flex items-center gap-2">
@@ -1102,7 +1097,7 @@ function AccountSetup(props: { acc?: Account; onClose: () => void; onSaved: (acc
             {translate("Restricted: take no new bills")}
           </label>
           {restricted ? (
-            <input className={`${field} mt-2`} value={reason} maxLength={140}
+            <Input density="sm" className="mt-2" value={reason} maxLength={140}
               placeholder={translate("Why (shown to whoever tries to bill it)")}
               onChange={(e) => setReason(e.target.value)} />
           ) : null}
@@ -1212,13 +1207,13 @@ function NewInvoice(props: { acc: Account; onClose: () => void; onCreated: (invo
         {needsOverride ? (
           <label className="block rounded-lg border border-amber-200 bg-amber-50 p-3">
             <span className="mb-1 block text-amber-900">{translate("Override credit control - say why (it is logged)")}</span>
-            <input className={field} value={override} maxLength={140} onChange={(e) => setOverride(e.target.value)} />
+            <Input density="sm" value={override} maxLength={140} onChange={(e) => setOverride(e.target.value)} />
           </label>
         ) : null}
 
         <label className="block max-w-md">
           <span className="mb-1 block text-zinc-500">{translate("Reference (PO number, event, contract)")}</span>
-          <input className={field} value={reference} maxLength={140} onChange={(e) => setReference(e.target.value)} />
+          <Input density="sm" value={reference} maxLength={140} onChange={(e) => setReference(e.target.value)} />
         </label>
 
         <div className="overflow-x-auto">
@@ -1240,29 +1235,29 @@ function NewInvoice(props: { acc: Account; onClose: () => void; onCreated: (invo
                 return (
                   <tr key={i} className="border-t border-zinc-100 align-top">
                     <td className="py-2 pr-2">
-                      <select className={field} value={l.charge_type} onChange={(e) => set(i, { charge_type: e.target.value })}>
+                      <Select density="sm" value={l.charge_type} onChange={(e) => set(i, { charge_type: e.target.value })}>
                         {BILLABLE.map((c) => <option key={c} value={c}>{codes[c] ?? translate(c)}</option>)}
-                      </select>
+                      </Select>
                     </td>
                     <td className="py-2 pr-2">
-                      <input className={field} value={l.description} maxLength={140}
+                      <Input density="sm" value={l.description} maxLength={140}
                         onChange={(e) => set(i, { description: e.target.value })} />
                     </td>
                     <td className="py-2 pr-2">
-                      <input className={`${field} text-right`} type="number" min="0" step="0.01" inputMode="decimal"
+                      <Input density="sm" className="text-right" type="number" min="0" step="0.01" inputMode="decimal"
                         value={l.amount} onChange={(e) => set(i, { amount: e.target.value })} />
                     </td>
                     <td className="py-2 pr-2">
-                      <input className={`${field} text-right`} type="number" min="1" step="1"
+                      <Input density="sm" className="text-right" type="number" min="1" step="1"
                         value={l.qty} onChange={(e) => set(i, { qty: e.target.value })} />
                     </td>
                     <td className="py-2 pr-2">
-                      <select className={field} value={fnb ?? l.gst_rate} disabled={fnb != null}
+                      <Select density="sm" value={fnb ?? l.gst_rate} disabled={fnb != null}
                         title={fnb != null ? translate("Food & beverage is taxed at the hotel's F&B rate") : undefined}
                         onChange={(e) => set(i, { gst_rate: Number(e.target.value) })}>
                         {Array.from(new Set([...loc.tax_rates, ...(fnb != null ? [fnb] : [])])).map((r) =>
                           <option key={r} value={r}>{r}%</option>)}
-                      </select>
+                      </Select>
                     </td>
                     <td className="py-2 pr-2 pt-3.5 text-right tabular-nums">
                       {fmtMoney(net(l) + Math.round(net(l) * rateOf(l)) / 100)}
@@ -1439,16 +1434,16 @@ function TransferInvoice(props: { acc: Account; item: OpenItem; onClose: () => v
         </p>
         <label className="block">
           <span className="mb-1 block text-zinc-500">{translate("Bill to")}</span>
-          <select className={field} value={to} onChange={(e) => setTo(e.target.value)} autoFocus>
+          <Select density="sm" value={to} onChange={(e) => setTo(e.target.value)} autoFocus>
             <option value="">{translate("Pick an account…")}</option>
             {accounts.map((a) => (
               <option key={a.name} value={a.name}>{a.company_name}{a.account_number ? ` · ${a.account_number}` : ""}</option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="block">
           <span className="mb-1 block text-zinc-500">{translate("Note (optional)")}</span>
-          <input className={field} value={reason} maxLength={140} onChange={(e) => setReason(e.target.value)} />
+          <Input density="sm" value={reason} maxLength={140} onChange={(e) => setReason(e.target.value)} />
         </label>
       </div>
     </Sheet>
@@ -1522,9 +1517,9 @@ function WithheldTax({ account }: { account?: string }) {
               </div>
               {open === r.name ? (
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <input autoFocus className={field + " max-w-48"} placeholder={translate("Certificate number")}
+                  <Input density="sm" className="max-w-48" autoFocus placeholder={translate("Certificate number")}
                     value={no} onChange={(e) => setNo(e.target.value)} maxLength={140} />
-                  <input className={field + " max-w-48"} placeholder={translate("Period (e.g. Q3 FY2026-27)")}
+                  <Input density="sm" className="max-w-48" placeholder={translate("Period (e.g. Q3 FY2026-27)")}
                     value={period} onChange={(e) => setPeriod(e.target.value)} maxLength={140} />
                   <Button disabled={!no.trim()} onClick={() => void save(r.name)}>{translate("Save")}</Button>
                   <Button variant="ghost" onClick={() => setOpen(null)}>{translate("Cancel")}</Button>

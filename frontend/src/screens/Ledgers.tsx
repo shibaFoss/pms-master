@@ -8,6 +8,8 @@ import { DataTable } from "../components/ui/data-table"
 import { fmtMoney } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
 import { CheckCircle2, Info, TriangleAlert } from "lucide-react"
+import { Banner } from "../components/ui/toast"
+import { Input } from "../components/ui/input"
 
 const inr = fmtMoney
 
@@ -135,7 +137,6 @@ export default function Ledgers() {
     void load()
   }, [load])
 
-  const dateInput = "rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
   const helpCard = help ? helpFor()[help] : undefined
 
   return (
@@ -149,12 +150,12 @@ export default function Ledgers() {
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-1.5 text-sm text-zinc-500">
             {translate("From")}
-            <input type="date" className={dateInput} value={from} max={date || undefined}
+            <Input density="sm" fluid type="date" value={from} max={date || undefined}
               onChange={(e) => setFrom(e.target.value)} />
           </label>
           <label className="flex items-center gap-1.5 text-sm text-zinc-500">
             {translate("To")}
-            <input type="date" className={dateInput} value={date} onChange={(e) => setDate(e.target.value)} />
+            <Input density="sm" fluid type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </label>
         </div>
       </div>
@@ -167,12 +168,12 @@ export default function Ledgers() {
           {translate("Balances as of {v0}. The check against folios runs for the current business date only.", { v0: String(date) })}
         </p>
       ) : inBalance ? (
-        <p className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-800">
+        <Banner kind="success">
           <CheckCircle2 className="size-4" aria-hidden />
           {translate("Folios and ledgers agree.")}
-        </p>
+        </Banner>
       ) : (
-        <div className="flex flex-wrap items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <Banner kind="warning">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           <div className="min-w-0 flex-1">
             <p className="font-medium">
@@ -190,7 +191,7 @@ export default function Ledgers() {
               ))}
             </ul>
           </div>
-        </div>
+        </Banner>
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

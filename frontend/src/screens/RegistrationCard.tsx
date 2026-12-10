@@ -10,6 +10,8 @@ import { serverError } from "../lib/resource"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import RoomChangeDialog from "../components/RoomChangeDialog"
+import { Input, Select } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
 
 
 /** Printable Guest Registration Card (GRC) - sign at check-in. */
@@ -125,10 +127,6 @@ const emptyOccupant = (): Occupant => ({
   id_type: "", id_number: "", phone: "",
 })
 
-const editInputCls =
-  "rounded-lg border border-zinc-300 bg-white px-2 py-1 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
-
 /** One occupant's arrival or departure: a time the desk can correct, or
  *  stamp with the current time. Empty is sent as null (clears it). */
 function OccupantTime(props: {
@@ -141,10 +139,8 @@ function OccupantTime(props: {
   return (
     <span className="flex items-center gap-1 text-xs text-zinc-500">
       {props.label}
-      <input
-        type="datetime-local"
-        className={`${editInputCls} w-44`}
-        aria-label={props.label}
+      <Input density="md" fluid className="w-44"
+        type="datetime-local" aria-label={props.label}
         value={props.value ? toDatetimeLocalValue(props.value) : ""}
         onChange={(e) => props.onChange(toServer(e.target.value))}
       />
@@ -207,34 +203,26 @@ function OccupantsEditor(props: {
       <div className="space-y-2">
         {rows.map((o, i) => (
           <div key={i} className="flex flex-wrap items-center gap-1.5">
-            <input
-              className={`${editInputCls} w-40`}
-              placeholder={translate("Full name")}
+            <Input density="md" fluid className="w-40" placeholder={translate("Full name")}
               value={o.full_name}
               onChange={(e) => set(i, { full_name: e.target.value })}
             />
-            <input
-              className={`${editInputCls} w-16`}
-              type="number"
+            <Input density="md" fluid className="w-16" type="number"
               placeholder={translate("Age")}
               value={o.age ?? ""}
               onChange={(e) =>
                 set(i, { age: e.target.value === "" ? null : Number(e.target.value) })
               }
             />
-            <select
-              className={editInputCls}
-              value={o.gender ?? ""}
+            <Select density="md" fluid value={o.gender ?? ""}
               onChange={(e) => set(i, { gender: e.target.value })}
             >
               <option value="">{translate("Gender")}</option>
               {["Male", "Female", "Other"].map((g) => (
                 <option key={g} value={g}>{translate(g)}</option>
               ))}
-            </select>
-            <input
-              className={`${editInputCls} w-24`}
-              placeholder={translate("Nationality")}
+            </Select>
+            <Input density="md" fluid className="w-24" placeholder={translate("Nationality")}
               value={o.nationality ?? ""}
               onChange={(e) => set(i, { nationality: e.target.value })}
             />
@@ -244,9 +232,7 @@ function OccupantsEditor(props: {
                 title={translate("Children's data: the register needs only name and age, so no ID is kept")}
               >{translate("Under ")}{loc.adult_age}{translate(": name and age only")}</span>
             ) : (<>
-            <select
-              className={editInputCls}
-              value={o.id_type ?? ""}
+            <Select density="md" fluid value={o.id_type ?? ""}
               onChange={(e) => set(i, { id_type: e.target.value })}
             >
               <option value="">{translate("ID type")}</option>
@@ -257,10 +243,8 @@ function OccupantsEditor(props: {
               ].map((t) => (
                 <option key={t} value={t}>{translate(t)}</option>
               ))}
-            </select>
-            <input
-              className={`${editInputCls} w-36`}
-              placeholder={translate("ID number")}
+            </Select>
+            <Input density="md" fluid className="w-36" placeholder={translate("ID number")}
               value={o.id_number ?? ""}
               onChange={(e) => set(i, { id_number: e.target.value })}
             />
@@ -377,10 +361,8 @@ function ActualTimeRow(props: {
       <span className="w-40 shrink-0 text-zinc-500">{translate(props.label)}</span>
       {editing ? (
         <span className="flex min-w-0 flex-wrap items-center justify-end gap-1 print:hidden">
-          <input
-            type="datetime-local"
-            className="min-w-0 rounded-lg border border-zinc-300 px-2 py-1 text-sm"
-            value={val}
+          <Input density="md" fluid className="min-w-0"
+            type="datetime-local" value={val}
             onChange={(e) => {
               setVal(e.target.value)
               setError(null)
@@ -490,10 +472,9 @@ function ReadIdButton({ guest, idType, idTypes, onDone }: {
         <input type="checkbox" className="mt-0.5" checked={told} onChange={(e) => setTold(e.target.checked)} />
         {t("Guest told their ID is read by our verification partner")}
       </label>
-      <select value={type} onChange={(e) => setType(e.target.value)}
-        className="rounded border border-zinc-200 px-1 py-0.5 text-xs" aria-label={t("ID type to read")}>
+      <Select density="md" fluid value={type} onChange={(e) => setType(e.target.value)} aria-label={t("ID type to read")}>
         {idTypes.map((x) => <option key={x} value={x}>{t(x)}</option>)}
-      </select>
+      </Select>
       <button type="button" disabled={busy || !told}
         className="font-medium text-brand-700 hover:underline disabled:opacity-50"
         title={t("PMS Master Verify reads the ID and fills the profile. Charged per read to your PMS Master Connect wallet.")}
@@ -547,9 +528,9 @@ export default function RegistrationCard() {
 
   if (error && !d)
     return (
-      <div className="mx-auto max-w-2xl rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+      <Banner kind="error" className="mx-auto max-w-2xl">
         {translate(error)}
-      </div>
+      </Banner>
     )
   if (!d) return <p className="py-10 text-center text-zinc-400">{t("Loading…")}</p>
 
@@ -630,9 +611,9 @@ export default function RegistrationCard() {
       </div>
 
       {error && (
-        <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 print:hidden">
+        <Banner kind="error" className="mb-3 print:hidden">
           {translate(error)}
-        </div>
+        </Banner>
       )}
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]">

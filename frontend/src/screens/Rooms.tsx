@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useOutletContext, useSearchParams } from "react-router-dom"
-import { BedDouble, Lock, LogIn, LogOut, RefreshCw, Search } from "lucide-react"
+import { BedDouble, Lock, LogIn, LogOut, RefreshCw } from "lucide-react"
 import type { ShellContext } from "../AppShell"
 import { getRoomsBoard, type BoardRoom, type RoomsBoard } from "../lib/rooms"
 import { serverError } from "../lib/resource"
@@ -18,7 +18,9 @@ import CheckOutDialog from "../components/CheckOutDialog"
 import CheckInDialog from "../components/CheckInDialog"
 import RoomChangeDialog from "../components/RoomChangeDialog"
 import { sortFloors } from "../lib/floors"
-
+import { Select } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
+import { SearchInput } from "../components/ui/input"
 
 const NO_FLOOR = "__none__"
 
@@ -183,9 +185,9 @@ export default function Rooms() {
       </div>
 
       {error && (
-        <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">
+        <Banner kind="error" className="mb-4">
           {translate(error)}
-        </div>
+        </Banner>
       )}
 
       {view === "insights" ? (
@@ -193,42 +195,36 @@ export default function Rooms() {
       ) : (
         <>
           <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <label className="relative block min-w-0">
-              <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" />
-              <input
+            <label className="block min-w-0">
+              <SearchInput density="lg"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder={t("Room number or guest")}
                 aria-label={t("Room number or guest")}
-                className="min-h-11 w-full rounded-lg border border-zinc-300 bg-white ps-9 pe-3 text-base"
               />
             </label>
-            <select
+            <Select density="lg" className="min-h-11 min-w-0"
               value={floor}
               onChange={(e) => setFloor(e.target.value)}
-              aria-label={t("Floor")}
-              className="min-h-11 w-full min-w-0 rounded-lg border border-zinc-300 bg-white px-3 text-base"
-            >
+              aria-label={t("Floor")} >
               <option value="all">{t("All floors")}</option>
               {floors.map((f) => (
                 <option key={f} value={f}>
                   {floorLabel(f)}
                 </option>
               ))}
-            </select>
-            <select
+            </Select>
+            <Select density="lg" className="min-h-11 min-w-0"
               value={type}
               onChange={(e) => setType(e.target.value)}
-              aria-label={t("Room type")}
-              className="min-h-11 w-full min-w-0 rounded-lg border border-zinc-300 bg-white px-3 text-base"
-            >
+              aria-label={t("Room type")} >
               <option value="all">{t("All room types")}</option>
               {(board?.room_types ?? []).map((rt) => (
                 <option key={rt.name} value={rt.name}>
                   {rt.room_type_name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div className="mb-4 flex flex-wrap gap-1.5">
             {chips.map((c) => (

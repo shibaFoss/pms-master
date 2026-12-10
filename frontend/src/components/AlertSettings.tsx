@@ -10,7 +10,6 @@ import { previewSound } from "../lib/sound"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
 import { cn } from "../lib/utils"
 
-
 function Switch({ pref, title, hint, disabled }: {
   pref: Pref; title: string; hint: string; disabled?: boolean
 }) {

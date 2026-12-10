@@ -21,7 +21,8 @@ import { cur, fmtAmount, fmtMoney, loadLocale, moneyDigits, moneyLocale } from "
 import { typedAmount } from "../lib/typedAmount"
 import { useT, t as translate } from "../lib/i18n"
 import { hasPerm } from "../lib/can"
-
+import { Banner } from "../components/ui/toast"
+import { Input, Select } from "../components/ui/input"
 
 /** The housekeeper's phone app - big targets, one thumb, zero training. */
 
@@ -242,9 +243,7 @@ export default function HkApp() {
       ) : task.assignment_status === "Assigned" ? (
         rejecting === task.name ? (
           <div className="mt-3 space-y-2">
-            <input
-              className="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base"
-              placeholder={t("Reason (optional)")}
+            <Input density="lg" placeholder={t("Reason (optional)")}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
@@ -387,10 +386,8 @@ export default function HkApp() {
           </div>
           {failing === task.name && (
             <div className="mt-2 space-y-2">
-              <input
-                autoFocus
-                className="w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-base"
-                placeholder={t("What failed (required)")}
+              <Input density="lg"
+                autoFocus placeholder={t("What failed (required)")}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
               />
@@ -448,15 +445,12 @@ export default function HkApp() {
 
       <main className="mx-auto max-w-lg px-3 py-4">
         {notice && (
-          <div
-            role="alert"
-            className="mb-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800"
-          >
+          <Banner kind="error" className="mb-3">
             <span className="flex-1">{notice}</span>
             <button onClick={() => setNotice(null)} aria-label={t("Dismiss")}>
               <X className="size-4" />
             </button>
-          </div>
+          </Banner>
         )}
         {view === "mine" && (
           <>
@@ -627,23 +621,19 @@ export default function HkApp() {
                     </button>
                   ))}
                 </div>
-                <input
-                  className="w-full rounded-xl border border-zinc-300 px-3 py-3 text-base"
-                  placeholder={t("What is it? (e.g. black umbrella)")}
+                <Input density="lg" placeholder={t("What is it? (e.g. black umbrella)")}
                   value={logItem.desc}
                   autoFocus
                   onChange={(e) => setLogItem({ ...logItem, desc: e.target.value })}
                 />
-                <select
-                  className="w-full rounded-xl border border-zinc-300 px-3 py-3 text-base"
-                  value={logItem.room}
+                <Select density="lg" value={logItem.room}
                   onChange={(e) => setLogItem({ ...logItem, room: e.target.value })}
                 >
                   <option value="">{t("Room (optional)")}</option>
                   {(data?.rooms ?? []).map((r) => (
                     <option key={r.name} value={r.name}>{r.room_number}</option>
                   ))}
-                </select>
+                </Select>
                 {logErr && (
                   <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2.5 text-sm text-rose-800">
                     {logErr}
@@ -807,16 +797,12 @@ export default function HkApp() {
                     </button>
                   ))}
                 </div>
-                <input
-                  className="w-full rounded-xl border border-zinc-300 px-3 py-3 text-base"
-                  placeholder={(charge.type === "Minibar" ? t("e.g. 2 cola, 1 water") : t("e.g. 3 shirts pressed"))}
+                <Input density="lg" placeholder={(charge.type === "Minibar" ? t("e.g. 2 cola, 1 water") : t("e.g. 3 shirts pressed"))}
                   value={charge.desc}
                   autoFocus
                   onChange={(e) => setCharge({ ...charge, desc: e.target.value })}
                 />
-                <input
-                  className="w-full rounded-xl border border-zinc-300 px-3 py-3 text-base"
-                  placeholder={t("Amount {cur}", { cur: cur() })}
+                <Input density="lg" placeholder={t("Amount {cur}", { cur: cur() })}
                   inputMode={moneyDigits() > 0 ? "decimal" : "numeric"}
                   value={charge.amount}
                   onChange={(e) => setCharge({ ...charge, amount: e.target.value })}

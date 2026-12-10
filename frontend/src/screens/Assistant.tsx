@@ -12,49 +12,13 @@ import {
   Wrench,
 } from "lucide-react"
 
-import {
-  call,
-  createConversation,
-  deleteConversation,
-  getBookingOptions,
-  getConversation,
-  getCurrentProperty,
-  getSnapshot,
-  listConversations,
-  postRaw,
-  saveConversation,
-  serverError,
-  type BookingOptions,
-  type ChatMsg,
-  type ConversationSummary,
-  type Snapshot,
-} from "../lib/api"
+import { call, createConversation, deleteConversation, getBookingOptions, getConversation, getCurrentProperty, getSnapshot, listConversations, postRaw, saveConversation, serverError, type BookingOptions, type ChatMsg, type ConversationSummary, type Snapshot } from "../lib/api"
 import { agentFailureText, fold, isBasketClear, isBasketClose, spokenHitsChoice } from "../lib/agentMatch"
 import { cn } from "../lib/utils"
 import { cur, moneyLocale } from "../lib/money"
 import { Markdown } from "../lib/markdown"
 import AgentCards, { type AgentCard } from "../components/AgentCards"
-import {
-  flows,
-  menuChoices,
-  menuTiles,
-  splitOptions,
-  startOver,
-  type Answers,
-  type Choice,
-  type FlowId,
-  fitsStep,
-  BASKET_CLEAR,
-  BASKET_DONE,
-  orderFromAnswers,
-  readCart,
-  writeCart,
-  type CartLine,
-  type GuideData,
-  type GuideMenu,
-  type GuideOutlet,
-  type Outcome,
-} from "../components/AgentGuide"
+import { flows, menuChoices, menuTiles, splitOptions, startOver, fitsStep, BASKET_CLEAR, BASKET_DONE, orderFromAnswers, readCart, writeCart, type Answers, type Choice, type FlowId, type CartLine, type GuideData, type GuideMenu, type GuideOutlet, type Outcome } from "../components/AgentGuide"
 import VoiceButton, { agentLang, voiceSupported, type VoiceHandle } from "../components/VoiceButton"
 import type { ShellContext } from "../AppShell"
 import { t as translate, useUILanguage } from "../lib/i18n"

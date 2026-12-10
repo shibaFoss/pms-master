@@ -15,6 +15,8 @@ import CheckInDialog from "./CheckInDialog"
 import CheckOutDialog from "./CheckOutDialog"
 import { CardNetworkPicker } from "./CardNetworkPicker"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
+import { Banner } from "./ui/toast"
+import { Input, Select, Textarea } from "./ui/input"
 
 /** One group, in the order the desk works it. A "What to do next" box
  *  follows the group's stage (quotation, before arrival, arrival day, in
@@ -147,7 +149,6 @@ const STATUS_TONE: Record<string, "green" | "amber" | "zinc"> = {
   "Checked In": "green",
   Confirmed: "amber",
 }
-const inputSm = "rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
 const sectionTitle = "mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500"
 
 export default function GroupControl({
@@ -535,8 +536,8 @@ export default function GroupControl({
         </div>
       )}
 
-      {error && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(error)}</div>}
-      {notice && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</div>}
+      {error && <Banner kind="error">{translate(error)}</Banner>}
+      {notice && <Banner kind="success">{notice}</Banner>}
 
       {/* tabs */}
       <div className="flex gap-1 border-b border-zinc-200" role="tablist">
@@ -605,11 +606,9 @@ export default function GroupControl({
           )}
           {datesOpen && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg bg-zinc-50 px-3 py-2">
-              <input type="date" aria-label={translate("New arrival")} className={inputSm}
-                value={newDates.check_in_date} onChange={(e) => setNewDates({ ...newDates, check_in_date: e.target.value })} />
+              <Input density="sm" fluid type="date" aria-label={translate("New arrival")} value={newDates.check_in_date} onChange={(e) => setNewDates({ ...newDates, check_in_date: e.target.value })} />
               →
-              <input type="date" aria-label={translate("New departure")} className={inputSm}
-                value={newDates.check_out_date} onChange={(e) => setNewDates({ ...newDates, check_out_date: e.target.value })} />
+              <Input density="sm" fluid type="date" aria-label={translate("New departure")} value={newDates.check_out_date} onChange={(e) => setNewDates({ ...newDates, check_out_date: e.target.value })} />
               <Button
                 disabled={busy || !newDates.check_in_date || newDates.check_out_date <= newDates.check_in_date}
                 onClick={() => {
@@ -642,9 +641,7 @@ export default function GroupControl({
               <p className="text-xs text-zinc-500">
                 {translate("Paste Name and Phone from Excel, one guest per line. They fill the ticked rooms, or every room, in order.")}
               </p>
-              <textarea
-                className="h-28 w-full rounded-lg border border-zinc-300 px-3 py-2 font-mono text-sm"
-                value={pasteText}
+              <Textarea density="md" className="h-28 font-mono" value={pasteText}
                 onChange={(e) => setPasteText(e.target.value)}
                 placeholder={"Priya Sharma, 9876543210\nRahul Mehta, 9123456780"}
               />
@@ -698,17 +695,13 @@ export default function GroupControl({
                       {active(r) ? (
                         <div className="space-y-1">
                           <div className="flex items-center gap-1">
-                            <input
-                              className="w-full min-w-32 rounded-lg border border-zinc-300 px-2 py-1 text-sm font-medium"
-                              aria-label={translate("Guest name for {v0}", { v0: r.name })}
+                            <Input density="md" className="min-w-32 font-medium" aria-label={translate("Guest name for {v0}", { v0: r.name })}
                               value={names[r.name]?.guest_name ?? ""}
                               onChange={(e) => setName(r.name, "guest_name", e.target.value)}
                             />
                             {r.is_master && <Star className="size-3.5 shrink-0 text-amber-500" aria-label={translate("Main room")} />}
                           </div>
-                          <input
-                            className="w-full rounded-lg border border-zinc-200 px-2 py-0.5 text-sm"
-                            aria-label={translate("Phone for {v0}", { v0: r.name })}
+                          <Input density="md" aria-label={translate("Phone for {v0}", { v0: r.name })}
                             placeholder={translate("Phone")}
                             value={names[r.name]?.phone ?? ""}
                             onChange={(e) => setName(r.name, "phone", e.target.value)}
@@ -763,16 +756,16 @@ export default function GroupControl({
                 {translate("Add a guest - {v0} room(s) still kept free for the group", { v0: String(stillFree) })}
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <select className={inputSm} value={pick.room_type} onChange={(e) => setPick({ ...pick, room_type: e.target.value })}>
+                <Select density="sm" fluid value={pick.room_type} onChange={(e) => setPick({ ...pick, room_type: e.target.value })}>
                   {d.pickup.filter((p) => p.remaining > 0).map((p) => (
                     <option key={p.room_type} value={p.room_type}>
                       {translate("{v0} ({v1} free)", { v0: p.room_type_name, v1: String(p.remaining) })}
                     </option>
                   ))}
-                </select>
-                <input className={`${inputSm} min-w-40 flex-1`} placeholder={translate("Guest name")}
+                </Select>
+                <Input density="sm" fluid className="min-w-40 flex-1" placeholder={translate("Guest name")}
                   value={pick.guest_name} onChange={(e) => setPick({ ...pick, guest_name: e.target.value })} />
-                <input className={`${inputSm} w-36`} placeholder={translate("Phone")}
+                <Input density="sm" fluid className="w-36" placeholder={translate("Phone")}
                   value={pick.phone} onChange={(e) => setPick({ ...pick, phone: e.target.value })} />
                 <Button
                   disabled={busy || !pick.guest_name.trim() || !pick.room_type}
@@ -804,23 +797,21 @@ export default function GroupControl({
                 const pct = p && p.rooms_blocked > 0 ? Math.round((p.picked_up / p.rooms_blocked) * 100) : 0
                 return (
                   <div key={i} className="flex flex-wrap items-center gap-2 rounded-lg border border-zinc-200 p-2">
-                    <select
-                      className={inputSm}
-                      aria-label={translate("Room type")}
+                    <Select density="sm" fluid aria-label={translate("Room type")}
                       value={b.room_type}
                       onChange={(e) => setBlocks((bs) => bs.map((x, j) => (j === i ? { ...x, room_type: e.target.value } : x)))}
                     >
                       <option value="">{translate("Room type…")}</option>
                       {d.room_types.map((rt) => <option key={rt.name} value={rt.name}>{rt.room_type_name}</option>)}
-                    </select>
+                    </Select>
                     <label className="flex items-center gap-1 text-xs text-zinc-500">
                       {translate("Rooms")}
-                      <input type="number" min={0} className={`${inputSm} w-20`} value={b.rooms_blocked}
+                      <Input density="sm" fluid className="w-20" type="number" min={0} value={b.rooms_blocked}
                         onChange={(e) => setBlocks((bs) => bs.map((x, j) => (j === i ? { ...x, rooms_blocked: e.target.value } : x)))} />
                     </label>
                     <label className="flex items-center gap-1 text-xs text-zinc-500">
                       {translate("Group rate / night")}
-                      <input type="number" min={0} className={`${inputSm} w-28`} placeholder={translate("Normal price")} value={b.block_rate}
+                      <Input density="sm" fluid className="w-28" type="number" min={0} placeholder={translate("Normal price")} value={b.block_rate}
                         disabled={!d.can_set_rate}
                         title={d.can_set_rate ? undefined : translate("Only a Revenue Manager or Hotel Admin can set a group rate.")}
                         onChange={(e) => setBlocks((bs) => bs.map((x, j) => (j === i ? { ...x, block_rate: e.target.value } : x)))} />
@@ -857,12 +848,12 @@ export default function GroupControl({
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-sm">
               <span className="mb-1 block font-medium text-zinc-600">{translate("Keep free rooms until")}</span>
-              <input type="date" className={`${inputSm} w-full`} value={cutoff} onChange={(e) => setCutoff(e.target.value)} />
+              <Input density="sm" type="date" value={cutoff} onChange={(e) => setCutoff(e.target.value)} />
               <span className="mt-1 block text-xs text-zinc-500">{translate("After this date, rooms without a guest name go back on sale.")}</span>
             </label>
             <label className="block text-sm">
               <span className="mb-1 block font-medium text-zinc-600">{translate("Rooms they can give back free (%)")}</span>
-              <input type="number" min={0} max={100} className={`${inputSm} w-full`} placeholder="0"
+              <Input density="sm" type="number" min={0} max={100} placeholder="0"
                 value={terms.attrition_pct} onChange={(e) => setTerms({ ...terms, attrition_pct: e.target.value })} />
               <span className="mt-1 block text-xs text-zinc-500">
                 {translate("Used so far: {v0}% of the kept room-nights ({v1} of {v2}).", {
@@ -904,15 +895,13 @@ export default function GroupControl({
                 <div className="flex flex-wrap items-center gap-2">
                   <span>{translate("Main guest who pays for the rooms:")}</span>
                   {list.some(active) ? (
-                    <select
-                      className={inputSm}
-                      value={main?.name ?? ""}
+                    <Select density="sm" fluid value={main?.name ?? ""}
                       disabled={busy}
                       onChange={(e) => e.target.value && act(() => call("pms_master.api.set_group_master", { group_booking: name, reservation: e.target.value }))}
                     >
                       <option value="">{translate("Choose…")}</option>
                       {list.filter((r) => active(r) || r.is_master).map((r) => <option key={r.name} value={r.name}>{r.guest_name}</option>)}
-                    </select>
+                    </Select>
                   ) : (
                     <span className="font-medium">{main?.guest_name ?? "-"}</span>
                   )}
@@ -1003,7 +992,7 @@ export default function GroupControl({
                 <span>{translate("Advance paid: {v0}", { v0: inr(d.money.deposits) })}</span>
                 <label className="flex items-center gap-1 text-xs text-zinc-500">
                   {translate("asked")}
-                  <input type="number" min={0} className={`${inputSm} w-24`} value={terms.deposit_due}
+                  <Input density="sm" fluid className="w-24" type="number" min={0} value={terms.deposit_due}
                     onChange={(e) => setTerms({ ...terms, deposit_due: e.target.value })}
                     onBlur={() => Number(terms.deposit_due || 0) !== g.deposit_due && saveBlocks()} />
                 </label>
@@ -1011,12 +1000,11 @@ export default function GroupControl({
                   <Button variant="outline" disabled={busy || g.status === "Cancelled"} onClick={openDeposit}>{translate("Take deposit")}</Button>
                 ) : (
                   <>
-                    <input type="number" aria-label={translate("Deposit amount")} className={`${inputSm} w-28`}
-                      value={deposit.amount} onChange={(e) => setDeposit({ ...deposit, amount: e.target.value })} />
-                    <select aria-label={translate("Payment mode")} className={inputSm} value={deposit.mode}
+                    <Input density="sm" fluid className="w-28" type="number" aria-label={translate("Deposit amount")} value={deposit.amount} onChange={(e) => setDeposit({ ...deposit, amount: e.target.value })} />
+                    <Select density="sm" fluid aria-label={translate("Payment mode")} value={deposit.mode}
                       onChange={(e) => setDeposit({ ...deposit, mode: e.target.value })}>
                       {loc.payment_modes.map((m) => <option key={m} value={m}>{translate(m)}</option>)}
-                    </select>
+                    </Select>
                     {isCard(deposit.mode) && (
                       <div className="basis-full">
                         <CardNetworkPicker network={deposit.network} last4={deposit.last4} onChange={(patch) => setDeposit({ ...deposit, ...patch })} />
@@ -1062,10 +1050,10 @@ export default function GroupControl({
                   <div className="flex flex-wrap items-center gap-2">
                     {!settle.cityLedger && (
                       <>
-                        <select className={inputSm} value={settle.mode} onChange={(e) => setSettle({ ...settle, mode: e.target.value })}>
+                        <Select density="sm" fluid value={settle.mode} onChange={(e) => setSettle({ ...settle, mode: e.target.value })}>
                           {loc.payment_modes.map((m) => <option key={m} value={m}>{translate(m)}</option>)}
-                        </select>
-                        <input type="number" className={`${inputSm} w-32`} value={settle.amount}
+                        </Select>
+                        <Input density="sm" fluid className="w-32" type="number" value={settle.amount}
                           onChange={(e) => setSettle({ ...settle, amount: e.target.value })} />
                         {isCard(settle.mode) && (
                           <div className="basis-full">

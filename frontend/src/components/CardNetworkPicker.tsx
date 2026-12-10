@@ -3,6 +3,7 @@
 import { useT } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import { CARD_NETWORKS } from "../lib/cardNetwork"
+import { Input, Select } from "./ui/input"
 
 interface Props {
   network?: string
@@ -14,9 +15,6 @@ interface Props {
 }
 
 const heights = { sm: "h-10 text-sm", md: "h-10 text-sm", lg: "h-11 text-base" } as const
-const field =
-  "w-full rounded-lg border bg-white px-3 focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
-
 export function CardNetworkPicker({ network, last4, onChange, size = "sm" }: Props) {
   const { t } = useT()
   const label = size === "sm" ? "mb-1 block text-xs text-zinc-600" : "mb-1.5 block text-sm font-medium text-zinc-600"
@@ -24,26 +22,26 @@ export function CardNetworkPicker({ network, last4, onChange, size = "sm" }: Pro
     <div className="grid grid-cols-[minmax(0,1fr)_8rem] items-start gap-3">
       <label className="block">
         <span className={label}>{t("Card type (from the card machine slip)")}</span>
-        <select
+        <Select density="md"
           aria-label={t("Card type")}
           aria-required="true"
           value={network ?? ""}
           onChange={(e) => onChange({ network: e.target.value })}
-          className={cn(field, heights[size], network ? "border-zinc-300" : "border-amber-400 text-zinc-500")}
+          className={cn("", heights[size], network ? "border-zinc-300" : "border-amber-400 text-zinc-500")}
         >
           <option value="">{t("Choose card type")}</option>
           {CARD_NETWORKS.map((n) => (
             <option key={n} value={n}>{t(n)}</option>
           ))}
-        </select>
+        </Select>
       </label>
       <label className="block">
         <span className={label}>{t("Last 4 (optional)")}</span>
-        <input
+        <Input density="md"
           inputMode="numeric"
           maxLength={4}
           aria-label={t("Last 4 digits of the card (optional)")}
-          className={cn(field, heights[size], "border-zinc-300 tabular-nums")}
+          className={cn("", heights[size], "border-zinc-300 tabular-nums")}
           placeholder="1234"
           value={last4 ?? ""}
           autoComplete="off"

@@ -12,6 +12,8 @@ import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { fmtAmount } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
+import { Banner } from "../components/ui/toast"
+import { Input, Select } from "../components/ui/input"
 
 
 const inr = (n: unknown) =>
@@ -184,9 +186,9 @@ export default function CashierBoard() {
       </div>
 
       {err ? (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">
+        <Banner kind="error">
           {translate(err)}
-        </div>
+        </Banner>
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -244,9 +246,7 @@ export default function CashierBoard() {
                   ) : null}
                   {canEdit && tl.name ? (
                     <div className="flex gap-2">
-                      <input
-                        className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm"
-                        placeholder={t("Amount to bank")}
+                      <Input density="sm" placeholder={t("Amount to bank")}
                         inputMode="decimal"
                         value={bankAmt[tl.name] ?? ""}
                         onChange={(e) => setBankAmt({ ...bankAmt, [tl.name!]: e.target.value })}
@@ -383,29 +383,23 @@ export default function CashierBoard() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block text-sm">
                   <span className="mb-1 block text-zinc-600">{t("Name")}</span>
-                  <input
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                    value={form.terminal_name}
+                  <Input density="md" value={form.terminal_name}
                     onChange={(e) => setForm({ ...form, terminal_name: e.target.value })}
                   />
                 </label>
                 <label className="block text-sm">
                   <span className="mb-1 block text-zinc-600">{t("Kind")}</span>
-                  <select
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                    value={form.kind}
+                  <Select density="md" value={form.kind}
                     onChange={(e) => setForm({ ...form, kind: e.target.value })}
                   >
                     {KINDS.map((k) => (
                       <option key={k} value={k}>{translate(k)}</option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label className="block text-sm">
                   <span className="mb-1 block text-zinc-600">{t("Outlet")}</span>
-                  <select
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                    value={form.outlet || ""}
+                  <Select density="md" value={form.outlet || ""}
                     onChange={(e) => setForm({ ...form, outlet: e.target.value || null })}
                   >
                     <option value="">{t("None")}</option>
@@ -414,13 +408,11 @@ export default function CashierBoard() {
                         {o.outlet_name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label className="block text-sm">
                   <span className="mb-1 block text-zinc-600">{t("Bill printer")}</span>
-                  <select
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                    value={form.bill_printer || ""}
+                  <Select density="md" value={form.bill_printer || ""}
                     onChange={(e) => setForm({ ...form, bill_printer: e.target.value || null })}
                   >
                     <option value="">{t("This device prints it")}</option>
@@ -429,7 +421,7 @@ export default function CashierBoard() {
                         {p.printer_name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <span className="mt-1 block text-xs text-zinc-400">
                     {t("Only printers set to print bills are listed. KOTs are set on each printer's routes, not here.")}{" "}
                     <Link to="/printers" className="text-brand-700 hover:underline">
@@ -439,9 +431,7 @@ export default function CashierBoard() {
                 </label>
                 <label className="block text-sm">
                   <span className="mb-1 block text-zinc-600">{t("Default opening float")}</span>
-                  <input
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                    inputMode="decimal"
+                  <Input density="md" inputMode="decimal"
                     value={form.default_float}
                     onChange={(e) => setForm({ ...form, default_float: Number(e.target.value) })}
                   />

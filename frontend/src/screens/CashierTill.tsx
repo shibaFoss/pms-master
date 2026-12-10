@@ -21,6 +21,8 @@ import {
 } from "../components/ui/card"
 import { useLocale, fmtAmount } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
+import { Banner } from "../components/ui/toast"
+import { Input, Select } from "../components/ui/input"
 
 
 const inr = (n: unknown) =>
@@ -269,9 +271,9 @@ export default function CashierTill() {
       </div>
 
       {err ? (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">
+        <Banner kind="error">
           {translate(err)}
-        </div>
+        </Banner>
       ) : null}
 
       {(session?.open_tills?.length ?? 0) > 1 ? (
@@ -311,9 +313,7 @@ export default function CashierTill() {
             {terminals.length ? (
               <label className="block text-sm">
                 <span className="mb-1 block text-zinc-600">{t("Till")}</span>
-                <select
-                  className="w-48 rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                  value={terminalSel}
+                <Select density="md" fluid className="w-48" value={terminalSel}
                   onChange={(e) => {
                     setTerminalSel(e.target.value)
                     const tm = terminals.find((x) => x.name === e.target.value)
@@ -326,14 +326,12 @@ export default function CashierTill() {
                       {x.terminal_name} ({translate(x.kind)})
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             ) : null}
             <label className="block text-sm">
               <span className="mb-1 block text-zinc-600">{t("Opening float")}</span>
-              <input
-                className="w-36 rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                inputMode="decimal"
+              <Input density="md" fluid className="w-36" inputMode="decimal"
                 value={floatAmt}
                 onChange={(e) => setFloatAmt(e.target.value)}
               />
@@ -382,15 +380,11 @@ export default function CashierTill() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                <input
-                  className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                  placeholder={t("Amount")}
+                <Input density="md" placeholder={t("Amount")}
                   value={paidOutAmt}
                   onChange={(e) => setPaidOutAmt(e.target.value)}
                 />
-                <input
-                  className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                  placeholder={t("Reason")}
+                <Input density="md" placeholder={t("Reason")}
                   value={paidOutReason}
                   onChange={(e) => setPaidOutReason(e.target.value)}
                 />
@@ -412,16 +406,12 @@ export default function CashierTill() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                <input
-                  className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                  placeholder={t("Amount")}
+                <Input density="md" placeholder={t("Amount")}
                   value={dropAmt}
                   onChange={(e) => setDropAmt(e.target.value)}
                 />
                 {cashOffices.length ? (
-                  <select
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                    value={dropTo}
+                  <Select density="md" value={dropTo}
                     onChange={(e) => setDropTo(e.target.value)}
                   >
                     <option value="">{t("Safe (no receipt)")}</option>
@@ -430,7 +420,7 @@ export default function CashierTill() {
                         {x.terminal_name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 ) : null}
                 <Button
                   className="w-full"
@@ -462,9 +452,7 @@ export default function CashierTill() {
                       amount: inr(session?.expected_cash),
                     })}
                   </span>
-                  <input
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                    inputMode="decimal"
+                  <Input density="md" inputMode="decimal"
                     value={noteTotal !== null ? String(noteTotal) : counted}
                     readOnly={noteTotal !== null}
                     onChange={(e) => setCounted(e.target.value)}
@@ -480,9 +468,7 @@ export default function CashierTill() {
                         <label key={d} className="flex items-center gap-2">
                           <span className="w-16 text-right tabular-nums text-zinc-600">{d}</span>
                           <span className="text-zinc-400">×</span>
-                          <input
-                            className="w-full rounded-md border border-zinc-300 px-2 py-1 text-sm"
-                            inputMode="numeric"
+                          <Input density="md" inputMode="numeric"
                             value={notes[String(d)] ?? ""}
                             onChange={(e) =>
                               setNotes({ ...notes, [String(d)]: e.target.value.replace(/\D/g, "") })

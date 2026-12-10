@@ -5,6 +5,7 @@ import { serverError } from "../lib/resource"
 import { Badge } from "../components/ui/badge"
 import { fmtAmount } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
+import { Input } from "../components/ui/input"
 
 const inr = (n: unknown) =>
   fmtAmount(n ?? 0)
@@ -66,10 +67,8 @@ export default function CashierSessions() {
           >{translate("Open / close till")}</Link>
           <label className="text-sm">
             <span className="mr-2 text-zinc-500">{translate("Business date")}</span>
-            <input
-              type="date"
-              className="rounded-lg border border-zinc-300 px-2 py-1.5"
-              value={date}
+            <Input density="sm" fluid
+              type="date" value={date}
               onChange={(e) => setDate(e.target.value)}
             />
           </label>

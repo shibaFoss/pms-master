@@ -4,19 +4,8 @@ import { Button } from "../../components/ui/button"
 import { Sheet } from "../../components/ui/sheet"
 import { useT } from "../../lib/i18n"
 import { serverError } from "../../lib/resource"
-import {
-  ActBanners,
-  F,
-  Form,
-  LocSelect,
-  SectionHead,
-  Table,
-  box,
-  useAct,
-  useFormState,
-  type InventoryCtx,
-  type Row,
-} from "./shared"
+import { ActBanners, F, Form, LocSelect, SectionHead, Table, useAct, useFormState, type InventoryCtx, type Row } from "./shared"
+import { Input, Select } from "../../components/ui/input"
 
 export default function Assets(ctx: InventoryCtx) {
   const { t } = useT()
@@ -158,57 +147,55 @@ export default function Assets(ctx: InventoryCtx) {
           }
         >
           <F label={t("Asset name")}>
-            <input className={box} required value={f.as_name ?? ""} onChange={set("as_name")} />
+            <Input density="sm" fluid required value={f.as_name ?? ""} onChange={set("as_name")} />
           </F>
           <F label={t("Serial number")}>
-            <input className={box} value={f.as_serial ?? ""} onChange={set("as_serial")} />
+            <Input density="sm" fluid value={f.as_serial ?? ""} onChange={set("as_serial")} />
           </F>
           <F label={t("Item (optional)")}>
-            <select className={box} value={f.as_item ?? ""} onChange={set("as_item")}>
+            <Select density="sm" fluid value={f.as_item ?? ""} onChange={set("as_item")}>
               <option value="">{t("None")}</option>
               {ctx.items.map((i) => (
                 <option key={String(i.name)} value={String(i.name)}>
                   {String(i.item_name)}
                 </option>
               ))}
-            </select>
+            </Select>
           </F>
           <F label={t("Brand / model")}>
-            <input className={box} value={f.as_brand ?? ""} onChange={set("as_brand")} />
+            <Input density="sm" fluid value={f.as_brand ?? ""} onChange={set("as_brand")} />
           </F>
           <F label={t("Purchase reference")}>
-            <input className={box} value={f.as_pref ?? ""} onChange={set("as_pref")} />
+            <Input density="sm" fluid value={f.as_pref ?? ""} onChange={set("as_pref")} />
           </F>
           <F label={t("Purchase date")}>
-            <input className={box} type="date" value={f.as_date ?? ""} onChange={set("as_date")} />
+            <Input density="sm" fluid type="date" value={f.as_date ?? ""} onChange={set("as_date")} />
           </F>
           <F label={t("Purchase cost")}>
-            <input className={box} type="number" step="any" value={f.as_cost ?? ""} onChange={set("as_cost")} />
+            <Input density="sm" fluid type="number" step="any" value={f.as_cost ?? ""} onChange={set("as_cost")} />
           </F>
           <F label={t("Warranty expiry")}>
-            <input className={box} type="date" value={f.as_warr ?? ""} onChange={set("as_warr")} />
+            <Input density="sm" fluid type="date" value={f.as_warr ?? ""} onChange={set("as_warr")} />
           </F>
           <F label={t("Department")}>
-            <input className={box} value={f.as_dept ?? ""} onChange={set("as_dept")} />
+            <Input density="sm" fluid value={f.as_dept ?? ""} onChange={set("as_dept")} />
           </F>
           <LocSelect locations={ctx.locations} value={f.as_loc ?? ""} onChange={set("as_loc")} label={t("Location")} />
           <F label={t("Room")}>
-            <input
-              className={box}
-              placeholder={t("e.g. 204 (optional)")}
+            <Input density="sm" fluid placeholder={t("e.g. 204 (optional)")}
               value={f.as_room ?? ""}
               onChange={set("as_room")}
             />
           </F>
           <F label={t("Responsible employee")}>
-            <input className={box} value={f.as_emp ?? ""} onChange={set("as_emp")} />
+            <Input density="sm" fluid value={f.as_emp ?? ""} onChange={set("as_emp")} />
           </F>
           <F label={t("Condition")}>
-            <select className={box} value={f.as_condition ?? "Good"} onChange={set("as_condition")}>
+            <Select density="sm" fluid value={f.as_condition ?? "Good"} onChange={set("as_condition")}>
               {["Good", "Working", "Damaged", "Poor"].map((c) => (
                 <option key={c}>{c}</option>
               ))}
-            </select>
+            </Select>
           </F>
         </Form>
       )}
@@ -230,32 +217,30 @@ export default function Assets(ctx: InventoryCtx) {
           }
         >
           <F label={t("Asset")}>
-            <select className={box} required value={f.as_target ?? ""} onChange={set("as_target")}>
+            <Select density="sm" fluid required value={f.as_target ?? ""} onChange={set("as_target")}>
               {assetOptions}
-            </select>
+            </Select>
           </F>
           <F label={t("Department")}>
-            <input className={box} value={f.as_dept2 ?? ""} onChange={set("as_dept2")} />
+            <Input density="sm" fluid value={f.as_dept2 ?? ""} onChange={set("as_dept2")} />
           </F>
           <LocSelect locations={ctx.locations} value={f.as_loc2 ?? ""} onChange={set("as_loc2")} label={t("Location")} />
           <F label={t("Room")}>
-            <input
-              className={box}
-              placeholder={t("e.g. 204 (optional)")}
+            <Input density="sm" fluid placeholder={t("e.g. 204 (optional)")}
               value={f.as_room2 ?? ""}
               onChange={set("as_room2")}
             />
           </F>
           <F label={t("Responsible employee")}>
-            <input className={box} value={f.as_emp2 ?? ""} onChange={set("as_emp2")} />
+            <Input density="sm" fluid value={f.as_emp2 ?? ""} onChange={set("as_emp2")} />
           </F>
           <F label={t("Condition (blank = keep current)")}>
-            <select className={box} value={f.as_condition2 ?? ""} onChange={set("as_condition2")}>
+            <Select density="sm" fluid value={f.as_condition2 ?? ""} onChange={set("as_condition2")}>
               <option value="">{t("Keep current")}</option>
               {["Good", "Working", "Damaged", "Poor"].map((c) => (
                 <option key={c}>{c}</option>
               ))}
-            </select>
+            </Select>
           </F>
         </Form>
       )}
@@ -276,25 +261,25 @@ export default function Assets(ctx: InventoryCtx) {
           }
         >
           <F label={t("Asset")}>
-            <select className={box} required value={f.mt_asset ?? ""} onChange={set("mt_asset")}>
+            <Select density="sm" fluid required value={f.mt_asset ?? ""} onChange={set("mt_asset")}>
               {assetOptions}
-            </select>
+            </Select>
           </F>
           <F label={t("What was done")}>
-            <input className={box} required value={f.mt_desc ?? ""} onChange={set("mt_desc")} />
+            <Input density="sm" fluid required value={f.mt_desc ?? ""} onChange={set("mt_desc")} />
           </F>
           <F label={t("Type")}>
-            <select className={box} value={f.mt_type ?? "Routine"} onChange={set("mt_type")}>
+            <Select density="sm" fluid value={f.mt_type ?? "Routine"} onChange={set("mt_type")}>
               {["Routine", "Repair", "Inspection", "Other"].map((x) => (
                 <option key={x}>{x}</option>
               ))}
-            </select>
+            </Select>
           </F>
           <F label={t("Cost")}>
-            <input className={box} type="number" step="any" value={f.mt_cost ?? ""} onChange={set("mt_cost")} />
+            <Input density="sm" fluid type="number" step="any" value={f.mt_cost ?? ""} onChange={set("mt_cost")} />
           </F>
           <F label={t("Date")}>
-            <input className={box} type="date" value={f.mt_date ?? ""} onChange={set("mt_date")} />
+            <Input density="sm" fluid type="date" value={f.mt_date ?? ""} onChange={set("mt_date")} />
           </F>
         </Form>
       )}

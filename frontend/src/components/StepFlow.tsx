@@ -20,7 +20,6 @@ import { useT, t as translate } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import { Button } from "./ui/button"
 
-
 export type StepStatus = "todo" | "current" | "done" | "skipped" | "blocked"
 
 export interface FlowStep {

@@ -5,6 +5,7 @@ import { useCashierAuth } from "../lib/cashierAuth"
 import { serverError } from "../lib/resource"
 import { useT, t as translate } from "../lib/i18n"
 import { Button } from "./ui/button"
+import { Input } from "./ui/input"
 
 
 /** The caller's till at a property (pms_master.cashier.till_state). */
@@ -94,9 +95,7 @@ export default function TillCard(props: {
           <div className="mt-3 flex flex-wrap items-end gap-2">
             <label className="block text-xs">
               <span className="mb-1 block text-amber-800">{t("Opening float")}</span>
-              <input
-                className="w-32 rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm"
-                type="number"
+              <Input density="md" fluid className="w-32" type="number"
                 min="0"
                 inputMode="decimal"
                 placeholder="0"

@@ -16,12 +16,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { CalendarRange, ChevronLeft, ChevronRight, Sparkles } from "lucide-react"
 
-import {
-  banquet,
-  type FunctionStatus,
-  type MonthAvailability,
-  type MonthCell,
-} from "../lib/api"
+import { banquet, type FunctionStatus, type MonthAvailability, type MonthCell } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"

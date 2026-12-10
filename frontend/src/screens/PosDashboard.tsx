@@ -15,6 +15,7 @@ import { cur, moneyLocale } from "../lib/money"
 import { cn } from "../lib/utils"
 import { t as translate, tn, useUILanguage } from "../lib/i18n"
 import { Input, Select } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
 
 const inr = (n: unknown) =>
   Number(n ?? 0).toLocaleString(moneyLocale(), { maximumFractionDigits: 0 })
@@ -163,7 +164,7 @@ export default function PosDashboard() {
         </div>
       </div>
 
-      {error && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(error)}</div>}
+      {error && <Banner kind="error">{translate(error)}</Banner>}
 
       {data && (
         <>

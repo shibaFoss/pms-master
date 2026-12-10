@@ -1,25 +1,10 @@
-import {
-  useCallback,
-  useEffect,
-  useState,
-  Fragment,
-  Suspense,
-  type ComponentType,
-  type ReactNode,
-} from "react"
+import { useCallback, useEffect, useState, Fragment, Suspense, type ComponentType, type ReactNode } from "react"
 import { useSearchParams } from "react-router-dom"
 import { Columns3, Download, Plus, Trash2 } from "lucide-react"
 import { Sheet } from "./ui/sheet"
-import { call, getCurrentProperty } from "../lib/api"
-import {
-  createResource,
-  deleteResource,
-  listResource,
-  serverError,
-  updateResource,
-  type Row,
-} from "../lib/resource"
-import { frappeFetch } from "../lib/api"
+import { call, getCurrentProperty, frappeFetch } from "../lib/api"
+import { createResource, deleteResource, listResource, serverError, updateResource, type Row } from "../lib/resource"
+
 import { Badge } from "./ui/badge"
 import { Button } from "./ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card"
@@ -35,6 +20,7 @@ import { useT, t as translate, useUILanguage } from "../lib/i18n"
 import { useAuth } from "../lib/auth"
 import { downloadCsv } from "../lib/csv"
 import { Input, Select, SearchInput } from "./ui/input"
+import { Banner } from "./ui/toast"
 
 const BACKDATE_ROLES = ["Finance", "Hotel Admin", "System Manager", "Administrator"]
 
@@ -45,7 +31,6 @@ function isoToday() {
   const day = String(d.getDate()).padStart(2, "0")
   return `${y}-${m}-${day}`
 }
-
 
 /** Keys from pms_master.settings.menu_masters - property-editable master lists. */
 export type MenuMasterKey =
@@ -741,9 +726,9 @@ export function ResourceScreen({
       </CardHeader>
       <CardContent>
         {error && !editing && (
-          <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          <Banner kind="error" className="mb-3">
             {translate(error)}
-          </div>
+          </Banner>
         )}
         <div className="mb-4 flex flex-wrap items-center gap-2">
             {config.searchFields?.length ? (
@@ -1077,9 +1062,9 @@ export function ResourceScreen({
                 </Suspense>
               )}
               {error && (
-                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+                <Banner kind="error">
                   {translate(error)}
-                </div>
+                </Banner>
               )}
             </div>
           )}

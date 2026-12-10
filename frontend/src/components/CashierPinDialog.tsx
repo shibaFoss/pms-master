@@ -9,10 +9,8 @@ import { call, getCurrentProperty } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { useT, t as translate } from "../lib/i18n"
 import { Button } from "./ui/button"
+import { Input } from "./ui/input"
 
-const box =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 const digits = (v: string) => v.replace(/\D/g, "").slice(0, 8)
 
 export default function CashierPinDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
@@ -48,7 +46,7 @@ export default function CashierPinDialog({ onClose, onSaved }: { onClose: () => 
   const field = (label: string, value: string, set: (v: string) => void, focus = false) => (
     <label className="flex flex-col gap-1">
       <span className="font-medium text-zinc-600">{label}</span>
-      <input autoFocus={focus} className={box} type="password" inputMode="numeric" autoComplete="off"
+      <Input density="md" autoFocus={focus} type="password" inputMode="numeric" autoComplete="off"
         value={value} onChange={(e) => set(digits(e.target.value))} />
     </label>
   )

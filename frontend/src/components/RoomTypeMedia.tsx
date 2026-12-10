@@ -6,6 +6,7 @@ import { frappeFetch } from "../lib/api"
 import { serverError, updateResource, type Row } from "../lib/resource"
 import { Button } from "./ui/button"
 import { t as translate, useUILanguage } from "../lib/i18n"
+import { Input, Textarea } from "./ui/input"
 
 interface MediaRow {
   media_type: string
@@ -129,9 +130,7 @@ export default function RoomTypeMedia({
                   }}
                 />
               </div>
-              <input
-                className="w-28 rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-                placeholder={translate("Caption")}
+              <Input density="sm" fluid className="w-28" placeholder={translate("Caption")}
                 value={m.caption ?? ""}
                 onChange={(e) => setMedia(i, "caption", e.target.value)}
               />
@@ -179,10 +178,8 @@ export default function RoomTypeMedia({
 
       <label className="block">
         <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Amenities (one per line)")}</span>
-        <textarea
-          rows={3}
-          className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
-          placeholder={translate("King bed\nLake view\nFree Wi-Fi")}
+        <Textarea density="md"
+          rows={3} placeholder={translate("King bed\nLake view\nFree Wi-Fi")}
           value={doc.amenities ?? ""}
           onChange={(e) => setDoc((d) => ({ ...d!, amenities: e.target.value }))}
         />
@@ -190,10 +187,8 @@ export default function RoomTypeMedia({
 
       <label className="block">
         <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Description")}</span>
-        <textarea
-          rows={2}
-          className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
-          value={doc.description ?? ""}
+        <Textarea density="md"
+          rows={2} value={doc.description ?? ""}
           onChange={(e) =>
             setDoc((d) => ({ ...d!, description: e.target.value }))
           }

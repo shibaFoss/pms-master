@@ -8,6 +8,8 @@ import { Card, CardContent, CardHeader } from "../components/ui/card"
 import { cur, moneyLocale } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
 import { downloadCsv } from "../lib/csv"
+import { Banner } from "../components/ui/toast"
+import { Input, Select } from "../components/ui/input"
 
 type Row = Record<string, unknown>
 type Line = Record<string, unknown>
@@ -172,24 +174,18 @@ export default function AccountingExport() {
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="date"
-              className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-              value={from}
+            <Input density="sm" fluid
+              type="date" value={from}
               onChange={(e) => setFrom(e.target.value)}
               aria-label={translate("From")}
             />
             <span className="text-xs text-zinc-400">{translate("to")}</span>
-            <input
-              type="date"
-              className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
-              value={to}
+            <Input density="sm" fluid
+              type="date" value={to}
               onChange={(e) => setTo(e.target.value)}
               aria-label={translate("To")}
             />
-            <select
-              className="rounded-lg border border-zinc-300 px-2.5 py-1.5 text-sm"
-              value={format}
+            <Select density="sm" fluid value={format}
               onChange={(e) => setFormat(e.target.value)}
               aria-label={translate("Format")}
             >
@@ -198,16 +194,16 @@ export default function AccountingExport() {
                   {translate(f.label)}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <Button disabled={!data || data.rows.length === 0} onClick={download}>
             <Download className="size-4" aria-hidden />{translate("Download CSV")}</Button>
         </CardHeader>
         <CardContent>
           {error && (
-            <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+            <Banner kind="error" className="mb-3">
               {translate(error)}
-            </div>
+            </Banner>
           )}
           {data && (
             <>
