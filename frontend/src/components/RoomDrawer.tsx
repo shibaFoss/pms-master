@@ -953,8 +953,9 @@ function DetailsTab({ d }: { d: RoomDetail }) {
     .map((s) => s.trim())
     .filter(Boolean)
   return (
-    <div>
-      <Section title={t("About this room")}>
+    <div className="space-y-4">
+      <div className="rounded-xl border border-zinc-200 p-3">
+        <h3 className="mb-2 text-sm font-semibold text-zinc-800">{t("About this room")}</h3>
         <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           {rows
             .filter(([, v]) => v !== null && v !== undefined && v !== "")
@@ -966,9 +967,10 @@ function DetailsTab({ d }: { d: RoomDetail }) {
             ))}
         </dl>
         {rt.description && <p className="mt-3 text-sm text-zinc-600">{rt.description}</p>}
-      </Section>
+      </div>
       {amenities.length > 0 && (
-        <Section title={t("Amenities")}>
+        <div className="rounded-xl border border-zinc-200 p-3">
+          <h3 className="mb-2 text-sm font-semibold text-zinc-800">{t("Amenities")}</h3>
           <div className="flex flex-wrap gap-1.5">
             {amenities.map((a) => (
               <Badge key={a} tone="zinc">
@@ -976,9 +978,10 @@ function DetailsTab({ d }: { d: RoomDetail }) {
               </Badge>
             ))}
           </div>
-        </Section>
+        </div>
       )}
-      <Section title={t("Photos")}>
+      <div className="rounded-xl border border-zinc-200 p-3">
+        <h3 className="mb-2 text-sm font-semibold text-zinc-800">{t("Photos")}</h3>
         {d.photos.length === 0 ? (
           <Empty>{t("No photos of this room type yet.")}</Empty>
         ) : (
@@ -993,21 +996,23 @@ function DetailsTab({ d }: { d: RoomDetail }) {
             ))}
           </div>
         )}
-      </Section>
-      <Section title={t("Latest cleaning photos")}>
+      </div>
+      <div className="rounded-xl border border-zinc-200 p-3">
+        <h3 className="mb-2 text-sm font-semibold text-zinc-800">{t("Latest cleaning photos")}</h3>
         {cleanPhotos === null ? (
           <Empty>{t("Loading…")}</Empty>
         ) : (
           <HkMediaView urls={cleanPhotos} empty={t("No cleaning photos for this room yet.")} />
         )}
-      </Section>
-      <Section title={t("Notes")}>
+      </div>
+      <div className="rounded-xl border border-zinc-200 p-3">
+        <h3 className="mb-2 text-sm font-semibold text-zinc-800">{t("Notes")}</h3>
         {d.room.notes ? (
           <p className="whitespace-pre-line text-sm text-zinc-700">{d.room.notes}</p>
         ) : (
           <Empty>{t("No notes on this room.")}</Empty>
         )}
-      </Section>
+      </div>
     </div>
   )
 }
