@@ -1,6 +1,6 @@
 # UI system — one look, everywhere
 
-PMS Master’s screens share one token set and one set of primitives, so a
+PMS Master's screens share one token set and one set of primitives, so a
 screen built today looks like a screen built next year, and upstream merges
 stop fighting local class strings. This is the checklist new screens follow
 and the target migrating screens move to.
@@ -12,15 +12,15 @@ and the target migrating screens move to.
   text is `text-xs` (12px). Primary data loud, secondary muted, tertiary
   barely there. Flat surfaces over gradients/shadows.
 - **Feature parity when migrating.** Redesigning a screen changes its
-  presentation, never its features. Inventory the screen’s actions first
-  (see the pilot inventories below); demote to a menu if crowded, never delete.
+  presentation, never its features. Inventory the screen's actions first
+  (see the rollout notes below); demote to a menu if crowded, never delete.
 - **Status is never color-alone** — always color + label/icon.
 - **Numbers are tabular** (`font-feature-settings "tnum"` is global).
 - **Light + dark + print** all work from the same tokens; print is always
   on paper-white. Motion respects `prefers-reduced-motion`.
-- **Multi-script safe:** Inter (body) + Outfit (display) with Noto
-  fallbacks for SC/Devanagari/Kannada/Tamil/Arabic; per-language leading
-  overrides live in `index.css` (`html[lang=…]`).
+- **Multi-script safe:** Outfit for Latin + Vietnamese, Noto fallbacks for
+  SC/Devanagari/Kannada/Tamil/Arabic, per-language leading overrides in
+  `index.css` (`html[lang=…]`).
 
 ## Tokens (`frontend/src/index.css`, Tailwind v4 `@theme`)
 
@@ -28,13 +28,14 @@ and the target migrating screens move to.
 |---|---|
 | Brand | `brand-*` (Midnight Navy), `accent-*` (Amber) — do not add new brand hexes |
 | Neutrals | `zinc-*` (warm remap), `ink` for primary text |
-| Semantic | `success`, `warning`, `danger`, `info` (+ `-foreground`) — prefer over raw emerald/amber/rose/sky in new work |
-| Fonts | `font-sans` = Inter Variable (UI/body), `font-display` = Outfit Variable (wordmark, page titles) |
+| Semantic | `success`, `warning`, `danger`, `info`, `neutral` (+ `-foreground`) — prefer over raw emerald/amber/rose/sky in new work |
+| Fonts | `font-sans` = Outfit Variable (UI/body, all scripts via Noto fallbacks), `font-display` = same family for wordmarks/page titles |
 | Type scale | `text-xs`…`text-3xl` with measured leading; never `text-[11px]` etc. |
 
 Guarded by `npm run ui-tokens:check` (CI frontend job): no arbitrary pixel
-text sizes, no hex colors inside `className`, raw form elements banned in
-migrated (pilot-listed) files, raw `<button>` counts ratchet down only.
+text sizes, no hex colors inside `className`, no raw form controls or local
+`inputCls`-style constants anywhere (documented exceptions below), raw
+`<button>` counts ratchet down only.
 
 ## Primitives (`frontend/src/components/ui/`)
 
@@ -51,43 +52,47 @@ migrated (pilot-listed) files, raw `<button>` counts ratchet down only.
 | `Badge` | Status pills; tones incl. semantic `success/warning/danger/info` |
 | `Card`, `DataTable`, `StatCard`, `Avatar`, `Switch`, `Sparkline` | Existing shared surfaces — prefer over hand-rolled tables/cards |
 
-Exceptions that stay custom (documented in the guard script): POS/HK
-touch-dense controls (40px+ targets), calendar/tape grids, room-board
-tiles, canvas paint (SignaturePad), ghost header pickers (`bg-transparent`),
-the amber-tinted cancel-reason field in FolioView. Native checkbox/radio/
-file inputs are fine anywhere (style with `accent-brand-600`).
+Documented exceptions (guard-enforced allowlist, keep small):
+wrapper components that render a native control internally
+(`TimeSelect`, `CountInput`, `PhoneInput`, `ChildAges`, banquet `Select`
+in `screens/banquet/shared.tsx`); ghost/header pickers and search fields
+(`bg-transparent`); the amber-tinted cancel-reason field in FolioView;
+native checkbox/radio/file/color inputs; POS touch grids, room-board
+tiles, calendar/tape cells and other custom-grid buttons (raw `<button>`
+under a per-file ratchet baseline in the guard script — standard action
+buttons use `Button`).
 
 ## Migrating a screen (checklist)
 
 1. Inventory its features/actions/states first — write them down.
-2. Swap local `inputCls`/label markup for `Field` + controls; raw buttons
-   for `Button` variants; banners/messages for `Banner`/toast.
+2. Swap local class constants/raw controls for `Field` + controls; raw
+   buttons for `Button` variants; alert boxes for `Banner`; modals for
+   `Dialog` where centered.
 3. Delete local class-string constants.
-4. Add the file to `PILOT_FILES` + a button baseline in
-   `frontend/scripts/ui-tokens-check.mjs`; lower the baseline as you migrate.
-5. Verify: `npm run build`, all `npm run *:check`, light + dark, keyboard
-   walk (Tab, focus visible, Esc), tablet width, long translated strings.
+4. Verify: `npm run build`, `npm run ui-tokens:check` + all `*:check`,
+   light + dark, keyboard walk (Tab, focus visible, Esc), tablet width,
+   long translated strings. Lower the guard's button baseline if you
+   migrated buttons.
 
-## Pilot migration (Dec 2026, `feat/ui-system`)
+## Rollout status (Dec 2026, `feat/ui-system`)
 
-Migrated and feature-checked: AppShell (wordmark, property switcher,
-toast host), Login, UpdatePassword, BookingDialog, CheckInDialog,
-CheckOutDialog, FolioView, ReservationDetail, CalendarView (date jump),
-TapeChart, ResourceScreen (search/filters/date filters — upgrades every
-configured screen), plus global token/hex cleanups (AllProperties,
-RoomAssets, BanquetFunction).
+Done everywhere:
+- **Form controls** — every screen's inputs/selects/textareas are the
+  ui/input primitives at their original densities; all local
+  `inputCls`/`field`/`box`/`selectCls`-style constants are gone
+  (POS, HK phone, guest pages, settings, inventory, reports included).
+- **Banners** — alert boxes are `Banner` (success/error/warning/info/
+  neutral); conditional-tone notices keep their conditionals.
+- **Dialog** adopted in NoShowDialog and ChangeGuestDialog; POS sheets,
+  PIN pad, camera, command palette and step wizards stay custom by design.
+- **Shell** — ToastProvider at the root; display-font wordmarks;
+  semantic tokens remapped for dark/print.
 
-Feature inventories verified intact (build + check scripts + bench):
-Today board/menus (controls reviewed — checkboxes only, board untouched);
-booking night-prices/day-use/multi-room/guardrails/levy/extras + live
-quote; check-in steps + OTA offer; check-out group-bill override,
-room-items, multi-mode payment, refunds; folio charges/payments/void/
-discount/print/PDF; auth sign-in + reset + language picker.
-
-Remaining families (same primitives, in order): POS + Cashier touch
-screens, Housekeeping phone app, Reports + remaining raw tables
-(`DataTable` migration), Settings/Admin, guest public pages
-(BookingEngine/PublicBooking/PublicCheckin — simpler, larger type).
+Deliberately not forced: `DataTable` migration for bespoke grids
+(folio charge grids, calendar/tape matrices stay custom tables),
+`PageHeader` mass-adoption (headers were already consistent; adopt per
+screen when touched), toast *calls* in legacy screens (inline banners
+remain where they were), and custom grid/board/tile buttons (ratchet).
 
 ## Dev loop
 
