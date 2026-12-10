@@ -4,7 +4,7 @@
     which everyone sees until they customise their own. */
 
 import { useState } from "react"
-import { ArrowDown, ArrowLeftRight, ArrowUp, Eye, EyeOff } from "lucide-react"
+import { ArrowDown, ArrowLeftRight, ArrowUp, Check, Eye, EyeOff, RotateCcw } from "lucide-react"
 import { resetTodayLayout, saveTodayLayout, saveTodayLayoutDefault, type TodayLayout, type TodayLayoutInfo, type WidgetId } from "../lib/rooms"
 import { serverError } from "../lib/resource"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
@@ -105,7 +105,7 @@ export default function CustomizeToday(props: {
             <li
               key={id}
               className={cn(
-                "flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2",
+                "flex flex-wrap items-center gap-2 rounded-xl border px-3 py-1.5",
                 off ? "border-dashed border-zinc-300 bg-zinc-50" : "border-zinc-200 bg-white",
               )}
             >
@@ -114,14 +114,14 @@ export default function CustomizeToday(props: {
                 onClick={() => toggle(id)}
                 aria-pressed={!off}
                 className={cn(
-                  "inline-flex min-h-11 min-w-0 flex-1 items-center gap-2 text-start text-base font-medium",
+                  "inline-flex min-w-0 flex-1 items-center gap-2 text-start text-sm font-medium",
                   off ? "text-zinc-400" : "text-zinc-800",
                 )}
               >
                 {off ? (
-                  <EyeOff className="size-5 shrink-0" aria-hidden />
+                  <EyeOff className="size-4 shrink-0" aria-hidden />
                 ) : (
-                  <Eye className="size-5 shrink-0 text-brand-700" aria-hidden />
+                  <Eye className="size-4 shrink-0 text-brand-700" aria-hidden />
                 )}
                 <span className="truncate">{t(WIDGET_LABEL[id])}</span>
                 <span className="ms-auto hidden shrink-0 text-xs font-normal sm:inline">
@@ -156,7 +156,7 @@ export default function CustomizeToday(props: {
           )
         })}
         {draft[col].length === 0 && (
-          <li className="rounded-xl border border-dashed border-zinc-300 px-3 py-3 text-sm text-zinc-400">
+          <li className="rounded-xl border border-dashed border-zinc-300 px-3 py-2 text-sm text-zinc-400">
             {t("Nothing in this column.")}
           </li>
         )}
@@ -172,21 +172,21 @@ export default function CustomizeToday(props: {
       footer={
         <div className="flex flex-wrap items-center gap-2">
           <Button
-            className="min-h-11 px-4"
             disabled={busy}
             onClick={() => run(() => saveTodayLayout(draft), t("Saved."))}
           >
+            <Check className="size-4" aria-hidden />
             {t("Save for me")}
           </Button>
           <Button
             variant="outline"
-            className="min-h-11"
             disabled={busy}
             onClick={() => run(() => resetTodayLayout(), t("Back to the hotel default."), false)}
           >
+            <RotateCcw className="size-4" aria-hidden />
             {t("Use the hotel default")}
           </Button>
-          <Button variant="ghost" className="min-h-11" onClick={props.onClose}>
+          <Button variant="ghost" onClick={props.onClose}>
             {t("Cancel")}
           </Button>
         </div>
@@ -215,7 +215,6 @@ export default function CustomizeToday(props: {
           <div className="mt-3 flex flex-wrap gap-2">
             <Button
               variant="outline"
-              className="min-h-11"
               disabled={busy}
               onClick={() =>
                 run(() => saveTodayLayoutDefault(draft), t("Saved as the hotel default."), false)
@@ -225,7 +224,6 @@ export default function CustomizeToday(props: {
             </Button>
             <Button
               variant="ghost"
-              className="min-h-11"
               disabled={busy}
               onClick={() =>
                 run(() => saveTodayLayoutDefault(null), t("The hotel default is the standard layout again."), false)
@@ -254,7 +252,7 @@ function IconBtn(props: {
       title={translate(props.label)}
       disabled={props.disabled}
       onClick={props.onClick}
-      className="inline-flex size-11 items-center justify-center rounded-lg border border-zinc-200 text-zinc-600 hover:bg-zinc-50 disabled:opacity-30"
+      className="inline-flex size-8 items-center justify-center rounded-md border border-zinc-200 text-zinc-600 hover:bg-zinc-50 disabled:opacity-30"
     >
       {props.children}
     </button>
