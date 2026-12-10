@@ -16,6 +16,7 @@ import { serverError } from "../lib/resource"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import { Banner } from "../components/ui/toast"
 import { Input } from "../components/ui/input"
+import { PageHeader } from "../components/ui/page-header"
 
 /** Everyone at the property on a day, in one place: who is due in, who is
  *  in house and who is due out, each with the desk's actions. */
@@ -129,12 +130,11 @@ export default function InHouse() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-zinc-900">{t("In House")}</h1>
-          <p className="text-xs text-zinc-500">{t("Arrivals, guests in house and departures, in one list.")}</p>
-        </div>
-        <div className="flex items-center gap-1 rounded-lg border border-zinc-200 bg-white p-0.5 text-sm">
+<PageHeader
+        title="In House"
+        description="Arrivals, guests in house and departures, in one list."
+        actions={(
+          <div className="flex items-center gap-1 rounded-lg border border-zinc-200 bg-white p-0.5 text-sm">
           <button
             aria-label={t("Previous day")}
             className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-100"
@@ -165,8 +165,8 @@ export default function InHouse() {
             </label>
           )}
         </div>
-      </div>
-
+        )}
+      />
       <div className="grid grid-cols-3 gap-2 sm:max-w-xl" role="tablist">
         {TABS.map((x) => (
           <button

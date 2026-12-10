@@ -19,6 +19,7 @@ import CheckInDialog from "../components/CheckInDialog"
 import RoomChangeDialog from "../components/RoomChangeDialog"
 import { Input, Select } from "../components/ui/input"
 import { Banner } from "../components/ui/toast"
+import { PageHeader } from "../components/ui/page-header"
 
 /** The tape chart: rooms × dates, bookings as bars. Click a bar to open the
  *  stay panel (move room, change dates, check in / out); with a mouse, drag a
@@ -434,8 +435,12 @@ export default function TapeChart() {
 
   return (
     <div>
+      <PageHeader
+        title="Tape chart"
+        description="Every room across the calendar — bookings, holds and availability at a glance."
+        className="mb-3"
+      />
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <h1 className="text-lg font-semibold">{t("Tape chart")}</h1>
         <Select density="md"
           className={"w-auto py-1.5"}
           value={rtFilter}

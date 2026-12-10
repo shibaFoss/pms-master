@@ -41,6 +41,7 @@ import CustomizeToday from "../components/CustomizeToday"
 import OpenTasksCard from "../components/OpenTasksCard"
 import { cachedLayout, DEFAULT_TODAY_LAYOUT, getTodayLayout, type TodayLayout, type TodayLayoutInfo, type WidgetId } from "../lib/rooms"
 import { Banner } from "../components/ui/toast"
+import { PageHeader } from "../components/ui/page-header"
 
 // the menu's status buttons, in the board's colours and workflow order
 const HK_CHOICES: { status: RoomRow["housekeeping_status"]; label: string; tone: string }[] = [
@@ -1182,16 +1183,12 @@ export default function Today() {
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-zinc-900">
-            {t("Front Desk Overview")}
-          </h1>
-          <p className="mt-0.5 text-sm text-zinc-500">
-            {greeting}. {t("Here's what's happening today.")}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+<PageHeader
+        title="Front Desk Overview"
+        description={`${greeting}. ${t("Here's what's happening today.")}`}
+        className="mb-5"
+        actions={(
+          <div className="flex items-center gap-2">
           <div className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm font-medium tabular-nums text-zinc-600">
             {prettyDate}
           </div>
@@ -1205,8 +1202,8 @@ export default function Today() {
             {t("Customize")}
           </Button>
         </div>
-      </div>
-
+        )}
+      />
       {error && (
         <Banner kind="error" className="mb-4">
           {translate(error)}

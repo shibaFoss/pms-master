@@ -90,7 +90,7 @@ export function CalendarView(props: {
             disabled={start === iso(new Date())}
             onClick={() => setStart(iso(new Date()))}
           >
-            <CalendarDays className="size-4" aria-hidden />{translate(" Today")}</Button>
+            <CalendarDays className="size-4" aria-hidden />{translate("Today")}</Button>
           <Input density="sm" fluid
             type="date"
             aria-label={translate("Jump to date")}

@@ -177,12 +177,19 @@ function LoginPage() {
 function CalendarScreen() {
   const { refreshKey, canBook, openBooking } = useOutletContext<ShellContext>()
   return (
-    <CalendarView
+    <>
+      <PageHeader
+        title="Calendar"
+        description="Availability calendar — pick a day to start a booking."
+        className="mb-4"
+      />
+      <CalendarView
       refreshKey={refreshKey}
       onPick={
         canBook ? (room_type, date) => openBooking({ room_type, date }) : undefined
       }
-    />
+      />
+    </>
   )
 }
 
@@ -234,16 +241,7 @@ export default function App() {
           <Route path="tape" element={<TapeChart />} />
           <Route
             path="reservations"
-            element={
-              <>
-                <PageHeader
-                  title="Reservations"
-                  description="All bookings. Create new ones with the New booking button above."
-                  className="mb-4"
-                />
-                <ConfiguredScreen config="reservationsConfig" hideHeader />
-              </>
-            }
+            element={<ConfiguredScreen config="reservationsConfig" />}
           />
           <Route path="grc/:name" element={<RegistrationCard />} />
           <Route path="group-quote/:name" element={<GroupQuotation />} />

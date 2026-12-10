@@ -7,6 +7,7 @@ import { Badge } from "../components/ui/badge"
 import { fmtAmount } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
 import { Input, Select } from "../components/ui/input"
+import { PageHeader } from "../components/ui/page-header"
 
 const inr = (n: unknown) =>
   fmtAmount(n ?? 0)
@@ -78,12 +79,11 @@ export default function FolioHistory() {
 
   return (
     <div className="w-full space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">{translate("Billing")}</p>
-          <h1 className="text-2xl font-semibold">{translate("Folio History")}</h1>
-        </div>
-        <div className="flex flex-wrap gap-2">
+      <PageHeader
+        title="Folio History"
+        description="Every folio this hotel has issued, open or closed."
+        actions={(
+          <div className="flex flex-wrap gap-2">
           <Input density="sm" fluid placeholder={translate("Search guest / invoice")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -118,32 +118,33 @@ export default function FolioHistory() {
           >{translate("Batch print (")}{selected.length})
           </Button>
         </div>
-      </div>
+        )}
+      />
       {err ? <p className="text-sm text-rose-600">{translate(err)}</p> : null}
       <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
         <table className="w-full text-left text-sm">
-          <thead className="border-b text-xs uppercase text-zinc-400">
+          <thead className="border-b bg-zinc-50 text-xs uppercase text-zinc-400">
             <tr>
-              <th className="px-3 py-2" />
-              <th className="px-3 py-2">{translate("Guest")}</th>
-              <th className="px-3 py-2">{translate("Invoice")}</th>
-              <th className="px-3 py-2">{translate("Status")}</th>
-              <th className="px-3 py-2">{translate("Total")}</th>
-              <th className="px-3 py-2">{translate("Balance")}</th>
-              <th className="px-3 py-2">{translate("Reprints")}</th>
+              <th className="px-3 py-2.5" />
+              <th className="px-3 py-2.5">{translate("Guest")}</th>
+              <th className="px-3 py-2.5">{translate("Invoice")}</th>
+              <th className="px-3 py-2.5">{translate("Status")}</th>
+              <th className="px-3 py-2.5">{translate("Total")}</th>
+              <th className="px-3 py-2.5">{translate("Balance")}</th>
+              <th className="px-3 py-2.5">{translate("Reprints")}</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.name} className="border-t border-zinc-50">
-                <td className="px-3 py-2">
+                <td className="px-3 py-2.5">
                   <input
                     type="checkbox"
                     checked={selected.includes(r.name)}
                     onChange={() => toggle(r.name)}
                   />
                 </td>
-                <td className="px-3 py-2">
+                <td className="px-3 py-2.5">
                   <Link
                     to={`/billing/${r.name}`}
                     className="font-medium text-brand-700 hover:underline"
@@ -155,14 +156,14 @@ export default function FolioHistory() {
                 <td className="px-3 py-2 font-mono text-xs">
                   {r.invoice_number || "-"}
                 </td>
-                <td className="px-3 py-2">
+                <td className="px-3 py-2.5">
                   <Badge tone={r.status === "Open" ? "green" : "zinc"}>
                     {translate(r.status)}
                   </Badge>
                 </td>
                 <td className="px-3 py-2 tabular-nums">{inr(r.grand_total)}</td>
                 <td className="px-3 py-2 tabular-nums">{inr(r.balance)}</td>
-                <td className="px-3 py-2">{r.reprints}</td>
+                <td className="px-3 py-2.5">{r.reprints}</td>
               </tr>
             ))}
           </tbody>

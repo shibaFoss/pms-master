@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useOutletContext, useSearchParams } from "react-router-dom"
-import { BedDouble, Lock, LogIn, LogOut, RefreshCw } from "lucide-react"
+import { BedDouble, CheckCircle2, LayoutGrid, ListChecks, Lock, LogIn, LogOut, RefreshCw, Trash2, Wrench } from "lucide-react"
 import type { ShellContext } from "../AppShell"
 import { getRoomsBoard, type BoardRoom, type RoomsBoard } from "../lib/rooms"
 import { serverError } from "../lib/resource"
@@ -21,6 +21,7 @@ import { sortFloors } from "../lib/floors"
 import { Select } from "../components/ui/input"
 import { Banner } from "../components/ui/toast"
 import { SearchInput } from "../components/ui/input"
+import { PageHeader } from "../components/ui/page-header"
 
 const NO_FLOOR = "__none__"
 
@@ -138,15 +139,15 @@ export default function Rooms() {
         (r.arrival?.guest_name ?? "").toLowerCase().includes(q.trim().toLowerCase())),
   )
   const count = (f: StatusFilter) => rooms.filter((r) => matches(r, f)).length
-  const chips: { id: StatusFilter; label: string }[] = [
-    { id: "all", label: t("All rooms") },
-    { id: "vacant_ready", label: t("Ready to sell") },
-    { id: "dirty", label: t("Dirty") },
-    { id: "occupied", label: t("Occupied") },
-    { id: "arriving", label: t("Arriving today") },
-    { id: "departing", label: t("Departing today") },
-    { id: "out", label: t("Out of service") },
-    { id: "task", label: t("Open task") },
+  const chips: { id: StatusFilter; label: string; icon: typeof BedDouble }[] = [
+    { id: "all", label: t("All rooms"), icon: LayoutGrid },
+    { id: "vacant_ready", label: t("Ready to sell"), icon: CheckCircle2 },
+    { id: "dirty", label: t("Dirty"), icon: Trash2 },
+    { id: "occupied", label: t("Occupied"), icon: BedDouble },
+    { id: "arriving", label: t("Arriving today"), icon: LogIn },
+    { id: "departing", label: t("Departing today"), icon: LogOut },
+    { id: "out", label: t("Out of service"), icon: Wrench },
+    { id: "task", label: t("Open task"), icon: ListChecks },
   ]
   const floorLabel = (f: string) =>
     f === NO_FLOOR ? t("No floor set") : /floor/i.test(f) ? f : t("Floor {f}", { f })
@@ -154,13 +155,11 @@ export default function Rooms() {
 
   return (
     <div className="min-w-0">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold text-zinc-900">{t("Room Board")}</h1>
-          <p className="mt-0.5 text-sm text-zinc-500">
-            {t("Tap a room to change its status, see who is in it, who stayed and who cleaned it.")}
-          </p>
-        </div>
+      <PageHeader
+        title="Room Board"
+        description="Tap a room to change its status, see who is in it, who stayed and who cleaned it."
+        className="mb-4"
+        actions={(
         <div className="flex items-center gap-2">
           <div role="tablist" className="flex rounded-lg border border-zinc-200 bg-white p-0.5">
             {(["board", "insights"] as const).map((v) => (
@@ -170,7 +169,7 @@ export default function Rooms() {
                 aria-selected={view === v}
                 onClick={() => setParam("view", v === "board" ? null : v)}
                 className={cn(
-                  "min-h-10 rounded-md px-4 text-sm font-medium",
+                  "rounded-md px-4 py-1.5 text-sm font-medium",
                   view === v ? "bg-brand-600 text-white" : "text-zinc-600 hover:bg-zinc-50",
                 )}
               >
@@ -178,11 +177,12 @@ export default function Rooms() {
               </button>
             ))}
           </div>
-          <Button variant="outline" className="min-h-10" onClick={load} aria-label={t("Refresh")}>
+          <Button variant="outline" onClick={load} aria-label={t("Refresh")}>
             <RefreshCw className="size-4" />
           </Button>
         </div>
-      </div>
+        )}
+      />
 
       {error && (
         <Banner kind="error" className="mb-4">
@@ -196,14 +196,14 @@ export default function Rooms() {
         <>
           <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
             <label className="block min-w-0">
-              <SearchInput density="lg"
+              <SearchInput density="md"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder={t("Room number or guest")}
                 aria-label={t("Room number or guest")}
               />
             </label>
-            <Select density="lg" className="min-h-11 min-w-0"
+            <Select density="md" className="min-w-0"
               value={floor}
               onChange={(e) => setFloor(e.target.value)}
               aria-label={t("Floor")} >
@@ -214,7 +214,7 @@ export default function Rooms() {
                 </option>
               ))}
             </Select>
-            <Select density="lg" className="min-h-11 min-w-0"
+            <Select density="md" className="min-w-0"
               value={type}
               onChange={(e) => setType(e.target.value)}
               aria-label={t("Room type")} >
@@ -226,21 +226,26 @@ export default function Rooms() {
               ))}
             </Select>
           </div>
-          <div className="mb-4 flex flex-wrap gap-1.5">
+          <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {chips.map((c) => (
               <button
                 key={c.id}
                 onClick={() => setStatus(c.id)}
                 aria-pressed={status === c.id}
                 className={cn(
-                  "min-h-10 rounded-full border px-3 text-sm font-medium",
+                  "flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-start transition-colors",
                   status === c.id
-                    ? "border-brand-600 bg-brand-600 text-white"
-                    : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-400",
+                    ? "border-brand-600 bg-brand-50 text-brand-800"
+                    : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300",
                 )}
               >
-                {translate(c.label)}
-                <span className="ms-1.5 tabular-nums opacity-75">{count(c.id)}</span>
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className={cn("grid size-5 shrink-0 place-items-center rounded-md", status === c.id ? "bg-brand-600 text-white" : "bg-brand-50 text-brand-700")}>
+                    <c.icon className="size-3.5" aria-hidden />
+                  </span>
+                  <span className="truncate text-sm font-medium">{translate(c.label)}</span>
+                </span>
+                <span className={cn("text-base font-semibold tabular-nums", status === c.id ? "text-brand-800" : "text-zinc-900")}>{count(c.id)}</span>
               </button>
             ))}
           </div>

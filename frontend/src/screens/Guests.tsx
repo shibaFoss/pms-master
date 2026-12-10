@@ -9,9 +9,9 @@ import {
   Card,
   CardContent,
   CardHeader,
-  CardTitle,
 } from "../components/ui/card"
 import { Input } from "../components/ui/input"
+import { PageHeader } from "../components/ui/page-header"
 
 interface GuestRow {
   name: string
@@ -103,15 +103,15 @@ export default function Guests() {
   }
 
   return (
+    <>
+      <PageHeader
+        title="Guest History"
+        description="Every guest, their stays and lifetime value. Click for the full journey."
+        className="mb-4"
+      />
     <Card>
       <CardHeader>
-        <div>
-          <CardTitle>{t("Guest History")}</CardTitle>
-          <p className="mt-0.5 text-xs text-zinc-400">
-            {t("Every guest, their stays and lifetime value. Click for the full journey.")}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+        <div className="ms-auto flex items-center gap-2">
         <button
           onClick={exportCsv}
           disabled={rows.length === 0}
@@ -230,5 +230,6 @@ export default function Guests() {
         </div>
       </CardContent>
     </Card>
+    </>
   )
 }

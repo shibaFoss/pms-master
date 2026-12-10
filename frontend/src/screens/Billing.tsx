@@ -1,6 +1,6 @@
 
 import { useCallback, useEffect, useState } from "react"
-import { MoonStar } from "lucide-react"
+import { MoonStar, Wallet } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { call, getCurrentProperty } from "../lib/api"
 import { listResource, type Row } from "../lib/resource"
@@ -16,6 +16,7 @@ import {
   CardHeader,
   CardTitle,
 } from "../components/ui/card"
+import { PageHeader } from "../components/ui/page-header"
 
 const inr = (n: unknown) =>
   fmtAmount(n ?? 0)
@@ -69,6 +70,10 @@ export default function Billing() {
 
   return (
     <div className="space-y-4">
+      <PageHeader
+        title="Billing"
+        description="Night audit status, the cashier till and guests who left owing."
+      />
       <Card>
         <CardHeader>
           <div>
@@ -134,7 +139,7 @@ export default function Billing() {
       </Card>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="pb-4">
           <div>
             <CardTitle>{t("Cashier till")}</CardTitle>
             <p className="mt-0.5 text-sm text-zinc-400">
@@ -142,6 +147,7 @@ export default function Billing() {
             </p>
           </div>
           <Button variant="outline" onClick={() => navigate("/cashier")}>
+            <Wallet className="size-4" aria-hidden />
             {t("Open My Till")}
           </Button>
         </CardHeader>
