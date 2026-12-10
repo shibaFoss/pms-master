@@ -27,6 +27,14 @@ const TABS: { id: Tab; label: string; icon: typeof LogIn }[] = [
   { id: "departures", label: "Departures", icon: LogOut },
 ]
 
+// Colour coding so the three lists are identifiable at a glance:
+// arrivals sky (incoming), in house emerald (present), departures amber (leaving).
+const TAB_TONE: Record<Tab, { chip: string; active: string; count: string }> = {
+  arrivals: { chip: "bg-sky-100 text-sky-700", active: "border-sky-600 bg-sky-50 text-sky-800", count: "text-sky-700" },
+  "in-house": { chip: "bg-emerald-100 text-emerald-700", active: "border-emerald-600 bg-emerald-50 text-emerald-800", count: "text-emerald-700" },
+  departures: { chip: "bg-amber-100 text-amber-700", active: "border-amber-500 bg-amber-50 text-amber-800", count: "text-amber-700" },
+}
+
 const iso = (d: Date) => {
   const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000)
   return z.toISOString().slice(0, 10)
@@ -175,17 +183,19 @@ export default function InHouse() {
             aria-selected={tab === x.id}
             onClick={() => setQuery({ tab: x.id })}
             className={cn(
-              "flex flex-col-reverse items-start gap-0.5 rounded-xl border px-3 py-2 text-start transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:py-2.5",
+              "flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-start transition-colors",
               tab === x.id
-                ? "border-brand-600 bg-brand-50 text-brand-800"
+                ? TAB_TONE[x.id].active
                 : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
             )}
           >
-            <span className="flex min-w-0 max-w-full items-center gap-1.5 text-xs font-medium sm:gap-2 sm:text-sm">
-              <x.icon className="hidden size-4 shrink-0 sm:block" aria-hidden />
-              <span className="truncate">{t(x.label)}</span>
+            <span className="flex min-w-0 items-center gap-2">
+              <span className={cn("grid size-6 shrink-0 place-items-center rounded-md", TAB_TONE[x.id].chip)}>
+                <x.icon className="size-3.5" aria-hidden />
+              </span>
+              <span className="truncate text-sm font-medium">{t(x.label)}</span>
             </span>
-            <span className="text-lg font-semibold tabular-nums">{rows[x.id].length}</span>
+            <span className={cn("text-lg font-semibold tabular-nums", TAB_TONE[x.id].count)}>{rows[x.id].length}</span>
           </button>
         ))}
       </div>
