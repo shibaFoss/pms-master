@@ -29,10 +29,10 @@ const TABS: { id: Tab; label: string; icon: typeof LogIn }[] = [
 
 // Colour coding so the three lists are identifiable at a glance:
 // arrivals sky (incoming), in house emerald (present), departures amber (leaving).
-const TAB_TONE: Record<Tab, { chip: string; active: string; count: string }> = {
-  arrivals: { chip: "bg-sky-100 text-sky-700", active: "border-sky-600 bg-sky-50 text-sky-800", count: "text-sky-700" },
-  "in-house": { chip: "bg-emerald-100 text-emerald-700", active: "border-emerald-600 bg-emerald-50 text-emerald-800", count: "text-emerald-700" },
-  departures: { chip: "bg-amber-100 text-amber-700", active: "border-amber-500 bg-amber-50 text-amber-800", count: "text-amber-700" },
+const TAB_TONE: Record<Tab, { chip: string; count: string }> = {
+  arrivals: { chip: "bg-sky-100 text-sky-700", count: "text-sky-700" },
+  "in-house": { chip: "bg-emerald-100 text-emerald-700", count: "text-emerald-700" },
+  departures: { chip: "bg-amber-100 text-amber-700", count: "text-amber-700" },
 }
 
 const iso = (d: Date) => {
@@ -185,7 +185,7 @@ export default function InHouse() {
             className={cn(
               "flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-start transition-colors",
               tab === x.id
-                ? TAB_TONE[x.id].active
+                ? "border-brand-600 bg-brand-50 text-brand-800"
                 : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
             )}
           >
