@@ -265,7 +265,7 @@ export default function Assets(ctx: InventoryCtx) {
           submit={t("Record")}
           onSubmit={() =>
             void act(() =>
-              ctx.post("pms_master.hotel_inventory.record_maintenance", {
+              ctx.post("pms_master.hotel_inventory.record_asset_maintenance", {
                 asset: f.mt_asset,
                 description: f.mt_desc,
                 maintenance_type: f.mt_type || "Routine",
