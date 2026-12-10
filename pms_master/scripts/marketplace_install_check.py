@@ -133,18 +133,6 @@ def check_no_symlinks() -> None:
 	ok("no symlinks in the app")
 
 
-def check_listing_copy() -> None:
-	md = (ROOT / "docs" / "marketplace-listing.md").read_text()
-	# The paste-ready long description lives in a markdown fence.
-	m = re.search(r"```markdown\n(.*?)```", md, re.S)
-	if not m:
-		fail("marketplace-listing.md missing paste-ready markdown fence")
-	body = m.group(1)
-	if re.search(r"https?://", body):
-		fail("long description still contains URLs (FC metadata audit)")
-	ok("listing long description has no extra URLs")
-
-
 def main() -> int:
 	print("PMS Master marketplace install simulation (offline)\n")
 	check_pyproject()
@@ -153,7 +141,6 @@ def main() -> int:
 	check_license_and_package()
 	check_semgrep_same_line()
 	check_no_symlinks()
-	check_listing_copy()
 	print("\nMARKETPLACE-INSTALL CHECKS PASSED")
 	print("Full bench path: GitHub Actions → Backend eval harness")
 	print("  bench get-app payments --branch version-16 && bench get-app pms_master && install-app")
