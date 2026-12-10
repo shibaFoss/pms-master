@@ -55,6 +55,23 @@ def act_as(user: str):
 		frappe.local.form_dict = form_dict
 
 
+def generic_edit() -> bool:
+	"""True while the request being served is Frappe's own document API - a
+	Desk save, /api/resource, /api/v2/document, frappe.client.* - and not a
+	PMS Master endpoint. A controller asks this to keep what only PMS Master's code may
+	write (the money on a bill, the till's records) out of reach of a plain
+	edit, whatever DocPerm the role holds. Jobs, the console and tests have
+	no request and are never one."""
+	request = getattr(frappe.local, "request", None)
+	if not request:
+		return False
+	path = str(getattr(request, "path", "") or "")
+	# /api/v2/method/<name> does not set cmd, so the path is read as well
+	return (str(frappe.form_dict.get("cmd") or "").startswith("frappe.")
+	        or "/method/frappe." in path
+	        or path.startswith(("/api/resource/", "/api/v1/resource/", "/api/v2/document/")))
+
+
 def require_it_admin(fn):
 	"""Stricter than require_roles: System / site administrators only, not the
 	Hotel Admin (GM) business role. Place below @frappe.whitelist()."""
@@ -74,8 +91,11 @@ def require_it_admin(fn):
 # Several candidates are tried in order (their naming series don't collide).
 SCOPED_ARGS = {
 	"reservation": ("Reservation", "POS Table Reservation"),
+	"to_reservation": ("Reservation",),
 	"folio": ("Folio",), "from_folio": ("Folio",), "to_folio": ("Folio",),
-	"folios": ("Folio",), "allowance_request": ("Allowance Request",),
+	"folios": ("Folio",), "to_folios": ("Folio",),
+	"allowance_request": ("Allowance Request",),
+	"vendor": ("Vendor",),
 	"group_booking": ("Group Booking",), "group": ("Group Booking",),
 	"order": ("POS Order", "Laundry Order"),
 	"outlet": ("POS Outlet",),
@@ -89,7 +109,7 @@ SCOPED_ARGS = {
 	"ingredient": ("Ingredient",),
 	"purchase_order": ("Inventory Purchase Order",),
 	"requisition": ("Inventory Requisition",),
-	"transfer": ("Inventory Stock Transfer",),
+	"transfer": ("Inventory Stock Transfer", "Cash Transfer"),
 	"issue": ("Inventory Stock Issue",),
 	"adjustment": ("Inventory Stock Adjustment",),
 	"wastage": ("Inventory Wastage",),
@@ -99,7 +119,7 @@ SCOPED_ARGS = {
 	"return_doc": ("Inventory Stock Return",),
 	"session": ("Cashier Session",),
 	"cashier_terminal": ("Cashier Terminal",), "to_terminal": ("Cashier Terminal",),
-	"cash_office": ("Cashier Terminal",), "transfer": ("Cash Transfer",),
+	"cash_office": ("Cashier Terminal",),
 	"ticket": ("Service Ticket",),
 	"account": ("City Ledger Account",),
 	"connection": ("Channel Manager Connection", "Channel Provider Connection"),
@@ -390,11 +410,29 @@ def assert_args_in_property(kwargs: dict, property: str) -> None:
 	SCOPED_ARGS) owned by another property, is refused even when the user
 	may see that property elsewhere. Its admin's AI switches were never
 	checked for it. Guests belong to the whole chain and are left alone."""
+	def refuse(other):
+		frappe.throw(f"This connection works for {property} only, not {other}.",
+		             frappe.PermissionError)
+
 	for arg, value in kwargs.items():
 		if arg == "property":
 			if value and value != property:
-				frappe.throw(f"This connection works for {property} only, not {value}.",
-				             frappe.PermissionError)
+				refuse(value)
+			continue
+		if arg == "legs":  # a new trip: every leg at this property
+			legs = frappe.parse_json(value) if isinstance(value, str) else value
+			for leg in legs or []:
+				if isinstance(leg, dict) and leg.get("property") not in (None, "", property):
+					refuse(leg["property"])
+			continue
+		if arg == "itinerary":
+			# a trip has no property of its own: in reach only when every leg
+			# is here (as crs._itinerary for a user limited to some properties)
+			for other in frappe.get_all("Reservation", filters={"itinerary": value},
+			                            pluck="property", distinct=True):
+				if other != property:
+					frappe.throw(f"{value} has stays at another property, not only {property}.",
+					             frappe.PermissionError)
 			continue
 		doctypes = SCOPED_ARGS.get(arg)
 		if not doctypes or doctypes == ("Guest",):
@@ -453,7 +491,7 @@ def require_perm(doctype: str, ptype: str, scope: dict | None = None):
 	    @require_perm("Reservation", "check_in_out")
 	    def check_in(...): ...
 
-	`ptype` is usually a custom Permission Type (pms_master/pms_master/permission_type)
+	`ptype` is usually a custom Permission Type (pms_master/pms-master/permission_type)
 	named for the action. The check is at doctype level, ignoring shares
 	(sharing one folio must not unlock an action on every folio); record
 	access is property scope, enforced exactly as require_roles does (see

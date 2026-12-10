@@ -33,7 +33,7 @@ from pms_master.authz import require_it_admin, restricted_properties
 ROLE = "PMS Master Service Account"
 # every service account user lives on this domain, so telling one apart
 # costs no query on other users' requests
-DOMAIN = "@service.pms_master.local"
+DOMAIN = "@pms-master.local"
 LAST_USED_EVERY_MINUTES = 5
 
 # Who a scoped endpoint is satisfied by, in order of preference. Never an
@@ -46,7 +46,7 @@ _ROLE_PREFERENCE = (ROLE, "Finance", "Front Desk", "Revenue Manager", "Night Aud
 # The one table of scopes, so what a key can reach is auditable in one place.
 # scope -> label, MCP tool names (their endpoints are callable over REST too)
 # and REST-only endpoints (dotted, without the "pms_master." prefix).
-# Rest entries are string literals so scripts/gen_contract.py can read SCOPES
+# Rest entries are string literals so docs-site/gen_contract.py can read SCOPES
 # with ast.literal_eval (every read scope opens property_profile + property_locale
 # so a paired app can brand and format money without asking for a folio).
 SCOPES: dict[str, dict] = {
@@ -210,7 +210,10 @@ def enforce_scope():
 	account = account_for()
 	if not account:
 		return
-	why = refusal(account, request.path)
+	# Frappe still runs `cmd` in place of the path's method (app.py), so a
+	# request carrying one would be checked as one method and run another
+	why = (_("A service account calls /api/method/<name>; the cmd parameter is not accepted.")
+	       if frappe.form_dict.get("cmd") else refusal(account, request.path))
 	if why:
 		frappe.local.flags.pms_master_service_refusal = why
 		raise frappe.PermissionError(why)

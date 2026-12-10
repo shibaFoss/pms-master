@@ -15,6 +15,14 @@ import json
 import frappe
 from werkzeug.wrappers import Response
 
+from pms_master.mcp_access import (
+	access_refusal,
+	mcp_level,
+	permitted_tools,
+	property_policy,
+	tool_refusal,
+	touch_grant,
+)
 from pms_master.mcp_oauth import (
 	authorization_server_doc,
 	handle_authorize_get,
@@ -25,14 +33,6 @@ from pms_master.mcp_oauth import (
 	parse_form,
 	protected_resource_doc,
 	protected_resource_url,
-)
-from pms_master.mcp_access import (
-	access_refusal,
-	mcp_level,
-	permitted_tools,
-	property_policy,
-	tool_refusal,
-	touch_grant,
 )
 from pms_master.mcp_tools import (
 	BY_NAME,
@@ -78,6 +78,10 @@ def authenticate():
 	"""Recognize PMS Master bearer tokens before Frappe rejects unknown OAuth tokens."""
 	request = getattr(frappe.local, "request", None)
 	if not request or request.path != "/mcp" or mcp_disabled():
+		return
+	if frappe.form_dict.get("cmd"):
+		# Frappe would run `cmd` as an endpoint and never reach the MCP
+		# dispatcher: the token is good for MCP calls and nothing else
 		return
 	grant = _bearer(request)
 	if grant and frappe.db.get_value("User", grant.user, "enabled"):
@@ -326,7 +330,7 @@ def _dispatch_method(method: str, params: dict, grant) -> dict:
 		return {
 			"protocolVersion": version,
 			"capabilities": {"tools": {"listChanged": False}},
-			"serverInfo": {"name": "pms_master", "version": str(TOOL_COUNT), "title": "PMS Master"},
+			"serverInfo": {"name": "pms_master", "version": str(TOOL_COUNT), "title": "PMS Master PMS"},
 			"instructions": INSTRUCTIONS,
 		}
 	if method in ("notifications/initialized", "notifications/cancelled"):
