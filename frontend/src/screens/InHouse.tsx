@@ -27,14 +27,6 @@ const TABS: { id: Tab; label: string; icon: typeof LogIn }[] = [
   { id: "departures", label: "Departures", icon: LogOut },
 ]
 
-// Colour coding so the three lists are identifiable at a glance:
-// arrivals sky (incoming), in house emerald (present), departures amber (leaving).
-const TAB_TONE: Record<Tab, { chip: string; count: string }> = {
-  arrivals: { chip: "bg-sky-100 text-sky-700", count: "text-sky-700" },
-  "in-house": { chip: "bg-emerald-100 text-emerald-700", count: "text-emerald-700" },
-  departures: { chip: "bg-amber-100 text-amber-700", count: "text-amber-700" },
-}
-
 const iso = (d: Date) => {
   const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000)
   return z.toISOString().slice(0, 10)
@@ -183,19 +175,19 @@ export default function InHouse() {
             aria-selected={tab === x.id}
             onClick={() => setQuery({ tab: x.id })}
             className={cn(
-              "flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-start transition-colors",
+              "flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-start transition-colors",
               tab === x.id
                 ? "border-brand-600 bg-brand-50 text-brand-800"
                 : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
             )}
           >
             <span className="flex min-w-0 items-center gap-2">
-              <span className={cn("grid size-6 shrink-0 place-items-center rounded-md", TAB_TONE[x.id].chip)}>
+              <span className="grid size-5 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700">
                 <x.icon className="size-3.5" aria-hidden />
               </span>
               <span className="truncate text-sm font-medium">{t(x.label)}</span>
             </span>
-            <span className={cn("text-lg font-semibold tabular-nums", TAB_TONE[x.id].count)}>{rows[x.id].length}</span>
+            <span className="text-base font-semibold tabular-nums text-zinc-900">{rows[x.id].length}</span>
           </button>
         ))}
       </div>
