@@ -1219,18 +1219,18 @@ export default function Today() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         {left.length > 0 && (
-          <div className={cn("min-w-0 space-y-4", right.length ? "lg:col-span-2" : "lg:col-span-5")}>
+          <div className={cn("flex min-w-0 flex-col gap-4 [&>*]:min-w-0", right.length ? "lg:col-span-2" : "lg:col-span-5")}>
             {left.map((id) => (
-              <div key={id} className="min-w-0">
+              <div key={id} className="contents">
                 {widgets[id]}
               </div>
             ))}
           </div>
         )}
         {right.length > 0 && (
-          <div className={cn("min-w-0 space-y-4", left.length ? "lg:col-span-3" : "lg:col-span-5")}>
+          <div className={cn("flex min-w-0 flex-col gap-4 [&>*]:min-w-0", left.length ? "lg:col-span-3" : "lg:col-span-5")}>
             {right.map((id) => (
-              <div key={id} className="min-w-0">
+              <div key={id} className="contents">
                 {widgets[id]}
               </div>
             ))}
