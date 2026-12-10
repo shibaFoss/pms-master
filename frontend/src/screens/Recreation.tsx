@@ -12,6 +12,7 @@ import { call, getCurrentProperty, serverError } from "../lib/api"
 import { listResource } from "../lib/resource"
 import { useAuth } from "../lib/auth"
 import { useT } from "../lib/i18n"
+import { Input, Select } from "../components/ui/input"
 
 const ADMIN = ["Hotel Admin", "System Manager", "Administrator"]
 
@@ -42,10 +43,6 @@ interface Desk {
   customers: Customer[]
 }
 interface Stay { name: string; guest_name: string }
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 export default function Recreation() {
   const { t } = useT()
@@ -150,7 +147,7 @@ export default function Recreation() {
         ))}
       </div>
       <div className="space-y-2 rounded-2xl border border-zinc-200 bg-white p-4">
-        <select className={inputCls} value={who} onChange={(e) => setWho(e.target.value)}>
+        <Select density="md"  value={who} onChange={(e) => setWho(e.target.value)}>
           <option value="">{t("Who is coming in?")}</option>
           {stays.map((s) => (
             <option key={s.name} value={`res:${s.name}`}>{s.guest_name}</option>
@@ -158,17 +155,17 @@ export default function Recreation() {
           {(desk?.customers ?? []).map((c) => (
             <option key={c.name} value={`cus:${c.name}`}>{c.full_name}</option>
           ))}
-        </select>
+        </Select>
         {guest ? (
           <label className="flex items-center gap-2 text-sm text-zinc-700">
             <input type="checkbox" checked={comp} onChange={(e) => setComp(e.target.checked)} />
             {t("Complimentary")}
           </label>
         ) : (
-          <select className={inputCls} value={mode} onChange={(e) => setMode(e.target.value)}
+          <Select density="md"  value={mode} onChange={(e) => setMode(e.target.value)}
             aria-label={t("A walk-in pays by")}>
             {payModes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
-          </select>
+          </Select>
         )}
         <button type="button" disabled={busy || !facility || !who}
           className="rounded-lg bg-zinc-900 px-3 py-2 text-sm text-white disabled:opacity-50"
@@ -181,7 +178,7 @@ export default function Recreation() {
           }))}>
           {t("Check in")}
         </button>
-        <input className={inputCls} value={scan} placeholder={t("Scan a pass (or type its code) and press Enter")}
+        <Input density="md"  value={scan} placeholder={t("Scan a pass (or type its code) and press Enter")}
           aria-label={t("Scan a pass")}
           onChange={(e) => setScan(e.target.value)}
           onKeyDown={(e) => {
@@ -189,7 +186,7 @@ export default function Recreation() {
             const code = scan.trim()
             setScan("")
             void act(() => call("pms_master.recreation.check_in_by_pass", { facility, code }))
-          }} />
+          }}/>
       </div>
       <ul className="space-y-2">
         {(desk?.visits ?? []).map((v) => (
@@ -207,8 +204,8 @@ export default function Recreation() {
       </ul>
       <div className="space-y-2 rounded-2xl border border-zinc-200 bg-white p-4">
         <h2 className="text-sm font-semibold">{t("Membership")}</h2>
-        <input className={inputCls} placeholder={t("Customer name")} value={customerName}
-          onChange={(e) => setCustomerName(e.target.value)} />
+        <Input density="md"  placeholder={t("Customer name")} value={customerName}
+          onChange={(e) => setCustomerName(e.target.value)}/>
         <button type="button" disabled={busy || !customerName}
           className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
           onClick={() => act(async () => {
@@ -217,22 +214,22 @@ export default function Recreation() {
           })}>
           {t("Add customer")}
         </button>
-        <select className={inputCls} value={customer} onChange={(e) => setCustomer(e.target.value)}>
+        <Select density="md"  value={customer} onChange={(e) => setCustomer(e.target.value)}>
           <option value="">{t("Customer")}</option>
           {(desk?.customers ?? []).map((c) => (
             <option key={c.name} value={c.name}>{c.full_name}</option>
           ))}
-        </select>
-        <select className={inputCls} value={plan} onChange={(e) => setPlan(e.target.value)}>
+        </Select>
+        <Select density="md"  value={plan} onChange={(e) => setPlan(e.target.value)}>
           <option value="">{t("Plan")}</option>
           {(desk?.plans ?? []).map((p) => (
             <option key={p.name} value={p.name}>{p.plan_name} · {p.period} · {p.price}</option>
           ))}
-        </select>
-        <select className={inputCls} value={mode} onChange={(e) => setMode(e.target.value)}
+        </Select>
+        <Select density="md"  value={mode} onChange={(e) => setMode(e.target.value)}
           aria-label={t("Paid by")}>
           {payModes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
-        </select>
+        </Select>
         <button type="button" disabled={busy || !customer || !plan}
           className="rounded-lg bg-zinc-900 px-3 py-2 text-sm text-white disabled:opacity-50"
           onClick={() => act(() => call("pms_master.recreation.sell_membership", { customer, plan, paid: 1, mode }))}>
@@ -242,17 +239,17 @@ export default function Recreation() {
       {admin && (
         <div className="space-y-2 rounded-2xl border border-zinc-200 bg-white p-4">
           <h2 className="text-sm font-semibold">{t("Add a facility or a plan")}</h2>
-          <input className={inputCls} placeholder={t("Facility name")} value={facName}
-            onChange={(e) => setFacName(e.target.value)} />
-          <select className={inputCls} value={facCategory} onChange={(e) => setFacCategory(e.target.value)}
+          <Input density="md"  placeholder={t("Facility name")} value={facName}
+            onChange={(e) => setFacName(e.target.value)}/>
+          <Select density="md"  value={facCategory} onChange={(e) => setFacCategory(e.target.value)}
             aria-label={t("Category")}>
             {["Gym", "Pool", "Spa", "Sauna", "Steam", "Yoga", "Court", "Other"].map((c) =>
               <option key={c} value={c}>{t(c)}</option>)}
-          </select>
-          <input className={inputCls} placeholder={t("Session price")} value={facPrice}
-            onChange={(e) => setFacPrice(e.target.value)} />
-          <input className={inputCls} placeholder={t("Session minutes (pool or court slots, 0 for none)")}
-            value={facSlot} onChange={(e) => setFacSlot(e.target.value)} />
+          </Select>
+          <Input density="md"  placeholder={t("Session price")} value={facPrice}
+            onChange={(e) => setFacPrice(e.target.value)}/>
+          <Input density="md"  placeholder={t("Session minutes (pool or court slots, 0 for none)")}
+            value={facSlot} onChange={(e) => setFacSlot(e.target.value)}/>
           <button type="button" disabled={busy || !facName}
             className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
             onClick={() => act(async () => {
@@ -265,16 +262,16 @@ export default function Recreation() {
             })}>
             {t("Add facility")}
           </button>
-          <input className={inputCls} placeholder={t("Plan name")} value={planName}
-            onChange={(e) => setPlanName(e.target.value)} />
-          <select className={inputCls} value={planPeriod} onChange={(e) => setPlanPeriod(e.target.value)}>
+          <Input density="md"  placeholder={t("Plan name")} value={planName}
+            onChange={(e) => setPlanName(e.target.value)}/>
+          <Select density="md"  value={planPeriod} onChange={(e) => setPlanPeriod(e.target.value)}>
             <option value="Day">{t("Day")}</option>
             <option value="Week">{t("Week")}</option>
             <option value="Month">{t("Month")}</option>
             <option value="Year">{t("Year")}</option>
-          </select>
-          <input className={inputCls} placeholder={t("Plan price")} value={planPrice}
-            onChange={(e) => setPlanPrice(e.target.value)} />
+          </Select>
+          <Input density="md"  placeholder={t("Plan price")} value={planPrice}
+            onChange={(e) => setPlanPrice(e.target.value)}/>
           <fieldset className="flex flex-wrap gap-3 text-sm">
             <legend className="mb-1 text-zinc-500">{t("Opens (none ticked: every facility)")}</legend>
             {(desk?.facilities ?? []).map((f) => (
@@ -373,16 +370,16 @@ function Bookings({ property, facilities, stays, customers, admin, onError, onRe
     <div className="space-y-3">
       <div className="space-y-2 rounded-2xl border border-zinc-200 bg-white p-4">
         <div className="grid gap-2 sm:grid-cols-2">
-          <input type="date" className={inputCls} value={day} onChange={(e) => setDay(e.target.value)} aria-label={t("Day")} />
-          <select className={inputCls} value={facility} onChange={(e) => setFacility(e.target.value)} aria-label={t("Facility")}>
+          <Input density="md" type="date"  value={day} onChange={(e) => setDay(e.target.value)} aria-label={t("Day")}/>
+          <Select density="md"  value={facility} onChange={(e) => setFacility(e.target.value)} aria-label={t("Facility")}>
             {facilities.map((f) => <option key={f.name} value={f.name}>{f.facility_name}</option>)}
-          </select>
-          <select className={inputCls} value={who} onChange={(e) => setWho(e.target.value)} aria-label={t("For")}>
+          </Select>
+          <Select density="md"  value={who} onChange={(e) => setWho(e.target.value)} aria-label={t("For")}>
             <option value="">{t("Who is it for?")}</option>
             {stays.map((s) => <option key={s.name} value={`res:${s.name}`}>{s.guest_name}</option>)}
             {customers.map((c) => <option key={c.name} value={`cus:${c.name}`}>{c.full_name}</option>)}
-          </select>
-          <select className={inputCls} value={treatment} onChange={(e) => {
+          </Select>
+          <Select density="md"  value={treatment} onChange={(e) => {
             setTreatment(e.target.value)
             const room = spa.treatments.find((x) => x.name === e.target.value)?.facility
             if (room) setFacility(room)
@@ -391,13 +388,13 @@ function Bookings({ property, facilities, stays, customers, admin, onError, onRe
             {spa.treatments.map((x) => (
               <option key={x.name} value={x.name}>{x.treatment_name} · {x.duration} min · {fmtMoney(x.price)}</option>
             ))}
-          </select>
-          <select className={inputCls} value={therapist} onChange={(e) => setTherapist(e.target.value)} aria-label={t("Therapist")}>
+          </Select>
+          <Select density="md"  value={therapist} onChange={(e) => setTherapist(e.target.value)} aria-label={t("Therapist")}>
             <option value="">{t("No therapist")}</option>
             {spa.therapists.map((x) => <option key={x.name} value={x.name}>{x.therapist_name}</option>)}
-          </select>
+          </Select>
           {!slots.length && (
-            <input type="time" className={inputCls} value={time} onChange={(e) => setTime(e.target.value)} aria-label={t("Time")} />
+            <Input density="md" type="time"  value={time} onChange={(e) => setTime(e.target.value)} aria-label={t("Time")}/>
           )}
         </div>
         {slots.length ? (
@@ -445,9 +442,9 @@ function Bookings({ property, facilities, stays, customers, admin, onError, onRe
         <div className="space-y-2 rounded-2xl border border-zinc-200 bg-white p-4">
           <h2 className="text-sm font-semibold">{t("Treatments and therapists")}</h2>
           <div className="grid gap-2 sm:grid-cols-3">
-            <input className={inputCls} placeholder={t("Treatment name")} value={newTreatment} onChange={(e) => setNewTreatment(e.target.value)} />
-            <input className={inputCls} placeholder={t("Minutes")} value={newMinutes} onChange={(e) => setNewMinutes(e.target.value)} />
-            <input className={inputCls} placeholder={t("Price")} value={newPrice} onChange={(e) => setNewPrice(e.target.value)} />
+            <Input density="md"  placeholder={t("Treatment name")} value={newTreatment} onChange={(e) => setNewTreatment(e.target.value)}/>
+            <Input density="md"  placeholder={t("Minutes")} value={newMinutes} onChange={(e) => setNewMinutes(e.target.value)}/>
+            <Input density="md"  placeholder={t("Price")} value={newPrice} onChange={(e) => setNewPrice(e.target.value)}/>
           </div>
           <button type="button" disabled={!newTreatment} className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
             onClick={() => void run(async () => {
@@ -459,7 +456,7 @@ function Bookings({ property, facilities, stays, customers, admin, onError, onRe
             })}>
             {t("Add treatment (booked in the facility picked above)")}
           </button>
-          <input className={inputCls} placeholder={t("Therapist name")} value={newTherapist} onChange={(e) => setNewTherapist(e.target.value)} />
+          <Input density="md"  placeholder={t("Therapist name")} value={newTherapist} onChange={(e) => setNewTherapist(e.target.value)}/>
           <button type="button" disabled={!newTherapist} className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
             onClick={() => void run(async () => {
               await call("pms_master.recreation.save_therapist", { property, therapist_name: newTherapist })
@@ -500,10 +497,10 @@ function Members({ customers, onError, onReceipt }: {
   const latest = [...(ledger?.entries ?? [])].reverse().find((e) => e.kind !== "Visit")
   return (
     <div className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-4 text-sm">
-      <select className={inputCls} value={customer} onChange={(e) => setCustomer(e.target.value)} aria-label={t("Customer")}>
+      <Select density="md"  value={customer} onChange={(e) => setCustomer(e.target.value)} aria-label={t("Customer")}>
         <option value="">{t("Customer")}</option>
         {customers.map((c) => <option key={c.name} value={c.name}>{c.full_name}</option>)}
-      </select>
+      </Select>
       {ledger && (
         <>
           <div className="flex flex-wrap gap-2">
@@ -582,8 +579,8 @@ function Report({ property, onError }: { property: string; onError: (e: string) 
   return (
     <div className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-4 text-sm">
       <div className="flex flex-wrap gap-2">
-        <input type="date" className={inputCls + " max-w-44"} value={from} onChange={(e) => setFrom(e.target.value)} aria-label={t("From")} />
-        <input type="date" className={inputCls + " max-w-44"} value={to} onChange={(e) => setTo(e.target.value)} aria-label={t("To")} />
+        <Input density="md" type="date" className={" max-w-44"} value={from} onChange={(e) => setFrom(e.target.value)} aria-label={t("From")} />
+        <Input density="md" type="date" className={" max-w-44"} value={to} onChange={(e) => setTo(e.target.value)} aria-label={t("To")} />
       </div>
       {data && (
         <>

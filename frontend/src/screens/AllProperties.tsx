@@ -11,6 +11,7 @@ import { toFullPath } from "../lib/routing"
 import { serverError } from "../lib/resource"
 import { useT, uiDateLocale } from "../lib/i18n"
 import { cn } from "../lib/utils"
+import { Input, Select, controlClass } from "../components/ui/input"
 
 interface Row {
   name: string
@@ -90,8 +91,6 @@ interface ReportsData {
 }
 
 type PortfolioTab = "today" | "reservations" | "rooms" | "calendar" | "reports"
-
-const inputCls = "rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm"
 
 function iso(offset: number) {
   const d = new Date()
@@ -233,44 +232,44 @@ export default function AllProperties() {
       <div className="flex flex-wrap items-center gap-2">
         {tabs.map(([id, label]) => (
           <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}
-            className={cn(inputCls, tab === id && "border-brand-600 font-semibold text-brand-700")}>
+            className={cn(controlClass("md"), tab === id && "border-brand-600 font-semibold text-brand-700")}>
             {label}
           </button>
         ))}
-        <select aria-label={t("Owner")} className={inputCls} value={owner}
+        <Select density="md" fluid aria-label={t("Owner")}  value={owner}
           onChange={(e) => setOwner(e.target.value)}>
           <option value="">{t("All owners")}</option>
           {owners.map((o) => <option key={o} value={o}>{o}</option>)}
-        </select>
+        </Select>
         {tab === "reservations" && (
           <>
-            <input type="search" className={inputCls} value={query} aria-label={t("Search")}
-              placeholder={t("Guest, room or reference")} onChange={(e) => setQuery(e.target.value)} />
-            <select aria-label={t("Status")} className={inputCls} value={status}
+            <Input density="md" fluid type="search"  value={query} aria-label={t("Search")}
+              placeholder={t("Guest, room or reference")} onChange={(e) => setQuery(e.target.value)}/>
+            <Select density="md" fluid aria-label={t("Status")}  value={status}
               onChange={(e) => setStatus(e.target.value)}>
               <option value="">{t("All statuses")}</option>
               {["Confirmed", "Checked In", "Checked Out", "Cancelled", "No Show"].map((s) => (
                 <option key={s} value={s}>{t(s)}</option>
               ))}
-            </select>
+            </Select>
           </>
         )}
         {tab === "rooms" && (
-          <select aria-label={t("Status")} className={inputCls} value={roomStatus}
+          <Select density="md" fluid aria-label={t("Status")}  value={roomStatus}
             onChange={(e) => setRoomStatus(e.target.value)}>
             <option value="">{t("All statuses")}</option>
             {["Vacant Clean", "Vacant Dirty", "Occupied", "Blocked"].map((s) => (
               <option key={s} value={s}>{t(s)}</option>
             ))}
-          </select>
+          </Select>
         )}
         {(tab === "calendar" || tab === "reports") && (
-          <input type="date" aria-label={t("From")} className={inputCls} value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)} />
+          <Input density="md" fluid type="date" aria-label={t("From")}  value={fromDate}
+            onChange={(e) => setFromDate(e.target.value)}/>
         )}
         {tab === "reports" && (
-          <input type="date" aria-label={t("To")} className={inputCls} value={toDate}
-            onChange={(e) => setToDate(e.target.value)} />
+          <Input density="md" fluid type="date" aria-label={t("To")}  value={toDate}
+            onChange={(e) => setToDate(e.target.value)}/>
         )}
       </div>
       {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}

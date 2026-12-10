@@ -14,16 +14,15 @@ import { banquet, type BanquetRegister, type RegisterRollup } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
-import {
-  Empty,
+import { Empty,
   ErrorNote,
   Field,
-  inputCls,
+  
   inr,
   StatusPill,
-  today,
-} from "./banquet/shared"
+  today } from "./banquet/shared"
 import { t as translate, useUILanguage } from "../lib/i18n"
+import { Input } from "../components/ui/input"
 
 const REGISTERS = [
   ["functions", "Functions", "Everything booked in the period"],
@@ -101,17 +100,17 @@ export default function BanquetRegisters() {
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <Field label={translate("From")}>
-            <input
+            <Input density="sm"
               type="date"
-              className={inputCls + " !w-36"}
+              className={" !w-36"}
               value={from}
               onChange={(e) => setFrom(e.target.value)}
             />
           </Field>
           <Field label={translate("To")}>
-            <input
+            <Input density="sm"
               type="date"
-              className={inputCls + " !w-36"}
+              className={" !w-36"}
               value={to}
               onChange={(e) => setTo(e.target.value)}
             />

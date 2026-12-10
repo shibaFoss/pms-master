@@ -13,6 +13,7 @@ import { useCashierAuth } from "../lib/cashierAuth"
 import { cur, fmtAmount } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 import { Button } from "./ui/button"
+import { Input, Select } from "./ui/input"
 
 interface Req {
   name: string
@@ -38,9 +39,6 @@ interface Req {
 }
 interface Approver { user: string; full_name: string }
 
-const inputCls =
-  "rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 const money = (n: number) =>
   `${cur()}${fmtAmount(n || 0)}`
 
@@ -162,7 +160,7 @@ export default function AllowanceRequests({ property, folio, cityLedgerAccount, 
             <div className="mt-2 flex flex-wrap items-center gap-2">
               {canDecide ? (
                 <>
-                  <input className={`${inputCls} w-24`} type="password" inputMode="numeric" autoComplete="off"
+                  <Input density="sm" fluid className={"w-24"} type="password" inputMode="numeric" autoComplete="off"
                     value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
                     placeholder={t("Your PIN")} aria-label={t("Your PIN")} />
                   <Button variant="outline" disabled={busy || !pin || (r.kind !== "Write Off" && r.folio_status === "Closed")}
@@ -179,12 +177,12 @@ export default function AllowanceRequests({ property, folio, cityLedgerAccount, 
                 </Button>
               ) : (
                 <>
-                  <select className={inputCls} value={sup} onChange={(e) => setSup(e.target.value)}
+                  <Select density="sm" fluid  value={sup} onChange={(e) => setSup(e.target.value)}
                     aria-label={t("Manager")}>
                     <option value="">{approvers === null ? t("Loading…") : t("Manager…")}</option>
                     {(approvers || []).map((a) => <option key={a.user} value={a.user}>{a.full_name}</option>)}
-                  </select>
-                  <input className={`${inputCls} w-24`} type="password" inputMode="numeric" autoComplete="off"
+                  </Select>
+                  <Input density="sm" fluid className={"w-24"} type="password" inputMode="numeric" autoComplete="off"
                     value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
                     placeholder={t("Their PIN")} aria-label={t("Manager PIN")} />
                   <Button variant="outline" disabled={busy || !sup || !pin}
@@ -205,7 +203,7 @@ export default function AllowanceRequests({ property, folio, cityLedgerAccount, 
           )}
           {rejecting === r.name && (
             <div className="mt-2 flex flex-wrap gap-2">
-              <input autoFocus className={`${inputCls} min-w-48 flex-1`} value={note}
+              <Input density="sm" fluid autoFocus className={"min-w-48 flex-1"} value={note}
                 onChange={(e) => setNote(e.target.value)} placeholder={t("Why it is rejected (required)")} />
               <Button variant="outline" disabled={busy || !note.trim()}
                 onClick={() => void decide(r.name, { approve: 0, note: note.trim() }, true)}>

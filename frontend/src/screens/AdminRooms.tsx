@@ -8,10 +8,7 @@ import { call, getCurrentProperty } from "../lib/api"
 import { listResource, serverError } from "../lib/resource"
 import { useT } from "../lib/i18n"
 import { roomsConfig } from "./configs"
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+import { Input, Select } from "../components/ui/input"
 
 type Plan = { create: string[]; skipped: string[]; created: number }
 type Opt = { value: string; label: string }
@@ -73,29 +70,29 @@ export function AddRooms({ onClose, onDone }: { onClose: () => void; onDone: () 
         {err && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{err}</div>}
         <label className="text-sm">
           <span className="mb-1 block text-zinc-600">{t("Floor")}</span>
-          <input list="add-rooms-floors" className={inputCls} value={f.floor}
-            onChange={(e) => set("floor", e.target.value)} />
+          <Input density="sm" list="add-rooms-floors"  value={f.floor}
+            onChange={(e) => set("floor", e.target.value)}/>
           <datalist id="add-rooms-floors">{floors.map((x) => <option key={x} value={x} />)}</datalist>
         </label>
         <label className="text-sm">
           <span className="mb-1 block text-zinc-600">{t("Room type")}</span>
-          <select className={inputCls} value={f.room_type} onChange={(e) => set("room_type", e.target.value)}>
+          <Select density="sm"  value={f.room_type} onChange={(e) => set("room_type", e.target.value)}>
             <option value="">-</option>
             {types.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
+          </Select>
         </label>
         <div className="grid grid-cols-3 gap-3">
           <label className="text-sm">
             <span className="mb-1 block text-zinc-600">{t("Prefix (optional)")}</span>
-            <input className={inputCls} value={f.prefix} onChange={(e) => set("prefix", e.target.value)} />
+            <Input density="sm"  value={f.prefix} onChange={(e) => set("prefix", e.target.value)}/>
           </label>
           <label className="text-sm">
             <span className="mb-1 block text-zinc-600">{t("From number")}</span>
-            <input type="number" className={inputCls} value={f.start} onChange={(e) => set("start", e.target.value)} />
+            <Input density="sm" type="number"  value={f.start} onChange={(e) => set("start", e.target.value)}/>
           </label>
           <label className="text-sm">
             <span className="mb-1 block text-zinc-600">{t("To number")}</span>
-            <input type="number" className={inputCls} value={f.end} onChange={(e) => set("end", e.target.value)} />
+            <Input density="sm" type="number"  value={f.end} onChange={(e) => set("end", e.target.value)}/>
           </label>
         </div>
         {plan && (

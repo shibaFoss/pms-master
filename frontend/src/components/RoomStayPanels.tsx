@@ -17,11 +17,8 @@ import { Button } from "./ui/button"
 import type { RoomDetail } from "../lib/rooms"
 import { CardNetworkPicker } from "./CardNetworkPicker"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
+import { Input, Select } from "./ui/input"
 
-
-const inputCls =
-  "block min-h-11 w-full min-w-0 rounded-lg border border-zinc-300 bg-white px-3 text-base " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 const CATEGORIES = [
   "Housekeeping", "Room Service", "Maintenance", "Front Desk", "Concierge", "Complaint", "Other",
@@ -151,41 +148,41 @@ export function GuestRequests({ d, onChanged }: { d: RoomDetail; onChanged: () =
       <div className="space-y-3 rounded-xl border border-zinc-200 p-3">
         <label className="block text-sm text-zinc-600">
           {t("What does the guest need?")}
-          <input
+          <Input density="lg"
             value={form.subject}
             onChange={(e) => setForm({ ...form, subject: e.target.value })}
             placeholder={t("Extra towels, AC not cooling…")}
-            className={cn(inputCls, "mt-1")}
+            className={"mt-1"}
           />
         </label>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block text-sm text-zinc-600">
             {t("Team")}
-            <select
+            <Select density="lg"
               value={form.category}
               onChange={(e) => setForm({ ...form, category: e.target.value })}
-              className={cn(inputCls, "mt-1")}
+              className={"mt-1"}
             >
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
                   {t(c)}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="block text-sm text-zinc-600">
             {t("Priority")}
-            <select
+            <Select density="lg"
               value={form.priority}
               onChange={(e) => setForm({ ...form, priority: e.target.value })}
-              className={cn(inputCls, "mt-1")}
+              className={"mt-1"}
             >
               {PRIORITIES.map((c) => (
                 <option key={c} value={c}>
                   {t(c)}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
         <Button
@@ -403,51 +400,51 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block text-sm text-zinc-600">
             {t("Type")}
-            <select
+            <Select density="lg"
               value={charge.charge_type}
               onChange={(e) => setCharge({ ...charge, charge_type: e.target.value })}
-              className={cn(inputCls, "mt-1")}
+              className={"mt-1"}
             >
               {CHARGE_TYPES.map((c) => (
                 <option key={c} value={c}>
                   {t(c)}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="block text-sm text-zinc-600">
             {t("Amount (before tax)")}
-            <input
+            <Input density="lg"
               inputMode="decimal"
               value={charge.amount}
               onChange={(e) => setCharge({ ...charge, amount: e.target.value })}
-              className={cn(inputCls, "mt-1")}
+              className={"mt-1"}
             />
           </label>
           <label className="block text-sm text-zinc-600">
             {t("What for")}
-            <input
+            <Input density="lg"
               value={charge.description}
               onChange={(e) => setCharge({ ...charge, description: e.target.value })}
               placeholder={t("Two club sandwiches")}
-              className={cn(inputCls, "mt-1")}
+              className={"mt-1"}
             />
           </label>
           {/* no picker where the hotel charges no tax (its only rate is 0%) */}
           {!(rates.length === 1 && Number(rates[0]) === 0) && (
           <label className="block text-sm text-zinc-600">
             {t("{tax} rate", { tax: loc.tax_label || t("Tax") })}
-            <select
+            <Select density="lg"
               value={charge.gst_rate}
               onChange={(e) => setCharge({ ...charge, gst_rate: e.target.value })}
-              className={cn(inputCls, "mt-1")}
+              className={"mt-1"}
             >
               {rates.map((r) => (
                 <option key={r} value={String(r)}>
                   {r}%
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           )}
         </div>
@@ -502,32 +499,32 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
           {(folios?.length ?? 0) > 1 && (
             <label className="block text-sm text-zinc-600 sm:col-span-2">
               {t("Folio")}
-              <select
+              <Select density="lg"
                 value={pay.folio}
                 onChange={(e) => setPay({ ...pay, folio: e.target.value })}
-                className={cn(inputCls, "mt-1")}
+                className={"mt-1"}
               >
                 {(folios ?? []).map((f) => (
                   <option key={f.name} value={f.name}>
                     {t("{type} folio", { type: t(f.folio_type) })}{f.company ? ` · ${f.company}` : ""} · {fmtMoney(f.balance)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           )}
           <label className="block text-sm text-zinc-600">
             {t("How")}
-            <select
+            <Select density="lg"
               value={pay.mode}
               onChange={(e) => setPay({ ...pay, mode: e.target.value })}
-              className={cn(inputCls, "mt-1")}
+              className={"mt-1"}
             >
               {loc.payment_modes.map((m) => (
                 <option key={m} value={m}>
                   {t(m)}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           {isCard(pay.mode) && (
             <div className="sm:col-span-2">
@@ -536,19 +533,19 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
           )}
           <label className="block text-sm text-zinc-600">
             {t("Amount")}
-            <input
+            <Input density="lg"
               inputMode="decimal"
               value={pay.amount}
               onChange={(e) => setPay({ ...pay, amount: e.target.value })}
-              className={cn(inputCls, "mt-1")}
+              className={"mt-1"}
             />
           </label>
           <label className="block text-sm text-zinc-600 sm:col-span-2">
             {t("Reference (optional)")}
-            <input
+            <Input density="lg"
               value={pay.reference}
               onChange={(e) => setPay({ ...pay, reference: e.target.value })}
-              className={cn(inputCls, "mt-1")}
+              className={"mt-1"}
             />
           </label>
         </div>

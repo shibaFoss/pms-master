@@ -9,6 +9,7 @@ import { Card, CardContent } from "../components/ui/card"
 import { cn } from "../lib/utils"
 import { fmtMoney } from "../lib/money"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
+import { Select, Textarea } from "../components/ui/input"
 
 
 /** Go-live import: move a hotel off its old system on one night, from
@@ -116,10 +117,6 @@ const PLACEHOLDER: Record<FileKind, string> = {
     "City ledger,,,Acme Travels,INV-881,10/09/2026,18000,\n" +
     "Deposit,R-1077,,,,,3000,Card",
 }
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-base " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 function money(n: number | null | undefined) {
   return n === null || n === undefined ? "-" : fmtMoney(n)
@@ -291,8 +288,8 @@ export default function GoLiveImport({
                 {t("Download template")}
               </Button>
               {kind === "bookings" && (
-                <select
-                  className={cn(inputCls, "w-auto py-2 text-sm")}
+                <Select density="lg"
+                  className={"w-auto py-2 text-sm"}
                   value={preset}
                   onChange={(e) => {
                     setPreset(e.target.value)
@@ -303,7 +300,7 @@ export default function GoLiveImport({
                   <option value="auto">{t("Auto-detect format")}</option>
                   <option value="ezee">{t("eZee export")}</option>
                   <option value="cloudbeds">{t("Cloudbeds export")}</option>
-                </select>
+                </Select>
               )}
               <label className="cursor-pointer rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-700 hover:border-brand-400">
                 {t("Upload CSV file")}
@@ -327,8 +324,8 @@ export default function GoLiveImport({
                 )}
               </p>
             )}
-            <textarea
-              className={cn(inputCls, "font-mono")}
+            <Textarea density="lg"
+              className={"font-mono"}
               rows={7}
               placeholder={translate(PLACEHOLDER[kind])}
               value={files[kind]}

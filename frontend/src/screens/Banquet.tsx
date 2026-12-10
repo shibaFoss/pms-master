@@ -29,12 +29,11 @@ import { listResource, serverError, type Row } from "../lib/resource"
 import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Sheet } from "../components/ui/sheet"
-import {
-  Empty,
+import { Empty,
   ErrorNote,
   EVENT_TYPES,
   Field,
-  inputCls,
+  
   inr,
   monthName,
   Select,
@@ -44,9 +43,9 @@ import {
   Stat,
   StatusPill,
   STATUSES,
-  today,
-} from "./banquet/shared"
+  today } from "./banquet/shared"
 import { useT, t as translate } from "../lib/i18n"
+import { Input, Select as UiSelect, Textarea } from "../components/ui/input"
 
 
 type Tab = "today" | "pipeline" | "functions" | "equipment"
@@ -281,15 +280,15 @@ export default function Banquet() {
             <div className="flex flex-wrap items-center gap-1.5">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-zinc-400" />
-                <input
-                  className={inputCls + " !w-52 pl-8"}
+                <Input density="sm"
+                  className={" !w-52 pl-8"}
                   placeholder={t("Customer, company, hall…")}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
               </div>
-              <select
-                className={inputCls + " !w-auto"}
+              <UiSelect density="sm"
+                className={" !w-auto"}
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
               >
@@ -298,7 +297,7 @@ export default function Banquet() {
                 {STATUSES.map((s) => (
                   <option key={s} value={s}>{translate(s)}</option>
                 ))}
-              </select>
+              </UiSelect>
             </div>
           </CardHeader>
           <CardContent>
@@ -757,42 +756,38 @@ function EnquirySheet({
       <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t("Customer name")}>
-            <input
-              className={inputCls}
+            <Input density="sm"
+              
               value={form.customer_name}
-              onChange={(e) => set("customer_name", e.target.value)}
-            />
+              onChange={(e) => set("customer_name", e.target.value)}/>
           </Field>
           <Field label={t("Phone")}>
-            <input
-              className={inputCls}
+            <Input density="sm"
+              
               value={form.customer_phone}
-              onChange={(e) => set("customer_phone", e.target.value)}
-            />
+              onChange={(e) => set("customer_phone", e.target.value)}/>
           </Field>
           <Field label={t("Email")}>
-            <input
-              className={inputCls}
+            <Input density="sm"
+              
               value={form.customer_email}
-              onChange={(e) => set("customer_email", e.target.value)}
-            />
+              onChange={(e) => set("customer_email", e.target.value)}/>
           </Field>
           <Field
             label={t("Company")}
             hint={t("Set for corporate business - it also decides which folio the bill lands on.")}
           >
-            <select
-              className={inputCls}
+            <UiSelect density="sm"
+              
               value={form.company}
-              onChange={(e) => set("company", e.target.value)}
-            >
+              onChange={(e) => set("company", e.target.value)}>
               <option value="">{t("Not a corporate booking")}</option>
               {companies.map((c) => (
                 <option key={c.name} value={c.name}>
                   {String(c.company_name ?? c.name)}
                 </option>
               ))}
-            </select>
+            </UiSelect>
           </Field>
         </div>
 
@@ -805,30 +800,27 @@ function EnquirySheet({
             />
           </Field>
           <Field label={t("Date")}>
-            <input
+            <Input density="sm"
               type="date"
-              className={inputCls}
+              
               min={today()}
               value={form.event_date}
-              onChange={(e) => set("event_date", e.target.value)}
-            />
+              onChange={(e) => set("event_date", e.target.value)}/>
           </Field>
           <Field label={t("Ends")} hint={t("Blank for a single day")}>
-            <input
+            <Input density="sm"
               type="date"
-              className={inputCls}
+              
               min={form.event_date || today()}
               value={form.end_date}
-              onChange={(e) => set("end_date", e.target.value)}
-            />
+              onChange={(e) => set("end_date", e.target.value)}/>
           </Field>
           <Field label={t("Expected pax")}>
-            <input
+            <Input density="sm"
               type="number"
-              className={inputCls}
+              
               value={form.attendees}
-              onChange={(e) => set("attendees", e.target.value)}
-            />
+              onChange={(e) => set("attendees", e.target.value)}/>
           </Field>
           <Field
             label={t("Session")}
@@ -843,20 +835,18 @@ function EnquirySheet({
           {custom && (
             <>
               <Field label={t("From")}>
-                <input
+                <Input density="sm"
                   type="time"
-                  className={inputCls}
+                  
                   value={form.start_time}
-                  onChange={(e) => set("start_time", e.target.value)}
-                />
+                  onChange={(e) => set("start_time", e.target.value)}/>
               </Field>
               <Field label={t("To")}>
-                <input
+                <Input density="sm"
                   type="time"
-                  className={inputCls}
+                  
                   value={form.end_time}
-                  onChange={(e) => set("end_time", e.target.value)}
-                />
+                  onChange={(e) => set("end_time", e.target.value)}/>
               </Field>
             </>
           )}
@@ -940,13 +930,12 @@ function EnquirySheet({
         </div>
 
         <Field label={t("What they asked for")}>
-          <textarea
+          <Textarea density="sm"
             rows={3}
-            className={inputCls}
+            
             placeholder={t("300 pax sangeet, veg buffet, DJ till 1am, green room for the bride…")}
             value={form.requirements}
-            onChange={(e) => set("requirements", e.target.value)}
-          />
+            onChange={(e) => set("requirements", e.target.value)}/>
         </Field>
       </div>
     </Sheet>
@@ -973,7 +962,7 @@ function EquipmentBoard({ onOpen }: { onOpen: (fn: string) => void }) {
     <Card>
       <CardHeader>
         <CardTitle>{t("Equipment calendar")}</CardTitle>
-        <input type="date" aria-label={t("From")} className={inputCls + " !w-auto"}
+        <Input density="sm" type="date" aria-label={t("From")} className={" !w-auto"}
           value={start} onChange={(e) => setStart(e.target.value || today())} />
       </CardHeader>
       <CardContent>

@@ -29,6 +29,7 @@ import ChildAges, {
   agesToSend, canReserve, sizeAges, StayNotice,
   type ChildAge, type StayFit,
 } from "../components/ChildAges"
+import { Input, controlClass } from "../components/ui/input"
 
 
 const inr = (n: number) =>
@@ -122,11 +123,6 @@ interface StayResult extends StayFit {
     totals?: { deposit_required?: number }
   } | null
 }
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-base " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
-
 
 function mapEmbedUrl(lat: number, lng: number) {
   const d = 0.02
@@ -696,9 +692,9 @@ export default function PublicListing() {
                   <span className="mb-1 block text-sm font-medium text-zinc-600">
                     {t("Check-in")}
                   </span>
-                  <input
+                  <Input density="lg"
                     type="date"
-                    className={inputCls}
+                    
                     value={search.check_in_date}
                     min={todayPlus(0)}
                     onChange={(e) => {
@@ -708,24 +704,22 @@ export default function PublicListing() {
                         ...s,
                         check_in_date,
                         check_out_date:
-                          s.check_out_date > minCheckOut ? s.check_out_date : minCheckOut,
+                          s.check_out_date> minCheckOut ? s.check_out_date : minCheckOut,
                       }))
-                    }}
-                  />
+                    }}/>
                 </label>
                 <label className="block">
                   <span className="mb-1 block text-sm font-medium text-zinc-600">
                     {t("Check-out")}
                   </span>
-                  <input
+                  <Input density="lg"
                     type="date"
-                    className={inputCls}
+                    
                     value={search.check_out_date}
                     min={addDays(search.check_in_date, minNights)}
                     onChange={(e) =>
                       setSearch({ ...search, check_out_date: e.target.value })
-                    }
-                  />
+                    }/>
                 </label>
                 <label className="block">
                   <span className="mb-1 block text-sm font-medium text-zinc-600">
@@ -734,7 +728,7 @@ export default function PublicListing() {
                   <CountInput
                     min={1}
                     max={maxAdults}
-                    inputClassName={inputCls}
+                    inputClassName={controlClass("lg")}
                     value={search.adults}
                     onChange={(n) => setSearch({ ...search, adults: n })}
                   />
@@ -751,7 +745,7 @@ export default function PublicListing() {
                   <CountInput
                     min={0}
                     max={maxChildren}
-                    inputClassName={inputCls}
+                    inputClassName={controlClass("lg")}
                     value={search.children}
                     onChange={(n) => setSearch({ ...search, children: n })}
                   />
@@ -766,18 +760,17 @@ export default function PublicListing() {
                     <span className="mb-1 block text-sm font-medium text-zinc-600">
                       {t("Pets")}
                     </span>
-                    <input
+                    <Input density="lg"
                       type="number"
                       min={0}
-                      className={inputCls}
+                      
                       value={search.pets}
                       onChange={(e) =>
                         setSearch({
                           ...search,
                           pets: Math.max(0, Number(e.target.value) || 0),
                         })
-                      }
-                    />
+                      }/>
                     {(p.pet_charge || 0) > 0 && (
                       <span className="mt-1 block text-xs text-zinc-500">
                         {cur()}
@@ -787,7 +780,7 @@ export default function PublicListing() {
                   </label>
                 )}
               </div>
-              <ChildAges ages={childAges} onChange={setChildAges} selectCls={inputCls} />
+              <ChildAges ages={childAges} onChange={setChildAges} selectCls={controlClass("lg")} />
               <p className="text-center text-xs text-zinc-400">
                 {tn(nightsBetween(search.check_in_date, search.check_out_date), "{n} night", "{n} nights")}
               </p>
@@ -892,34 +885,31 @@ export default function PublicListing() {
                 <span className="mb-1.5 block text-sm font-medium text-zinc-600">
                   {t("Full name")}
                 </span>
-                <input
-                  className={inputCls}
+                <Input density="lg"
+                  
                   value={form.guest_name}
                   autoFocus
-                  onChange={(e) => setForm({ ...form, guest_name: e.target.value })}
-                />
+                  onChange={(e) => setForm({ ...form, guest_name: e.target.value })}/>
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-sm font-medium text-zinc-600">
                   {t("Phone")}
                 </span>
-                <input
-                  className={inputCls}
+                <Input density="lg"
+                  
                   value={form.phone}
                   placeholder="+…"
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                />
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })}/>
               </label>
               <label className="block sm:col-span-2">
                 <span className="mb-1.5 block text-sm font-medium text-zinc-600">
                   {t("Email (optional)")}
                 </span>
-                <input
-                  className={inputCls}
+                <Input density="lg"
+                  
                   type="email"
                   value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                />
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}/>
               </label>
               <label className="flex items-start gap-2 text-sm text-zinc-600 sm:col-span-2">
                 <input type="checkbox" className="mt-0.5 size-4 accent-brand-600"

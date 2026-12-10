@@ -11,8 +11,7 @@ import { serverError } from "../lib/resource"
 import { useT, t as translate } from "../lib/i18n"
 import { Button } from "./ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card"
-
-const inputCls = "rounded-lg border border-zinc-300 bg-white px-2 py-1 text-sm"
+import { Input, Select } from "./ui/input"
 
 type Detected = { room: string; room_id: string; issue: string; front_office: string; room_board: string; housekeeping_status: string; guest_name?: string | null }
 type Case = { name: string; room: string; room_number: string; issue: string; case_owner: string; opened_on: string; note?: string | null }
@@ -61,10 +60,10 @@ export function RoomStatusCases({ staff }: { staff: { user: string; full_name: s
         {data.detected.length ? (
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-zinc-500">{t("Owner for new cases")}</span>
-            <select className={inputCls} value={owner} onChange={(e) => setOwner(e.target.value)} aria-label={t("Owner")}>
+            <Select density="md" fluid  value={owner} onChange={(e) => setOwner(e.target.value)} aria-label={t("Owner")}>
               <option value="">{t("Me")}</option>
               {staff.map((s) => <option key={s.user} value={s.user}>{s.full_name}</option>)}
-            </select>
+            </Select>
           </div>
         ) : null}
         <ul className="divide-y divide-zinc-100">
@@ -98,7 +97,7 @@ export function RoomStatusCases({ staff }: { staff: { user: string; full_name: s
               </div>
               {closing === c.name ? (
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <input autoFocus className={`${inputCls} min-w-56 flex-1`} value={reason} maxLength={500}
+                  <Input density="md" fluid autoFocus className={"min-w-56 flex-1"} value={reason} maxLength={500}
                     onChange={(e) => setReason(e.target.value)} placeholder={t("What was found (required)")} />
                   <Button disabled={busy || !reason.trim()}
                     onClick={() => void act("pms_master.housekeeping.close_room_discrepancy", { case: c.name, reason: reason.trim() })}>
@@ -135,11 +134,11 @@ export function InspectionQuality() {
     <Card>
       <CardHeader>
         <CardTitle>{t("Inspection pass rate and turn time, last 30 days")}</CardTitle>
-        <select className={inputCls} value={by} onChange={(e) => setBy(e.target.value as "attendant" | "room_type")}
+        <Select density="md" fluid  value={by} onChange={(e) => setBy(e.target.value as "attendant" | "room_type")}
           aria-label={t("Group by")}>
           <option value="attendant">{t("By attendant")}</option>
           <option value="room_type">{t("By room type")}</option>
-        </select>
+        </Select>
       </CardHeader>
       <CardContent>
         <table className="w-full text-left text-sm">

@@ -10,6 +10,7 @@ import { call, getCurrentProperty, serverError, setCurrentProperty } from "../li
 import { fmtAmount } from "../lib/money"
 import { useAuth } from "../lib/auth"
 import { tn, useT } from "../lib/i18n"
+import { Input, Select, Textarea } from "../components/ui/input"
 
 const ADMIN = ["Hotel Admin", "System Manager", "Administrator"]
 
@@ -97,10 +98,6 @@ interface Overview {
     statement?: { revenue: number | null; commission: number | null; costs: number | null; payout: number | null }
   }
 }
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 function iso(offset: number) {
   const d = new Date()
@@ -220,18 +217,18 @@ function DeskPanel() {
       </p>
       {error && <p className="text-sm text-red-700">{error}</p>}
       <div className="space-y-2 rounded-2xl border border-zinc-200 bg-white p-4">
-        <input className={inputCls} placeholder={t("Owner name")} value={ownerName}
-          onChange={(e) => setOwnerName(e.target.value)} />
-        <select className={inputCls} value={access} onChange={(e) => setAccess(e.target.value)}>
+        <Input density="md"  placeholder={t("Owner name")} value={ownerName}
+          onChange={(e) => setOwnerName(e.target.value)}/>
+        <Select density="md"  value={access} onChange={(e) => setAccess(e.target.value)}>
           <option value="Read only">{t("Read only")}</option>
           <option value="Manage">{t("Manage")}</option>
-        </select>
+        </Select>
         <label className="flex items-center gap-2 text-sm text-zinc-700">
           <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} />
           {t("Show guest name and phone")}
         </label>
-        <input className={inputCls} inputMode="decimal" placeholder={t("Commission %")}
-          value={commission} onChange={(e) => setCommission(e.target.value)} />
+        <Input density="md"  inputMode="decimal" placeholder={t("Commission %")}
+          value={commission} onChange={(e) => setCommission(e.target.value)}/>
         <p className="text-xs text-zinc-500">
           {t("A new email is created as a login. Set the password in Staff & Access. Manage can hold and book their own units and price a unit type they own outright. Read only cannot.")}
         </p>
@@ -266,8 +263,8 @@ function DeskPanel() {
             </div>
           </div>
         )}
-        <textarea className={inputCls} rows={2} placeholder={t("Login emails, one per line")}
-          value={users} onChange={(e) => setUsers(e.target.value)} />
+        <Textarea density="md"  rows={2} placeholder={t("Login emails, one per line")}
+          value={users} onChange={(e) => setUsers(e.target.value)}/>
         <button type="button" disabled={busy || !ownerName || (!rooms.length && !types.length)}
           onClick={save}
           className="rounded-lg bg-zinc-900 px-3 py-2 text-sm text-white disabled:opacity-50">
@@ -334,11 +331,11 @@ function DeskPanel() {
             )}
             {costFor === row.name && (
               <div className="mt-2 flex w-full flex-wrap gap-2">
-                <input type="date" className={inputCls + " max-w-40"} value={cost.date}
+                <Input density="md" type="date" className={" max-w-40"} value={cost.date}
                   onChange={(e) => setCost({ ...cost, date: e.target.value })} />
-                <input className={inputCls + " max-w-60"} placeholder={t("What the cost is for")}
+                <Input density="md" className={" max-w-60"} placeholder={t("What the cost is for")}
                   value={cost.description} onChange={(e) => setCost({ ...cost, description: e.target.value })} />
-                <input className={inputCls + " max-w-28"} inputMode="decimal" placeholder={t("Amount")}
+                <Input density="md" className={" max-w-28"} inputMode="decimal" placeholder={t("Amount")}
                   value={cost.amount} onChange={(e) => setCost({ ...cost, amount: e.target.value })} />
                 <button type="button" disabled={busy || !cost.description.trim() || !Number(cost.amount)}
                   className="rounded-lg bg-zinc-900 px-3 py-2 text-sm text-white disabled:opacity-50"
@@ -462,8 +459,8 @@ function AllPropertiesPanel({ onOpen }: { onOpen: (property: string) => void }) 
   return (
     <div className="space-y-4">
       <div className="flex gap-2">
-        <input type="date" aria-label={t("From")} className={inputCls} value={from} onChange={(e) => setFrom(e.target.value)} />
-        <input type="date" aria-label={t("To")} className={inputCls} value={to} onChange={(e) => setTo(e.target.value)} />
+        <Input density="md" type="date" aria-label={t("From")}  value={from} onChange={(e) => setFrom(e.target.value)}/>
+        <Input density="md" type="date" aria-label={t("To")}  value={to} onChange={(e) => setTo(e.target.value)}/>
       </div>
       {error && <p className="text-sm text-red-700">{error}</p>}
       {data && (
@@ -492,7 +489,7 @@ function AllPropertiesPanel({ onOpen }: { onOpen: (property: string) => void }) 
             <p className="text-xs text-zinc-500">
               {t("Room revenue per unit, minus commission and your costs that month. Guest names are not on this file.")}
             </p>
-            <input type="month" aria-label={t("Month")} className={inputCls} value={month} onChange={(e) => setMonth(e.target.value)} />
+            <Input density="md" type="month" aria-label={t("Month")}  value={month} onChange={(e) => setMonth(e.target.value)}/>
             <div className="grid grid-cols-2 gap-2">
               <Stat label={t("Room revenue")} value={money(data.totals.statement?.revenue, data.totals.currency, sym)} />
               <Stat label={t("Commission")} value={money(data.totals.statement?.commission, data.totals.currency, sym)} />
@@ -589,8 +586,8 @@ function PortalPanel() {
   return (
     <div className="space-y-4">
       <div className="flex gap-2">
-        <input type="date" className={inputCls} value={from} onChange={(e) => setFrom(e.target.value)} />
-        <input type="date" className={inputCls} value={to} onChange={(e) => setTo(e.target.value)} />
+        <Input density="md" type="date"  value={from} onChange={(e) => setFrom(e.target.value)}/>
+        <Input density="md" type="date"  value={to} onChange={(e) => setTo(e.target.value)}/>
       </div>
       {error && <p className="text-sm text-red-700">{error}</p>}
       {data && (
@@ -642,14 +639,14 @@ function PortalPanel() {
               <p className="text-xs text-zinc-500">
                 {t("This takes one of your units off sale. It does not create a guest booking or change a price.")}
               </p>
-              <select className={inputCls} value={holdRoom} onChange={(e) => setHoldRoom(e.target.value)}>
+              <Select density="md"  value={holdRoom} onChange={(e) => setHoldRoom(e.target.value)}>
                 {data.units.map((unit) => (
                   <option key={unit.room} value={unit.room}>{unit.room_number}</option>
                 ))}
-              </select>
+              </Select>
               <div className="flex gap-2">
-                <input type="date" className={inputCls} value={holdFrom} onChange={(e) => setHoldFrom(e.target.value)} />
-                <input type="date" className={inputCls} value={holdTo} onChange={(e) => setHoldTo(e.target.value)} />
+                <Input density="md" type="date"  value={holdFrom} onChange={(e) => setHoldFrom(e.target.value)}/>
+                <Input density="md" type="date"  value={holdTo} onChange={(e) => setHoldTo(e.target.value)}/>
               </div>
               <button type="button" disabled={busy || !holdRoom}
                 className="rounded-lg bg-zinc-900 px-3 py-2 text-sm text-white disabled:opacity-50"
@@ -677,18 +674,18 @@ function PortalPanel() {
               <p className="text-xs text-zinc-500">
                 {t("A stay in one of your units, priced and checked like a booking at the desk.")}
               </p>
-              <select className={inputCls} value={book.room} onChange={(e) => setBook({ ...book, room: e.target.value })}>
+              <Select density="md"  value={book.room} onChange={(e) => setBook({ ...book, room: e.target.value })}>
                 <option value="">{t("Unit")}</option>
                 {data.units.map((unit) => <option key={unit.room} value={unit.room}>{unit.room_number}</option>)}
-              </select>
+              </Select>
               <div className="flex gap-2">
-                <input type="date" className={inputCls} value={book.from} onChange={(e) => setBook({ ...book, from: e.target.value })} />
-                <input type="date" className={inputCls} value={book.to} onChange={(e) => setBook({ ...book, to: e.target.value })} />
+                <Input density="md" type="date"  value={book.from} onChange={(e) => setBook({ ...book, from: e.target.value })}/>
+                <Input density="md" type="date"  value={book.to} onChange={(e) => setBook({ ...book, to: e.target.value })}/>
               </div>
               <div className="flex gap-2">
-                <input className={inputCls} placeholder={t("Guest name")} value={book.guest}
-                  onChange={(e) => setBook({ ...book, guest: e.target.value })} />
-                <input className={inputCls + " max-w-24"} inputMode="numeric" aria-label={t("Adults")}
+                <Input density="md"  placeholder={t("Guest name")} value={book.guest}
+                  onChange={(e) => setBook({ ...book, guest: e.target.value })}/>
+                <Input density="md" className={" max-w-24"} inputMode="numeric" aria-label={t("Adults")}
                   value={book.adults} onChange={(e) => setBook({ ...book, adults: e.target.value })} />
               </div>
               <button type="button" disabled={busy || !book.room || !book.guest.trim()}
@@ -707,14 +704,14 @@ function PortalPanel() {
               <p className="text-xs text-zinc-500">
                 {t("For a unit type whose units are all yours. The property's floor and ceiling still apply.")}
               </p>
-              <select className={inputCls} value={price.type} onChange={(e) => setPrice({ ...price, type: e.target.value })}>
+              <Select density="md"  value={price.type} onChange={(e) => setPrice({ ...price, type: e.target.value })}>
                 <option value="">{t("Unit type")}</option>
                 {(data.priceable_types ?? []).map((rt) => <option key={rt.room_type} value={rt.room_type}>{rt.name}</option>)}
-              </select>
+              </Select>
               <div className="flex gap-2">
-                <input type="date" className={inputCls} value={price.from} onChange={(e) => setPrice({ ...price, from: e.target.value })} />
-                <input type="date" className={inputCls} value={price.to} onChange={(e) => setPrice({ ...price, to: e.target.value })} />
-                <input className={inputCls + " max-w-32"} inputMode="decimal" placeholder={t("Nightly rate")}
+                <Input density="md" type="date"  value={price.from} onChange={(e) => setPrice({ ...price, from: e.target.value })}/>
+                <Input density="md" type="date"  value={price.to} onChange={(e) => setPrice({ ...price, to: e.target.value })}/>
+                <Input density="md" className={" max-w-32"} inputMode="decimal" placeholder={t("Nightly rate")}
                   value={price.rate} onChange={(e) => setPrice({ ...price, rate: e.target.value })} />
               </div>
               <button type="button" disabled={busy || !price.type || !Number(price.rate)}
@@ -732,7 +729,7 @@ function PortalPanel() {
             <p className="text-xs text-zinc-500">
               {t("Room revenue per unit, minus commission and your costs that month. Guest names are not on this file.")}
             </p>
-            <input type="month" className={inputCls} value={month} onChange={(e) => setMonth(e.target.value)} />
+            <Input density="md" type="month"  value={month} onChange={(e) => setMonth(e.target.value)}/>
             <button type="button" disabled={busy || !month}
               className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
               onClick={() => act(async () => {

@@ -15,6 +15,7 @@ import {
 } from "../components/ui/card"
 import { cn } from "../lib/utils"
 import { useT, t as translate } from "../lib/i18n"
+import { Input, Select, Textarea } from "../components/ui/input"
 
 
 type View = "open" | "mine" | "unassigned" | "overdue" | "resolved" | "all"
@@ -114,10 +115,6 @@ const prioTone: Record<string, "zinc" | "sky" | "amber" | "rose"> = {
 }
 
 const roomNo = (r: string) => r.split("-").pop() ?? ""
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 /** One ticket in full: SLA, who has it, who solved it, the timeline. */
 function TicketSheet({
@@ -248,8 +245,8 @@ function TicketSheet({
           <div className="rounded-lg border border-zinc-200 p-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{t("Who has it")}</p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <select
-                className={cn(inputCls, "max-w-xs")}
+              <Select density="md"
+                className={"max-w-xs"}
                 disabled={busy || !isOpen}
                 value={d.assigned_to_user ?? ""}
                 onChange={(e) => act("assign_ticket", { user: e.target.value || null })}
@@ -258,7 +255,7 @@ function TicketSheet({
                 {staff.map((u) => (
                   <option key={u.user} value={u.user}>{u.name}</option>
                 ))}
-              </select>
+              </Select>
               {isOpen && (
                 <Button variant="outline" disabled={busy} onClick={() => act("claim_ticket", {})}>
                   {t("Assign to me")}
@@ -289,8 +286,8 @@ function TicketSheet({
                     {t("Start work")}
                   </Button>
                 )}
-                <input
-                  className={cn(inputCls, "min-w-0 flex-1")}
+                <Input density="md"
+                  className={"min-w-0 flex-1"}
                   placeholder={t("What was done? (kept with the ticket)")}
                   value={resolution}
                   onChange={(e) => setResolution(e.target.value)}
@@ -304,8 +301,8 @@ function TicketSheet({
             <div className="rounded-lg border border-zinc-200 p-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{t("Came back?")}</p>
               <div className="mt-2 flex flex-wrap gap-2">
-                <input
-                  className={cn(inputCls, "min-w-0 flex-1")}
+                <Input density="md"
+                  className={"min-w-0 flex-1"}
                   placeholder={t("Why is it being reopened?")}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
@@ -330,8 +327,8 @@ function TicketSheet({
               ))}
             </ol>
             <div className="mt-3 flex gap-2">
-              <input
-                className={cn(inputCls, "min-w-0 flex-1")}
+              <Input density="md"
+                className={"min-w-0 flex-1"}
                 placeholder={t("Add a note: who was called, what was tried")}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
@@ -484,27 +481,27 @@ export default function Tickets() {
           ))}
         </div>
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <input
-            className={cn(inputCls, "w-56")}
+          <Input density="md"
+            className={"w-56"}
             placeholder={t("Search subject, room, guest, id")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
-          <select className={cn(inputCls, "w-40")} value={category} onChange={(e) => setCategory(e.target.value)}>
+          <Select density="md" className={"w-40"} value={category} onChange={(e) => setCategory(e.target.value)}>
             <option value="">{t("All categories")}</option>
             {CATEGORIES.map((c) => <option key={c} value={c}>{t(c)}</option>)}
-          </select>
-          <select className={cn(inputCls, "w-36")} value={priority} onChange={(e) => setPriority(e.target.value)}>
+          </Select>
+          <Select density="md" className={"w-36"} value={priority} onChange={(e) => setPriority(e.target.value)}>
             <option value="">{t("Any priority")}</option>
             {["Low", "Medium", "High", "Urgent"].map((p) => <option key={p} value={p}>{t(p)}</option>)}
-          </select>
-          <select className={cn(inputCls, "w-48")} value={older} onChange={(e) => setOlder(Number(e.target.value))}>
+          </Select>
+          <Select density="md" className={"w-48"} value={older} onChange={(e) => setOlder(Number(e.target.value))}>
             <option value={0}>{t("Any age")}</option>
             <option value={1}>{t("Open for over 1 day")}</option>
             <option value={3}>{t("Open for over 3 days")}</option>
             <option value={7}>{t("Open for over 7 days")}</option>
             <option value={30}>{t("Open for over 30 days")}</option>
-          </select>
+          </Select>
         </div>
 
         <ul className="divide-y divide-zinc-100">
@@ -596,46 +593,43 @@ export default function Tickets() {
               <span className="mb-1.5 block text-sm font-medium text-zinc-600">
                 {t("Subject")}
               </span>
-              <input
-                className={inputCls}
+              <Input density="md"
+                
                 placeholder={t("What does the guest need?")}
                 value={form.subject}
                 onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                autoFocus
-              />
+                autoFocus/>
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
                 <span className="mb-1.5 block text-sm font-medium text-zinc-600">
                   {t("Category")}
                 </span>
-                <select
-                  className={inputCls}
+                <Select density="md"
+                  
                   value={form.category}
                   onChange={(e) =>
                     setForm({ ...form, category: e.target.value })
-                  }
-                >
+                  }>
                   {CATEGORIES.map((c) => (
                     <option key={c} value={c}>{t(c)}</option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-sm font-medium text-zinc-600">
                   {t("Priority")}
                 </span>
-                <select
-                  className={inputCls}
+                <Select density="md"
+                  
                   value={form.priority}
                   onChange={(e) =>
                     setForm({ ...form, priority: e.target.value })
-                  }
-                >
+                  }>
                   {["Low", "Medium", "High", "Urgent"].map((p) => (
                     <option key={p} value={p}>{t(p)}</option>
                   ))}
-                </select>
+                </Select>
               </label>
             </div>
             <div>
@@ -643,21 +637,20 @@ export default function Tickets() {
                 <span className="mb-1.5 block text-sm font-medium text-zinc-600">
                   {t("Rooms")}
                 </span>
-                <select
-                  className={inputCls}
+                <Select density="md"
+                  
                   value=""
                   onChange={(e) => {
                     const r = e.target.value
                     if (r && !form.rooms.includes(r)) setForm({ ...form, rooms: [...form.rooms, r] })
-                  }}
-                >
+                  }}>
                   <option value="">{form.rooms.length ? t("Add another room") : t("No room")}</option>
                   {rooms.filter((r) => !form.rooms.includes(r)).map((r) => (
                     <option key={r} value={r}>
                       {t("Room {n}", { n: roomNo(r) })}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               {form.rooms.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -684,15 +677,14 @@ export default function Tickets() {
               <span className="mb-1.5 block text-sm font-medium text-zinc-600">
                 {t("Details")}
               </span>
-              <textarea
-                className={inputCls}
+              <Textarea density="md"
+                
                 rows={3}
                 placeholder={t("Anything the staff should know (optional)")}
                 value={form.description}
                 onChange={(e) =>
                   setForm({ ...form, description: e.target.value })
-                }
-              />
+                }/>
             </label>
           </div>
         </Sheet>

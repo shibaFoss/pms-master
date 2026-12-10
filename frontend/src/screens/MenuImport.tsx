@@ -8,6 +8,7 @@ import { Badge } from "../components/ui/badge"
 import { cn } from "../lib/utils"
 import { cur, sellsAlcohol } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
+import { Select, Textarea } from "../components/ui/input"
 
 /** Bulk menu upload: paste or drop a spreadsheet export, see exactly how the
  * columns map and what would be created vs updated, then import. Mirrors the
@@ -46,10 +47,6 @@ interface RunReport {
   skipped: number
   errors: { row: number; item: string; error: string }[]
 }
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 export default function MenuImport({
   onClose,
@@ -324,18 +321,17 @@ export default function MenuImport({
           <div className="space-y-4">
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium text-zinc-600">{translate("Outlet")}</span>
-              <select
-                className={inputCls}
+              <Select density="md"
+                
                 value={outlet}
-                onChange={(e) => setOutlet(e.target.value)}
-              >
+                onChange={(e) => setOutlet(e.target.value)}>
                 <option value="">{translate("Choose an outlet…")}</option>
                 {outlets.map((o) => (
                   <option key={o.name} value={o.name}>
                     {o.outlet_name}
                   </option>
                 ))}
-              </select>
+              </Select>
               <span className="mt-1 block text-xs text-zinc-400">{translate("Used for every row - unless your file has its own")}{" "}
                 <code>outlet</code>{translate(" column.")}</span>
             </label>
@@ -357,8 +353,8 @@ export default function MenuImport({
             <label className="block">
               <span className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-zinc-600">
                 <Table2 className="size-4" aria-hidden />{translate("…or paste the rows here")}</span>
-              <textarea
-                className={cn(inputCls, "h-56 font-mono text-xs")}
+              <Textarea density="md"
+                className={"h-56 font-mono text-xs"}
                 placeholder={
                   (sellsAlcohol()
                     ? "item_name,category,price,veg,alcohol,available,station\n" +

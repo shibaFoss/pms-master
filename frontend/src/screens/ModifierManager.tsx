@@ -6,6 +6,7 @@ import { Button } from "../components/ui/button"
 import { cn } from "../lib/utils"
 import { cur } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
+import { Input, Select } from "../components/ui/input"
 
 /* Choices: the groups a captain is asked about when a dish goes on the bill -
    milk, ice, extras. A group belongs to one outlet and lists the dishes that
@@ -160,7 +161,6 @@ export default function ModifierManager({ onClose, onChanged }: { onClose: () =>
       return { ...f, items }
     })
 
-  const inputCls = "rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
   const byOutlet = useMemo(() => {
     const out = new Map<string, Group[]>()
     for (const g of data?.groups ?? []) out.set(g.outlet, [...(out.get(g.outlet) ?? []), g])
@@ -238,17 +238,17 @@ export default function ModifierManager({ onClose, onChanged }: { onClose: () =>
                   <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <label className="block text-sm">
                       <span className="mb-1 block text-xs font-semibold text-zinc-500">{translate("Group")}</span>
-                      <input className={cn(inputCls, "w-full")} value={form.group_name} maxLength={140}
+                      <Input density="sm" fluid className={"w-full"} value={form.group_name} maxLength={140}
                         placeholder={translate("Milk, Size, Extras…")}
                         onChange={(e) => patch({ group_name: e.target.value })} />
                     </label>
                     <label className="block text-sm">
                       <span className="mb-1 block text-xs font-semibold text-zinc-500">{translate("Outlet")}</span>
-                      <select className={cn(inputCls, "w-full")} value={form.outlet} disabled={!!form.name}
+                      <Select density="sm" fluid className={"w-full"} value={form.outlet} disabled={!!form.name}
                         onChange={(e) => patch({ outlet: e.target.value, items: new Set() })}>
                         <option value="">{translate("Pick…")}</option>
                         {(data?.outlets ?? []).map((o) => <option key={o.name} value={o.name}>{o.outlet_name}</option>)}
-                      </select>
+                      </Select>
                     </label>
                     <label className="flex items-start gap-2 text-sm">
                       <input type="checkbox" className="mt-1 accent-brand-600" checked={form.required}
@@ -266,7 +266,7 @@ export default function ModifierManager({ onClose, onChanged }: { onClose: () =>
                       {form.multi && (
                         <label className="flex items-center gap-2 pl-6 text-sm">
                           <span className="text-xs font-semibold text-zinc-500">{translate("Most choices")}</span>
-                          <input type="number" min="0" step="1" inputMode="numeric" className={cn(inputCls, "w-20")}
+                          <Input density="sm" fluid type="number" min="0" step="1" inputMode="numeric" className={"w-20"}
                             value={form.max_choices} placeholder="0"
                             onChange={(e) => patch({ max_choices: e.target.value })} />
                           <span className="text-xs text-zinc-400">{translate("0 = no limit")}</span>
@@ -275,7 +275,7 @@ export default function ModifierManager({ onClose, onChanged }: { onClose: () =>
                     </div>
                     <label className="block text-sm">
                       <span className="mb-1 block text-xs font-semibold text-zinc-500">{translate("Order on the till")}</span>
-                      <input type="number" step="1" inputMode="numeric" className={cn(inputCls, "w-28")}
+                      <Input density="sm" fluid type="number" step="1" inputMode="numeric" className={"w-28"}
                         value={form.sort_order} onChange={(e) => patch({ sort_order: e.target.value })} />
                       <span className="ml-2 text-xs text-zinc-400">{translate("Lowest first")}</span>
                     </label>
@@ -287,12 +287,12 @@ export default function ModifierManager({ onClose, onChanged }: { onClose: () =>
                       {form.options.map((o, i) => (
                         <li key={o.name ?? `new-${i}`}>
                           <div className="flex flex-wrap items-center gap-2">
-                            <input className={cn(inputCls, "min-w-0 flex-1")} value={o.option_name} maxLength={140}
+                            <Input density="sm" fluid className={"min-w-0 flex-1"} value={o.option_name} maxLength={140}
                               aria-label={translate("Choice")} placeholder={translate("Oat milk")}
                               onChange={(e) => patchChoice(i, { option_name: e.target.value })} />
                             <label className="flex items-center gap-1 text-xs font-semibold text-zinc-500">
                               +{cur()}
-                              <input type="number" min="0" step="any" inputMode="decimal" className={cn(inputCls, "w-28 tabular-nums")}
+                              <Input density="sm" fluid type="number" min="0" step="any" inputMode="decimal" className={"w-28 tabular-nums"}
                                 aria-label={translate("Adds to the price")} placeholder="0"
                                 value={o.price} onChange={(e) => patchChoice(i, { price: e.target.value })} />
                             </label>
@@ -317,13 +317,13 @@ export default function ModifierManager({ onClose, onChanged }: { onClose: () =>
                                 const meta = ings.find((x) => x.name === u.ingredient)
                                 return (
                                   <div key={k} className="flex items-center gap-2">
-                                    <select className={cn(inputCls, "min-w-0 flex-1")} value={u.ingredient}
+                                    <Select density="sm" fluid className={"min-w-0 flex-1"} value={u.ingredient}
                                       aria-label={translate("Ingredient")}
                                       onChange={(e) => patchChoice(i, { ingredients: o.ingredients.map((x, j) => j === k ? { ...x, ingredient: e.target.value } : x) })}>
                                       <option value="">{translate("Pick…")}</option>
                                       {ings.map((x) => <option key={x.name} value={x.name}>{x.ingredient_name} ({x.uom})</option>)}
-                                    </select>
-                                    <input type="number" min="0" step="any" inputMode="decimal" className={cn(inputCls, "w-24 tabular-nums")}
+                                    </Select>
+                                    <Input density="sm" fluid type="number" min="0" step="any" inputMode="decimal" className={"w-24 tabular-nums"}
                                       aria-label={translate("Qty per dish")} value={u.qty}
                                       onChange={(e) => patchChoice(i, { ingredients: o.ingredients.map((x, j) => j === k ? { ...x, qty: e.target.value } : x) })} />
                                     <span className="w-10 text-xs text-zinc-400">{meta?.uom ?? u.uom ?? ""}</span>
@@ -358,8 +358,8 @@ export default function ModifierManager({ onClose, onChanged }: { onClose: () =>
                       <div className="flex items-center gap-2">
                         <div className="relative">
                           <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-zinc-400" />
-                          <input value={find} onChange={(e) => setFind(e.target.value)} placeholder={translate("Find a dish…")}
-                            className={cn(inputCls, "w-48 py-1 pl-8")} />
+                          <Input density="sm" fluid value={find} onChange={(e) => setFind(e.target.value)} placeholder={translate("Find a dish…")}
+                            className={"w-48 py-1 pl-8"} />
                         </div>
                         <Button variant="outline" className="h-8 text-xs" disabled={!outletDishes.length}
                           onClick={() => setMany(outletDishes.map((d) => d.name), true)}>{translate("Tick all shown")}</Button>

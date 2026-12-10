@@ -10,6 +10,7 @@ import { cn } from "../../lib/utils"
 import { useT, t as translate } from "../../lib/i18n"
 import { CardNetworkPicker } from "../../components/CardNetworkPicker"
 import { cardProblem, isCard } from "../../lib/cardNetwork"
+import { Input, Select } from "../../components/ui/input"
 
 
 export interface SettleRoom {
@@ -19,10 +20,6 @@ export interface SettleRoom {
   reservation: string
   room_charges_allowed?: 0 | 1
 }
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 export default function SettleSheet({
   subtitle,
@@ -134,23 +131,22 @@ export default function SettleSheet({
                 {t("Complimentary (no charge) - who authorized?")}
               </p>
               <div className="flex gap-2">
-                <select
-                  className={inputCls + " !w-28"}
+                <Select density="md"
+                  className={" !w-28"}
                   value={ncBy}
                   onChange={(e) => onNcBy(e.target.value)}
                 >
                   {["Captain", "Chef", "Manager", "GM", "Management", "Owner"].map((w) => (
                     <option key={w} value={w}>{translate(w)}</option>
                   ))}
-                </select>
-                <input
+                </Select>
+                <Input density="md"
                   autoFocus
-                  className={inputCls}
+                  
                   placeholder={t("Reference (birthday, complaint #, promo…)")}
                   value={ncNote}
                   onChange={(e) => onNcNote(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && onSettleNc()}
-                />
+                  onKeyDown={(e) => e.key === "Enter" && onSettleNc()}/>
               </div>
               <div className="flex gap-2">
                 <Button className="h-12 flex-1" disabled={busy} onClick={onSettleNc}>
@@ -265,12 +261,11 @@ function RoomPicker({
 }) {
   const { t } = useT()
   return (
-    <select
-      className={inputCls}
+    <Select density="md"
+      
       value={value}
       onFocus={onOpen}
-      onChange={(e) => onChange(e.target.value)}
-    >
+      onChange={(e) => onChange(e.target.value)}>
       <option value="">{placeholder}</option>
       {rooms.map((r) => {
         const blocked = Number(r.room_charges_allowed ?? 1) === 0
@@ -282,6 +277,6 @@ function RoomPicker({
           </option>
         )
       })}
-    </select>
+    </Select>
   )
 }

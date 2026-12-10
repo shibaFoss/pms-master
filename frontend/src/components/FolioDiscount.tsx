@@ -9,10 +9,7 @@ import { cur, fmtAmount } from "../lib/money"
 import { serverError } from "../lib/resource"
 import { useT } from "../lib/i18n"
 import { Button } from "./ui/button"
-
-const inputCls =
-  "rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+import { Input, Select } from "./ui/input"
 
 interface Preview { total: number; label: string; lines: { nights: number; base: number }[] }
 
@@ -69,39 +66,39 @@ export default function FolioDiscount({ folio, adjustCodes: given, act, onPosted
         </span>
       </div>
       <div className="flex flex-wrap items-end gap-2">
-        <select className={inputCls} aria-label={t("Discount type")} value={d.kind} disabled={!!promo}
+        <Select density="sm" fluid  aria-label={t("Discount type")} value={d.kind} disabled={!!promo}
           onChange={(e) => setD({ ...d, kind: e.target.value })}>
           <option value="Percent">{t("Percent (%)")}</option>
           <option value="Amount">{t("Amount ({cur})", { cur: cur().trim() })}</option>
-        </select>
-        <input className={`${inputCls} w-24`} type="number" min="0" disabled={!!promo}
+        </Select>
+        <Input density="sm" fluid className={"w-24"} type="number" min="0" disabled={!!promo}
           placeholder={d.kind === "Percent" ? "%" : cur()} aria-label={t("Discount")}
           value={d.value} onChange={(e) => setD({ ...d, value: e.target.value })} />
         {d.kind === "Amount" && !promo && (
-          <select className={inputCls} aria-label={t("Applies to")} value={d.basis}
+          <Select density="sm" fluid  aria-label={t("Applies to")} value={d.basis}
             onChange={(e) => setD({ ...d, basis: e.target.value })}>
             <option value="Stay">{t("For the whole stay")}</option>
             <option value="Night">{t("Per night")}</option>
-          </select>
+          </Select>
         )}
         <span className="self-center text-xs text-zinc-400">{t("or")}</span>
-        <input className={`${inputCls} w-32 uppercase`} placeholder={t("Promo code")}
+        <Input density="sm" fluid className={"w-32 uppercase"} placeholder={t("Promo code")}
           aria-label={t("Promo code")} value={d.code}
           onChange={(e) => setD({ ...d, code: e.target.value })} />
       </div>
       <div className="mt-2 flex flex-wrap items-end gap-2">
         {adjustCodes.length > 0 && (
-          <select className={inputCls} aria-label={t("Discount reason")} value={d.reason_code}
+          <Select density="sm" fluid  aria-label={t("Discount reason")} value={d.reason_code}
             onChange={(e) => setD({ ...d, reason_code: e.target.value })}>
             <option value="">{t("Reason…")}</option>
             {adjustCodes.map((c) => <option key={c.name} value={c.name}>{t(c.description)}</option>)}
-          </select>
+          </Select>
         )}
-        <input className={`${inputCls} min-w-40 flex-1`}
+        <Input density="sm" fluid className={"min-w-40 flex-1"}
           placeholder={d.reason_code || promo ? t("Details (optional)") : t("Reason (required)")}
           value={d.reason} onChange={(e) => setD({ ...d, reason: e.target.value })} />
         {pin !== null && (
-          <input className={`${inputCls} w-24`} type="password" inputMode="numeric" autoComplete="off" autoFocus
+          <Input density="sm" fluid className={"w-24"} type="password" inputMode="numeric" autoComplete="off" autoFocus
             value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
             placeholder={t("Your PIN")} aria-label={t("Your PIN")} />
         )}

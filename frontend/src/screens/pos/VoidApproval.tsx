@@ -9,6 +9,7 @@ import { AlertTriangle, ShieldCheck } from "lucide-react"
 import { call } from "../../lib/api"
 import { useT, t as translate } from "../../lib/i18n"
 import { Button } from "../../components/ui/button"
+import { Input, Select } from "../../components/ui/input"
 
 
 export interface VoidArgs {
@@ -20,10 +21,6 @@ export interface VoidArgs {
 
 interface ReasonCode { name: string; code: string; description: string }
 interface Approver { user: string; full_name: string }
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 export default function VoidApproval({
   outlet, title, kitchenCount, canApprove, busy, confirmLabel, onConfirm, onClose,
@@ -85,31 +82,31 @@ export default function VoidApproval({
         <p className="text-xs text-rose-700">{t("Nothing was sent to the kitchen. A reason is enough.")}</p>
       )}
       {needsApproval && codes.length > 0 && (
-        <select className={inputCls} value={code} onChange={(e) => setCode(e.target.value)}
+        <Select density="md"  value={code} onChange={(e) => setCode(e.target.value)}
           aria-label={t("Void reason")}>
           <option value="">{t("Reason…")}</option>
           {codes.map((c) => <option key={c.name} value={c.name}>{translate(c.description)}</option>)}
-        </select>
+        </Select>
       )}
-      <input autoFocus className={inputCls} value={reason}
+      <Input density="md" autoFocus  value={reason}
         placeholder={(needsApproval ? t("Details (optional with a reason above)") : t("Reason, e.g. guest left"))}
         onChange={(e) => setReason(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && submit()} />
+        onKeyDown={(e) => e.key === "Enter" && submit()}/>
       {needsApproval && (canApprove ? (
         <p className="flex items-center gap-1.5 text-xs text-emerald-800">
           <ShieldCheck className="size-3.5" aria-hidden />{t("You approve this as a supervisor.")}
         </p>
       ) : (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_7rem]">
-          <select className={inputCls} value={sup} onChange={(e) => setSup(e.target.value)}
+          <Select density="md"  value={sup} onChange={(e) => setSup(e.target.value)}
             aria-label={t("Supervisor")}>
             <option value="">{approvers === null ? t("Loading…") : t("Supervisor…")}</option>
             {(approvers || []).map((a) => <option key={a.user} value={a.user}>{a.full_name}</option>)}
-          </select>
-          <input className={inputCls} type="password" inputMode="numeric" autoComplete="off"
+          </Select>
+          <Input density="md"  type="password" inputMode="numeric" autoComplete="off"
             value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
             placeholder={t("Their PIN")} aria-label={t("Supervisor PIN")}
-            onKeyDown={(e) => e.key === "Enter" && submit()} />
+            onKeyDown={(e) => e.key === "Enter" && submit()}/>
           {approvers !== null && approvers.length === 0 && (
             <p className="text-xs text-rose-700 sm:col-span-2">
               {t("No supervisor with a cashier PIN can approve here yet. A Hotel Admin or Finance user sets a PIN first.")}

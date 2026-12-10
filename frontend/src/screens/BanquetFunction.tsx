@@ -44,13 +44,12 @@ import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Sheet } from "../components/ui/sheet"
 import { chargesTax, sellsAlcohol, taxLabel } from "../lib/money"
-import {
-  daysAway,
+import { daysAway,
   Empty,
   ErrorNote,
   EVENT_TYPES,
   Field,
-  inputCls,
+  
   inr,
   ITEM_TYPES,
   NEXT,
@@ -60,12 +59,12 @@ import {
   SETUP_STYLES,
   SOURCES,
   StatusPill,
-  UOMS,
-} from "./banquet/shared"
+  UOMS } from "./banquet/shared"
 import { Steps, stepsFor, type StepId } from "./banquet/Steps"
 import Economics from "./banquet/Economics"
 import MenuComposer from "./banquet/MenuComposer"
 import { t as translate, tn, useUILanguage } from "../lib/i18n"
+import { Input, Select as UiSelect, Textarea } from "../components/ui/input"
 
 export default function BanquetFunction() {
   useUILanguage()
@@ -382,13 +381,12 @@ function StatusActions({
           }
         >
           <Field label={translate("Why reopen it?")} hint={translate("Required")}>
-            <textarea
+            <Textarea density="sm"
               rows={3}
-              className={inputCls}
+              
               placeholder={translate("Customer disputes the cover count; recounting from the gate list")}
               value={reopenWhy}
-              onChange={(e) => setReopenWhy(e.target.value)}
-            />
+              onChange={(e) => setReopenWhy(e.target.value)}/>
           </Field>
         </Sheet>
       )}
@@ -414,13 +412,12 @@ function StatusActions({
           }
         >
           <Field label={translate("What happened?")}>
-            <textarea
+            <Textarea density="sm"
               rows={4}
-              className={inputCls}
+              
               placeholder={translate("Went to a competitor on price / date moved / event called off…")}
               value={reason}
-              onChange={(e) => setReason(e.target.value)}
-            />
+              onChange={(e) => setReason(e.target.value)}/>
           </Field>
         </Sheet>
       )}
@@ -470,13 +467,12 @@ function StatusActions({
               />
             </Field>
             <Field label={translate("Notes")}>
-              <textarea
+              <Textarea density="sm"
                 rows={3}
-                className={inputCls}
+                
                 placeholder={translate("Optional - what they said…")}
                 value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
+                onChange={(e) => setNotes(e.target.value)}/>
             </Field>
             {outcome === "Confirmed" &&
               (fn.status === "Enquiry" || fn.status === "Tentative") && (
@@ -542,9 +538,9 @@ function GroupLinkField({
       }
     >
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <UiSelect density="sm"
           aria-label={translate("Group booking")}
-          className={inputCls + " min-w-0 flex-1"}
+          className={" min-w-0 flex-1"}
           disabled={busy || locked || groups === null}
           value={pick}
           onChange={(e) => setPick(e.target.value)}
@@ -562,7 +558,7 @@ function GroupLinkField({
               {g.taken ? translate(" (tied to another function)") : ""}
             </option>
           ))}
-        </select>
+        </UiSelect>
         {changed && (
           <Button
             variant="outline"
@@ -628,12 +624,11 @@ function DetailTab({
           </CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-2">
             <Field label={translate("Event name")} className="sm:col-span-2">
-              <input
-                className={inputCls}
+              <Input density="sm"
+                
                 placeholder={translate("Sharma-Verma reception")}
                 value={get("event_name", "")}
-                onChange={(e) => set("event_name", e.target.value)}
-              />
+                onChange={(e) => set("event_name", e.target.value)}/>
             </Field>
             <Field label={translate("Event type")}>
               <Select
@@ -650,20 +645,18 @@ function DetailTab({
               />
             </Field>
             <Field label={translate("Date")}>
-              <input
+              <Input density="sm"
                 type="date"
-                className={inputCls}
+                
                 value={get("event_date", "")}
-                onChange={(e) => set("event_date", e.target.value)}
-              />
+                onChange={(e) => set("event_date", e.target.value)}/>
             </Field>
             <Field label={translate("Ends")} hint={translate("Blank for a single day")}>
-              <input
+              <Input density="sm"
                 type="date"
-                className={inputCls}
+                
                 value={get("end_date", "")}
-                onChange={(e) => set("end_date", e.target.value || null)}
-              />
+                onChange={(e) => set("end_date", e.target.value || null)}/>
             </Field>
             <Field
               label={translate("Session")}
@@ -676,13 +669,12 @@ function DetailTab({
               />
             </Field>
             <Field label={translate("From")}>
-              <input
+              <Input density="sm"
                 type="time"
-                className={inputCls}
+                
                 disabled={get<string>("session", "Evening") !== "Custom Hours"}
                 value={String(get("start_time", "")).slice(0, 5)}
-                onChange={(e) => set("start_time", e.target.value || null)}
-              />
+                onChange={(e) => set("start_time", e.target.value || null)}/>
             </Field>
             <Field
               label={translate("To")}
@@ -692,37 +684,33 @@ function DetailTab({
                   : undefined)
               }
             >
-              <input
+              <Input density="sm"
                 type="time"
-                className={inputCls}
+                
                 value={String(get("end_time", "")).slice(0, 5)}
-                onChange={(e) => set("end_time", e.target.value || null)}
-              />
+                onChange={(e) => set("end_time", e.target.value || null)}/>
             </Field>
             <Field label={translate("Decorator can start")} hint={translate("Setup access")}>
-              <input
+              <Input density="sm"
                 type="datetime-local"
-                className={inputCls}
+                
                 value={String(get("setup_from", "")).replace(" ", "T").slice(0, 16)}
-                onChange={(e) => set("setup_from", e.target.value || null)}
-              />
+                onChange={(e) => set("setup_from", e.target.value || null)}/>
             </Field>
             <Field label={translate("Cleared by")}>
-              <input
+              <Input density="sm"
                 type="datetime-local"
-                className={inputCls}
+                
                 value={String(get("teardown_by", "")).replace(" ", "T").slice(0, 16)}
-                onChange={(e) => set("teardown_by", e.target.value || null)}
-              />
+                onChange={(e) => set("teardown_by", e.target.value || null)}/>
             </Field>
             <Field label={translate("Setup notes")} className="sm:col-span-2">
-              <textarea
+              <Textarea density="sm"
                 rows={2}
-                className={inputCls}
+                
                 placeholder={translate("Stage 20×12 at the north end, dance floor centre, buffet along the east wall…")}
                 value={get("setup_notes", "")}
-                onChange={(e) => set("setup_notes", e.target.value)}
-              />
+                onChange={(e) => set("setup_notes", e.target.value)}/>
             </Field>
           </CardContent>
         </Card>
@@ -736,33 +724,30 @@ function DetailTab({
           </CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-2">
             <Field label={translate("Expected pax")} hint={translate("The working number")}>
-              <input
+              <Input density="sm"
                 type="number"
-                className={inputCls}
+                
                 value={get("attendees", 0)}
-                onChange={(e) => set("attendees", Number(e.target.value) || 0)}
-              />
+                onChange={(e) => set("attendees", Number(e.target.value) || 0)}/>
             </Field>
             <Field
               label={translate("Guaranteed pax")}
               hint={translate("The minimum they pay for - menus bill on this")}
             >
-              <input
+              <Input density="sm"
                 type="number"
-                className={inputCls}
+                
                 value={get("pax_guaranteed", 0)}
                 onChange={(e) =>
                   set("pax_guaranteed", Number(e.target.value) || 0)
-                }
-              />
+                }/>
             </Field>
             <Field label={translate("Actual pax")} hint={translate("Counted on the day")}>
-              <input
+              <Input density="sm"
                 type="number"
-                className={inputCls}
+                
                 value={get("pax_actual", 0)}
-                onChange={(e) => set("pax_actual", Number(e.target.value) || 0)}
-              />
+                onChange={(e) => set("pax_actual", Number(e.target.value) || 0)}/>
             </Field>
             <Field label={translate("Billing on")} hint={translate("{v0} pax", { v0: String(fn.billable_pax) })}>
               <Select
@@ -772,25 +757,22 @@ function DetailTab({
               />
             </Field>
             <Field label={translate("Contact name")}>
-              <input
-                className={inputCls}
+              <Input density="sm"
+                
                 value={get("customer_name", "")}
-                onChange={(e) => set("customer_name", e.target.value)}
-              />
+                onChange={(e) => set("customer_name", e.target.value)}/>
             </Field>
             <Field label={translate("Phone")}>
-              <input
-                className={inputCls}
+              <Input density="sm"
+                
                 value={get("customer_phone", "")}
-                onChange={(e) => set("customer_phone", e.target.value)}
-              />
+                onChange={(e) => set("customer_phone", e.target.value)}/>
             </Field>
             <Field label={translate("Email")}>
-              <input
-                className={inputCls}
+              <Input density="sm"
+                
                 value={get("customer_email", "")}
-                onChange={(e) => set("customer_email", e.target.value)}
-              />
+                onChange={(e) => set("customer_email", e.target.value)}/>
             </Field>
             <Field label={translate("Came from")}>
               <Select
@@ -800,26 +782,24 @@ function DetailTab({
               />
             </Field>
             <Field label={translate("Next follow-up")}>
-              <input
+              <Input density="sm"
                 type="date"
-                className={inputCls}
+                
                 value={get("follow_up_date", "")}
-                onChange={(e) => set("follow_up_date", e.target.value || null)}
-              />
+                onChange={(e) => set("follow_up_date", e.target.value || null)}/>
             </Field>
             {fn.status === "Tentative" && (
               <Field
                 label={translate("Hold expires")}
                 hint={translate("After this the hall is sellable again")}
               >
-                <input
+                <Input density="sm"
                   type="date"
-                  className={inputCls}
+                  
                   value={get("tentative_until", "")}
                   onChange={(e) =>
                     set("tentative_until", e.target.value || null)
-                  }
-                />
+                  }/>
               </Field>
             )}
           </CardContent>
@@ -834,48 +814,43 @@ function DetailTab({
               label={translate("Invoice name")}
               hint={translate("If the legal name differs from the contact")}
             >
-              <input
-                className={inputCls}
+              <Input density="sm"
+                
                 value={get("billing_name", "")}
-                onChange={(e) => set("billing_name", e.target.value)}
-              />
+                onChange={(e) => set("billing_name", e.target.value)}/>
             </Field>
             <Field label={translate("{v0} number", { v0: String(taxLabel()) })}>
-              <input
-                className={inputCls}
+              <Input density="sm"
+                
                 placeholder="29AABCU9603R1ZM"
                 value={get("gstin", "")}
-                onChange={(e) => set("gstin", e.target.value.toUpperCase())}
-              />
+                onChange={(e) => set("gstin", e.target.value.toUpperCase())}/>
             </Field>
             <Field
               label={translate("Place of supply")}
               hint={translate("Decides CGST+SGST vs IGST")}
             >
-              <input
-                className={inputCls}
+              <Input density="sm"
+                
                 placeholder="Karnataka"
                 value={get("place_of_supply", "")}
-                onChange={(e) => set("place_of_supply", e.target.value)}
-              />
+                onChange={(e) => set("place_of_supply", e.target.value)}/>
             </Field>
             <Field label={translate("Contract signed on")}>
-              <input
+              <Input density="sm"
                 type="date"
-                className={inputCls}
+                
                 value={get("contract_signed_on", "")}
                 onChange={(e) =>
                   set("contract_signed_on", e.target.value || null)
-                }
-              />
+                }/>
             </Field>
             <Field label={translate("Billing address")} className="sm:col-span-2">
-              <textarea
+              <Textarea density="sm"
                 rows={2}
-                className={inputCls}
+                
                 value={get("billing_address", "")}
-                onChange={(e) => set("billing_address", e.target.value)}
-              />
+                onChange={(e) => set("billing_address", e.target.value)}/>
             </Field>
             <div className="sm:col-span-2">
               <GroupLinkField fn={fn} busy={busy} act={act} />
@@ -891,31 +866,28 @@ function DetailTab({
           </CardHeader>
           <CardContent className="grid gap-3 lg:grid-cols-3">
             <Field label={translate("What they asked for")} hint={translate("In the customer's words")}>
-              <textarea
+              <Textarea density="sm"
                 rows={4}
-                className={inputCls}
+                
                 value={get("requirements", "")}
-                onChange={(e) => set("requirements", e.target.value)}
-              />
+                onChange={(e) => set("requirements", e.target.value)}/>
             </Field>
             <Field
               label={translate("Event order notes")}
               hint={translate("Prints for the banquet, kitchen and AV teams")}
             >
-              <textarea
+              <Textarea density="sm"
                 rows={4}
-                className={inputCls}
+                
                 value={get("beo_notes", "")}
-                onChange={(e) => set("beo_notes", e.target.value)}
-              />
+                onChange={(e) => set("beo_notes", e.target.value)}/>
             </Field>
             <Field label={translate("Internal")} hint={translate("Never printed on anything they see")}>
-              <textarea
+              <Textarea density="sm"
                 rows={4}
-                className={inputCls}
+                
                 value={get("internal_notes", "")}
-                onChange={(e) => set("internal_notes", e.target.value)}
-              />
+                onChange={(e) => set("internal_notes", e.target.value)}/>
             </Field>
           </CardContent>
         </Card>
@@ -971,37 +943,34 @@ function GreenRoomCard({
         <p className="text-xs text-zinc-400">{translate("The changing room for the wedding party. Assigning one puts a room block on it, so it genuinely leaves the sellable inventory rather than living on a note.")}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={translate("Room")}>
-            <select
-              className={inputCls}
+            <UiSelect density="sm"
+              
               value={room}
-              onChange={(e) => setRoom(e.target.value)}
-            >
+              onChange={(e) => setRoom(e.target.value)}>
               <option value="">{translate("None held")}</option>
               {rooms.map((r) => (
                 <option key={r.name} value={r.name}>
                   {String(r.room_number)} · {String(r.room_type ?? "")}
                 </option>
               ))}
-            </select>
+            </UiSelect>
           </Field>
           <Field label={translate("How it bills")}>
-            <select
-              className={inputCls}
+            <UiSelect density="sm"
+              
               value={comp ? "comp" : "charge"}
-              onChange={(e) => setComp(e.target.value === "comp")}
-            >
+              onChange={(e) => setComp(e.target.value === "comp")}>
               <option value="comp">{translate("Complimentary (house use)")}</option>
               <option value="charge">{translate("Charged as accommodation")}</option>
-            </select>
+            </UiSelect>
           </Field>
           {!comp && (
             <Field label={translate("Rate")}>
-              <input
+              <Input density="sm"
                 type="number"
-                className={inputCls}
+                
                 value={rate}
-                onChange={(e) => setRate(e.target.value)}
-              />
+                onChange={(e) => setRate(e.target.value)}/>
             </Field>
           )}
         </div>
@@ -1152,8 +1121,8 @@ function ItemsTab({
                       }
                     >
                       <td className="py-1.5 pr-2">
-                        <select
-                          className={inputCls + " !py-1"}
+                        <UiSelect density="sm"
+                          className={" !py-1"}
                           value={l.item_type}
                           onChange={(e) =>
                             edit(i, { item_type: e.target.value })
@@ -1162,11 +1131,11 @@ function ItemsTab({
                           {ITEM_TYPES.filter((it) => it !== "Alcohol" || sellsAlcohol()).map((t) => (
                             <option key={t} value={t}>{translate(t)}</option>
                           ))}
-                        </select>
+                        </UiSelect>
                       </td>
                       <td className="py-1.5 pr-2">
-                        <input
-                          className={inputCls + " !py-1"}
+                        <Input density="sm"
+                          className={" !py-1"}
                           value={l.item_name}
                           placeholder={translate("What is it?")}
                           onChange={(e) =>
@@ -1187,9 +1156,9 @@ function ItemsTab({
                         )}
                       </td>
                       <td className="py-1.5 pr-2">
-                        <input
+                        <Input density="sm"
                           type="number"
-                          className={inputCls + " !py-1 text-right"}
+                          className={" !py-1 text-right"}
                           value={l.qty}
                           onChange={(e) =>
                             edit(i, { qty: Number(e.target.value) })
@@ -1197,23 +1166,23 @@ function ItemsTab({
                         />
                       </td>
                       <td className="py-1.5 pr-2">
-                        <select
-                          className={inputCls + " !py-1"}
+                        <UiSelect density="sm"
+                          className={" !py-1"}
                           value={l.uom}
                           onChange={(e) => edit(i, { uom: e.target.value })}
                         >
                           {UOMS.map((u) => (
                             <option key={u} value={u}>{translate(u)}</option>
                           ))}
-                        </select>
+                        </UiSelect>
                       </td>
                       <td className="py-1.5 pr-2 text-right text-xs tabular-nums text-zinc-400">
                         {l.list_rate ? inr(l.list_rate) : "-"}
                       </td>
                       <td className="py-1.5 pr-2">
-                        <input
+                        <Input density="sm"
                           type="number"
-                          className={inputCls + " !py-1 text-right"}
+                          className={" !py-1 text-right"}
                           value={l.rate}
                           onChange={(e) =>
                             edit(i, { rate: Number(e.target.value) })
@@ -1239,9 +1208,9 @@ function ItemsTab({
                       <td className="py-1.5 pr-2">
                         {l.chargeable ? (
                           <div>
-                          <input
+                          <Input density="sm"
                             type="number"
-                            className={inputCls + " !py-1 text-right"}
+                            className={" !py-1 text-right"}
                             title={
                               (l.tax_exempt
                                 ? translate("Zero-rated on purpose")
@@ -1308,9 +1277,9 @@ function ItemsTab({
           <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
             <div className="flex flex-wrap items-end gap-3">
               <Field label={translate("Discount on the whole quote")}>
-                <input
+                <Input density="sm"
                   type="number"
-                  className={inputCls + " !w-40"}
+                  className={" !w-40"}
                   value={discount}
                   onChange={(e) => setDiscount(e.target.value)}
                 />
@@ -1319,9 +1288,9 @@ function ItemsTab({
                 label={translate("Service charge %")}
                 hint={translate("On the food and the people serving it, not the hall")}
               >
-                <input
+                <Input density="sm"
                   type="number"
-                  className={inputCls + " !w-28"}
+                  className={" !w-28"}
                   value={serviceCharge}
                   onChange={(e) => setServiceCharge(e.target.value)}
                 />
@@ -1487,8 +1456,8 @@ function CataloguePicker({
       onClose={onClose}
       wide
     >
-      <input
-        className={inputCls + " mb-3"}
+      <Input density="sm"
+        className={" mb-3"}
         placeholder={translate("Search…")}
         value={q}
         onChange={(e) => setQ(e.target.value)}
@@ -1600,14 +1569,13 @@ function OpenItemsCard({
                 key={i}
                 className="grid gap-2 rounded-lg border border-zinc-200 px-3 py-2 sm:grid-cols-[1fr_auto_auto_auto_auto]"
               >
-                <input
-                  className={inputCls}
+                <Input density="sm"
+                  
                   placeholder={translate("Sangeet stage - who pays?")}
                   value={r.title ?? ""}
-                  onChange={(e) => edit(i, { title: e.target.value })}
-                />
-                <select
-                  className={inputCls + " sm:!w-28"}
+                  onChange={(e) => edit(i, { title: e.target.value })}/>
+                <UiSelect density="sm"
+                  className={" sm:!w-28"}
                   value={r.owner_side ?? "Hotel"}
                   onChange={(e) =>
                     edit(i, { owner_side: e.target.value as "Hotel" | "Client" })
@@ -1615,24 +1583,24 @@ function OpenItemsCard({
                 >
                   <option value={"Hotel"}>{translate("Hotel")}</option>
                   <option value={"Client"}>{translate("Client")}</option>
-                </select>
-                <input
+                </UiSelect>
+                <Input density="sm"
                   type="date"
-                  className={inputCls + " sm:!w-36"}
+                  className={" sm:!w-36"}
                   value={r.due_date ?? ""}
                   onChange={(e) => edit(i, { due_date: e.target.value || null })}
                 />
-                <input
+                <Input density="sm"
                   type="number"
-                  className={inputCls + " sm:!w-28 text-right"}
+                  className={" sm:!w-28 text-right"}
                   placeholder={translate("Impact")}
                   value={r.price_impact ?? 0}
                   onChange={(e) =>
                     edit(i, { price_impact: Number(e.target.value) })
                   }
                 />
-                <select
-                  className={inputCls + " sm:!w-28"}
+                <UiSelect density="sm"
+                  className={" sm:!w-28"}
                   value={r.status ?? "Open"}
                   onChange={(e) =>
                     edit(i, {
@@ -1643,7 +1611,7 @@ function OpenItemsCard({
                   <option value={"Open"}>{translate("Open")}</option>
                   <option value={"Agreed"}>{translate("Agreed")}</option>
                   <option value={"Dropped"}>{translate("Dropped")}</option>
-                </select>
+                </UiSelect>
               </div>
             ))}
           </div>
@@ -1766,42 +1734,37 @@ function MoneyTab({
                   key={i}
                   className="grid gap-2 rounded-lg border border-zinc-200 px-3 py-2 sm:grid-cols-[1fr_auto_auto_auto_auto_auto]"
                 >
-                  <input
-                    className={inputCls}
+                  <Input density="sm"
+                    
                     placeholder={translate("Booking advance")}
                     value={t.milestone ?? ""}
-                    onChange={(e) => edit(i, { milestone: e.target.value })}
-                  />
-                  <input
+                    onChange={(e) => edit(i, { milestone: e.target.value })}/>
+                  <Input density="sm"
                     type="date"
-                    className={inputCls + " sm:!w-36"}
+                    className={" sm:!w-36"}
                     value={t.due_date ?? ""}
                     onChange={(e) =>
                       edit(i, { due_date: e.target.value || null })
                     }
                   />
-                  <input
+                  <Input density="sm"
                     type="number"
-                    className={inputCls + " sm:!w-20 text-right"}
+                    className={" sm:!w-20 text-right"}
                     placeholder="%"
                     value={t.percent ?? ""}
                     onChange={(e) =>
                       edit(i, { percent: Number(e.target.value), amount: 0 })
                     }
                   />
-                  <input
+                  <Input density="sm"
                     type="number"
-                    className={inputCls + " sm:!w-32 text-right"}
+                    className={" sm:!w-32 text-right"}
                     placeholder={translate("Amount")}
                     value={t.amount ?? ""}
                     onChange={(e) => edit(i, { amount: Number(e.target.value) })}
                   />
-                  <select
-                    className={
-                      inputCls +
-                      " sm:!w-28 " +
-                      (t.status === "Overdue" ? "!text-rose-700" : "")
-                    }
+                  <UiSelect density="sm"
+                    className={(t.status === "Overdue" ? "!text-rose-700" : "") + " sm:!w-28 "}
                     value={t.status ?? "Pending"}
                     onChange={(e) =>
                       edit(i, { status: e.target.value as PaymentTerm["status"] })
@@ -1811,7 +1774,7 @@ function MoneyTab({
                     <option value={"Overdue"}>{translate("Overdue")}</option>
                     <option value={"Received"}>{translate("Received")}</option>
                     <option value={"Waived"}>{translate("Waived")}</option>
-                  </select>
+                  </UiSelect>
                   {/* a one-off gateway link the guest pays this milestone by */}
                   {t.name && !dirty && t.status !== "Received" && t.status !== "Waived" ? (
                     <Button
@@ -1839,12 +1802,11 @@ function MoneyTab({
             hint={translate("Cancellation, retention, taxes-extra wording - prints on the contract")}
             className="mt-3"
           >
-            <textarea
+            <Textarea density="sm"
               rows={3}
-              className={inputCls}
+              
               value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
+              onChange={(e) => setNote(e.target.value)}/>
           </Field>
           {dirty && (
             <div className="mt-3 flex justify-end gap-2">
@@ -2018,14 +1980,13 @@ function MoneyTab({
         >
           <div className="space-y-3">
             <Field label={translate("Amount")}>
-              <input
+              <Input density="sm"
                 type="number"
-                className={inputCls}
+                
                 value={receipt.amount}
                 onChange={(e) =>
                   setReceipt({ ...receipt, amount: e.target.value })
-                }
-              />
+                }/>
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label={translate("What is it")}>
@@ -2044,23 +2005,21 @@ function MoneyTab({
               </Field>
             </div>
             <Field label={translate("Reference")} hint={translate("Transfer ref, cheque number, card slip")}>
-              <input
-                className={inputCls}
+              <Input density="sm"
+                
                 value={receipt.reference}
                 onChange={(e) =>
                   setReceipt({ ...receipt, reference: e.target.value })
-                }
-              />
+                }/>
             </Field>
             {fn.payment_terms.some((t) => t.status !== "Received") && (
               <Field label={translate("Ticks off which milestone")}>
-                <select
-                  className={inputCls}
+                <UiSelect density="sm"
+                  
                   value={receipt.settle_term}
                   onChange={(e) =>
                     setReceipt({ ...receipt, settle_term: e.target.value })
-                  }
-                >
+                  }>
                   <option value="">{translate("None")}</option>
                   {fn.payment_terms
                     .filter((t) => t.status !== "Received")
@@ -2069,7 +2028,7 @@ function MoneyTab({
                         {t.milestone} · {inr(t.amount)}
                       </option>
                     ))}
-                </select>
+                </UiSelect>
               </Field>
             )}
           </div>
@@ -2189,12 +2148,11 @@ function CloseOutCard({
               label={translate("Covers actually served")}
               hint={translate("Guaranteed {v0}. The bill uses whichever is higher.", { v0: String(fn.pax_guaranteed || 0) })}
             >
-              <input
+              <Input density="sm"
                 type="number"
-                className={inputCls}
+                
                 value={pax}
-                onChange={(e) => setPax(e.target.value)}
-              />
+                onChange={(e) => setPax(e.target.value)}/>
             </Field>
 
             {reopened ? (
@@ -2205,13 +2163,12 @@ function CloseOutCard({
               <p className="mb-2 text-sm font-medium">{translate("Anything broken?")}</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label={translate("Deduct from the deposit")}>
-                  <input
+                  <Input density="sm"
                     type="number"
-                    className={inputCls}
+                    
                     placeholder="0"
                     value={damage}
-                    onChange={(e) => setDamage(e.target.value)}
-                  />
+                    onChange={(e) => setDamage(e.target.value)}/>
                 </Field>
                 <Field label={translate("Return the rest by")}>
                   <Select value={mode} onChange={setMode} options={payModes()} />
@@ -2223,13 +2180,12 @@ function CloseOutCard({
                   hint={translate("Required - a deduction the customer can't see the reason for is a dispute waiting")}
                   className="mt-2"
                 >
-                  <textarea
+                  <Textarea density="sm"
                     rows={2}
-                    className={inputCls}
+                    
                     placeholder={translate("Two chairs and a table lamp in the pre-function area")}
                     value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                  />
+                    onChange={(e) => setNote(e.target.value)}/>
                 </Field>
               )}
             </div>
@@ -2733,13 +2689,13 @@ function TastingCard({ fn, busy, act }: { fn: FunctionSheet; busy: boolean; act:
       <CardContent className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label={translate("When")}>
-            <input type="datetime-local" className={inputCls} value={when} onChange={(e) => setWhen(e.target.value)} />
+            <Input density="sm" type="datetime-local"  value={when} onChange={(e) => setWhen(e.target.value)}/>
           </Field>
           <Field label={translate("People tasting")}>
-            <input type="number" min={1} className={inputCls} value={pax} onChange={(e) => setPax(e.target.value)} />
+            <Input density="sm" type="number" min={1}  value={pax} onChange={(e) => setPax(e.target.value)}/>
           </Field>
           <Field label={translate("Notes")} hint={translate("What they liked or want changed")}>
-            <input className={inputCls} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Input density="sm"  value={notes} onChange={(e) => setNotes(e.target.value)}/>
           </Field>
         </div>
         <div className="flex flex-wrap justify-end gap-2">
@@ -2777,21 +2733,21 @@ function OpsCard({ fn, busy, act }: { fn: FunctionSheet; busy: boolean; act: Act
       <CardHeader><CardTitle>{translate("Engineering & HR")}</CardTitle></CardHeader>
       <CardContent className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label={translate("WiFi network")}><input className={inputCls} value={v.wifi_ssid} onChange={set("wifi_ssid")} /></Field>
-          <Field label={translate("WiFi password / coupons")}><input className={inputCls} value={v.wifi_password} onChange={set("wifi_password")} /></Field>
-          <Field label={translate("Speed test (Mbps)")}><input type="number" min={0} className={inputCls} value={v.speed_test_mbps} onChange={set("speed_test_mbps")} /></Field>
-          <Field label={translate("Extra staff (male)")}><input type="number" min={0} className={inputCls} value={v.staff_male} onChange={set("staff_male")} /></Field>
-          <Field label={translate("Extra staff (female)")}><input type="number" min={0} className={inputCls} value={v.staff_female} onChange={set("staff_female")} /></Field>
+          <Field label={translate("WiFi network")}><Input density="sm"  value={v.wifi_ssid} onChange={set("wifi_ssid")}/></Field>
+          <Field label={translate("WiFi password / coupons")}><Input density="sm"  value={v.wifi_password} onChange={set("wifi_password")}/></Field>
+          <Field label={translate("Speed test (Mbps)")}><Input density="sm" type="number" min={0}  value={v.speed_test_mbps} onChange={set("speed_test_mbps")}/></Field>
+          <Field label={translate("Extra staff (male)")}><Input density="sm" type="number" min={0}  value={v.staff_male} onChange={set("staff_male")}/></Field>
+          <Field label={translate("Extra staff (female)")}><Input density="sm" type="number" min={0}  value={v.staff_female} onChange={set("staff_female")}/></Field>
           <Field label={translate("Bar setup")}>
-            <select className={inputCls} value={v.bar_setup} onChange={set("bar_setup")}>
+            <UiSelect density="sm"  value={v.bar_setup} onChange={set("bar_setup")}>
               <option value="">-</option>
               <option value="No">{translate("No")}</option>
               <option value="Yes">{translate("Yes")}</option>
-            </select>
+            </UiSelect>
           </Field>
         </div>
         <Field label={translate("AV & engineering notes")} hint={translate("AC set point, projector and HDMI check, microphones")}>
-          <textarea rows={2} className={inputCls} value={v.av_notes} onChange={set("av_notes")} />
+          <Textarea density="sm" rows={2}  value={v.av_notes} onChange={set("av_notes")}/>
         </Field>
         {dirty ? (
           <div className="flex justify-end gap-2">

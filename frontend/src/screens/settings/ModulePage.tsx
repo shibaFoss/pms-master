@@ -11,12 +11,9 @@ import { cur } from "../../lib/money"
 import { serverError } from "../../lib/resource"
 import { cn } from "../../lib/utils"
 import { saveSettings, type SettingSpec, type SettingsModule } from "./api"
+import { Input, Select, Textarea } from "../../components/ui/input"
 
 
-export const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
-  "focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 " +
-  "disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:text-zinc-500"
 
 /** Money amounts carry the property currency instead of a unit. */
 const MONEY_KEYS = new Set([
@@ -64,27 +61,26 @@ function Control({
     const v = String(value ?? "")
     if (v && !options.includes(v)) options = [v, ...options]
     return (
-      <select
+      <Select density="sm"
         id={id}
-        className={inputCls}
+        
         value={v}
         disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
-      >
+        onChange={(e) => onChange(e.target.value)}>
         {!v && <option value="">-</option>}
         {options.map((o) => (
           <option key={o} value={o}>
             {o ? t(o) : "-"}
           </option>
         ))}
-      </select>
+      </Select>
     )
   }
   if (spec.type === "textarea")
     return (
-      <textarea
+      <Textarea density="sm"
         id={id}
-        className={`${inputCls} min-h-24`}
+        className={"min-h-24"}
         value={String(value ?? "")}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
@@ -94,11 +90,11 @@ function Control({
     const unit = MONEY_KEYS.has(spec.key) ? cur() : spec.unit
     return (
       <div className="flex items-center gap-2">
-        <input
+        <Input density="sm"
           id={id}
           type="number"
           inputMode="decimal"
-          className={cn(inputCls, "max-w-36 tabular-nums")}
+          className={"max-w-36 tabular-nums"}
           value={value === null || value === undefined ? "" : String(value)}
           min={spec.min}
           max={spec.max}
@@ -111,10 +107,10 @@ function Control({
     )
   }
   return (
-    <input
+    <Input density="sm"
       id={id}
       type={spec.type === "time" ? "time" : spec.type === "email" ? "email" : "text"}
-      className={cn(inputCls, spec.type === "time" && "max-w-36")}
+      className={cn(spec.type === "time" && "max-w-36")}
       value={String(value ?? "")}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value)}

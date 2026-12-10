@@ -29,20 +29,19 @@ import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Sheet } from "../components/ui/sheet"
 import { sellsAlcohol, taxLabel } from "../lib/money"
-import {
-  CATALOGUE_UOMS,
+import { CATALOGUE_UOMS,
   Empty,
   ErrorNote,
   Field,
   FOOD_TYPES,
-  inputCls,
+  
   inr,
   MEAL_PERIODS,
   Select,
   SERVICE_CATEGORIES,
-  SERVICE_STYLES,
-} from "./banquet/shared"
+  SERVICE_STYLES } from "./banquet/shared"
 import { t as translate, tn, useUILanguage } from "../lib/i18n"
+import { Input, Select as UiSelect, Textarea } from "../components/ui/input"
 
 const EDIT_ROLES = [
   "Front Desk",
@@ -120,8 +119,8 @@ export default function BanquetCatalogue() {
         <div className="flex flex-wrap items-center gap-1.5">
           <div className="relative">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-zinc-400" />
-            <input
-              className={inputCls + " !w-44 pl-8"}
+            <Input density="sm"
+              className={" !w-44 pl-8"}
               placeholder={translate("Search…")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -465,20 +464,18 @@ function MenuSheet({
       <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label={translate("Menu name")} className="sm:col-span-2">
-            <input
-              className={inputCls}
+            <Input density="sm"
+              
               placeholder={translate("Silver Veg Buffet")}
               value={m.menu_name ?? ""}
-              onChange={(e) => set("menu_name", e.target.value)}
-            />
+              onChange={(e) => set("menu_name", e.target.value)}/>
           </Field>
           <Field label={translate("Code")} hint={translate("Prints on the event order")}>
-            <input
-              className={inputCls}
+            <Input density="sm"
+              
               placeholder="SVB"
               value={m.menu_code ?? ""}
-              onChange={(e) => set("menu_code", e.target.value)}
-            />
+              onChange={(e) => set("menu_code", e.target.value)}/>
           </Field>
           <Field label={translate("Meal")}>
             <Select
@@ -502,39 +499,35 @@ function MenuSheet({
             />
           </Field>
           <Field label={translate("Cuisine")}>
-            <input
-              className={inputCls}
+            <Input density="sm"
+              
               placeholder={translate("North Indian")}
               value={m.cuisine ?? ""}
-              onChange={(e) => set("cuisine", e.target.value)}
-            />
+              onChange={(e) => set("cuisine", e.target.value)}/>
           </Field>
           <Field label={translate("Rate per pax")}>
-            <input
+            <Input density="sm"
               type="number"
-              className={inputCls}
+              
               value={m.rate_per_pax ?? 0}
-              onChange={(e) => set("rate_per_pax", e.target.value)}
-            />
+              onChange={(e) => set("rate_per_pax", e.target.value)}/>
           </Field>
           <Field
             label={translate("Minimum pax")}
             hint={translate("Below this it still bills for the minimum")}
           >
-            <input
+            <Input density="sm"
               type="number"
-              className={inputCls}
+              
               value={m.min_pax ?? 0}
-              onChange={(e) => set("min_pax", e.target.value)}
-            />
+              onChange={(e) => set("min_pax", e.target.value)}/>
           </Field>
           <Field label={translate(`${taxLabel()} %`)}>
-            <input
+            <Input density="sm"
               type="number"
-              className={inputCls}
+              
               value={m.gst_rate ?? 5}
-              onChange={(e) => set("gst_rate", e.target.value)}
-            />
+              onChange={(e) => set("gst_rate", e.target.value)}/>
           </Field>
         </div>
 
@@ -571,28 +564,25 @@ function MenuSheet({
                   key={i}
                   className="grid gap-2 rounded-lg border border-zinc-200 px-3 py-2 sm:grid-cols-[10rem_1fr_5rem_auto_auto]"
                 >
-                  <input
-                    className={inputCls}
+                  <Input density="sm"
+                    
                     placeholder={translate("Starters (Veg)")}
                     value={c.course ?? ""}
-                    onChange={(e) => editCourse(i, { course: e.target.value })}
-                  />
-                  <input
-                    className={inputCls}
+                    onChange={(e) => editCourse(i, { course: e.target.value })}/>
+                  <Input density="sm"
+                    
                     placeholder={translate("Paneer tikka, Hara bhara kebab, Corn seekh")}
                     value={c.dishes ?? ""}
-                    onChange={(e) => editCourse(i, { dishes: e.target.value })}
-                  />
-                  <input
+                    onChange={(e) => editCourse(i, { dishes: e.target.value })}/>
+                  <Input density="sm"
                     type="number"
-                    className={inputCls}
+                    
                     placeholder={translate("Pick")}
                     title={translate("0 = all served. N = the guest chooses N.")}
                     value={c.choice_of ?? 0}
                     onChange={(e) =>
                       editCourse(i, { choice_of: Number(e.target.value) })
-                    }
-                  />
+                    }/>
                   <label className="flex items-center gap-1.5 text-xs text-zinc-500">
                     <input
                       type="checkbox"
@@ -621,22 +611,20 @@ function MenuSheet({
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={translate("What the plate price covers")}>
-            <textarea
+            <Textarea density="sm"
               rows={2}
-              className={inputCls}
+              
               placeholder={translate("Crockery, service staff, two soft drinks per head")}
               value={m.inclusions ?? ""}
-              onChange={(e) => set("inclusions", e.target.value)}
-            />
+              onChange={(e) => set("inclusions", e.target.value)}/>
           </Field>
           <Field label={translate("What it doesn't")}>
-            <textarea
+            <Textarea density="sm"
               rows={2}
-              className={inputCls}
+              
               placeholder={translate("Alcohol, live counters, taxes")}
               value={m.exclusions ?? ""}
-              onChange={(e) => set("exclusions", e.target.value)}
-            />
+              onChange={(e) => set("exclusions", e.target.value)}/>
           </Field>
         </div>
       </div>
@@ -694,12 +682,11 @@ function ServiceSheet({
     >
       <div className="space-y-3">
         <Field label={translate("What is it")}>
-          <input
-            className={inputCls}
+          <Input density="sm"
+            
             placeholder={translate("LED wall 12×8")}
             value={s.item_name ?? ""}
-            onChange={(e) => set("item_name", e.target.value)}
-          />
+            onChange={(e) => set("item_name", e.target.value)}/>
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label={translate("Category")}>
@@ -717,38 +704,34 @@ function ServiceSheet({
             />
           </Field>
           <Field label={translate("Rate")}>
-            <input
+            <Input density="sm"
               type="number"
-              className={inputCls}
+              
               value={s.rate ?? 0}
-              onChange={(e) => set("rate", e.target.value)}
-            />
+              onChange={(e) => set("rate", e.target.value)}/>
           </Field>
           <Field label={translate(`${taxLabel()} %`)}>
-            <input
+            <Input density="sm"
               type="number"
-              className={inputCls}
+              
               value={s.gst_rate ?? 18}
-              onChange={(e) => set("gst_rate", e.target.value)}
-            />
+              onChange={(e) => set("gst_rate", e.target.value)}/>
           </Field>
           <Field label={translate("Units owned")} hint={translate("0 = not counted. Set it and two confirmed functions can't take more than you own at once.")}>
-            <input
+            <Input density="sm"
               type="number"
               min={0}
-              className={inputCls}
+              
               value={s.stock_qty ?? 0}
-              onChange={(e) => set("stock_qty", e.target.value)}
-            />
+              onChange={(e) => set("stock_qty", e.target.value)}/>
           </Field>
         </div>
         <Field label={translate("Description")}>
-          <textarea
+          <Textarea density="sm"
             rows={2}
-            className={inputCls}
+            
             value={s.description ?? ""}
-            onChange={(e) => set("description", e.target.value)}
-          />
+            onChange={(e) => set("description", e.target.value)}/>
         </Field>
         <div className="space-y-2 rounded-lg border border-zinc-200 px-3 py-2">
           <Toggle
@@ -1066,12 +1049,11 @@ function DishSheet({
       <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label={translate("Dish name")} className="sm:col-span-2">
-            <input
-              className={inputCls}
+            <Input density="sm"
+              
               placeholder="Paneer Tikka"
               value={d.dish_name ?? ""}
-              onChange={(e) => set("dish_name", e.target.value)}
-            />
+              onChange={(e) => set("dish_name", e.target.value)}/>
           </Field>
           <Field label={translate("Course")}>
             <Select
@@ -1098,21 +1080,19 @@ function DishSheet({
             label={translate("Portions per head")}
             hint={translate("0.5 means one portion feeds two")}
           >
-            <input
+            <Input density="sm"
               type="number"
               step="0.1"
-              className={inputCls}
+              
               value={d.portion_per_pax ?? 1}
-              onChange={(e) => set("portion_per_pax", e.target.value)}
-            />
+              onChange={(e) => set("portion_per_pax", e.target.value)}/>
           </Field>
           <Field label={translate("Allergens")} className="sm:col-span-2">
-            <input
-              className={inputCls}
+            <Input density="sm"
+              
               placeholder={translate("Nuts, dairy")}
               value={d.allergens ?? ""}
-              onChange={(e) => set("allergens", e.target.value)}
-            />
+              onChange={(e) => set("allergens", e.target.value)}/>
           </Field>
         </div>
 
@@ -1151,8 +1131,8 @@ function DishSheet({
                 {recipe.map((r, i) => (
                   <tr key={i} className="border-b border-zinc-100">
                     <td className="py-1.5 pr-2">
-                      <select
-                        className={inputCls + " !py-1"}
+                      <UiSelect density="sm"
+                        className={" !py-1"}
                         value={r.ingredient ?? ""}
                         onChange={(e) =>
                           setRecipe((rs) =>
@@ -1168,13 +1148,13 @@ function DishSheet({
                             {String(ing.ingredient_name)}
                           </option>
                         ))}
-                      </select>
+                      </UiSelect>
                     </td>
                     <td className="py-1.5 pr-2">
-                      <input
+                      <Input density="sm"
                         type="number"
                         step="0.001"
-                        className={inputCls + " !py-1 text-right"}
+                        className={" !py-1 text-right"}
                         value={r.qty ?? ""}
                         onChange={(e) =>
                           setRecipe((rs) =>

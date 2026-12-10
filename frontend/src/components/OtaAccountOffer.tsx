@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { Loader2 } from "lucide-react"
 import { useT, t as translate } from "../lib/i18n"
 import { Button } from "./ui/button"
+import { Select } from "./ui/input"
 
 /* Check-in, Who pays: the OTA collected the room and the booking has no
    company. Bill the room to the OTA's company account, so the room goes to
@@ -22,10 +23,6 @@ export interface OtaOffer {
   can_link: boolean
   can_create: boolean
 }
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 export default function OtaAccountOffer(props: {
   offer: OtaOffer
@@ -67,13 +64,13 @@ export default function OtaAccountOffer(props: {
             <div className="flex flex-wrap items-end gap-2">
               <label className="block min-w-48 flex-1">
                 <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Account")}</span>
-                <select className={inputCls} value={picked}
+                <Select density="md"  value={picked}
                   onChange={(e) => { setPicked(e.target.value); setAsking(false) }}>
                   <option value="">{t("Pick an account…")}</option>
                   {offer.accounts.map((a) => (
                     <option key={a.name} value={a.name}>{a.company_name}</option>
                   ))}
-                </select>
+                </Select>
               </label>
               <Button disabled={!picked || props.busy || asking} onClick={() => setAsking(true)}>
                 {props.busy && <Loader2 className="size-4 animate-spin" aria-hidden />}

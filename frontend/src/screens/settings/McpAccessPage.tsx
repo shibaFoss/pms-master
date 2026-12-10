@@ -8,8 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/ca
 import { call, getCurrentProperty } from "../../lib/api"
 import { useT, uiDateLocale } from "../../lib/i18n"
 import { serverError } from "../../lib/resource"
-import { cn } from "../../lib/utils"
-import { inputCls, Switch } from "./ModulePage"
+import { Switch } from "./ModulePage"
+import { Input, Textarea } from "../../components/ui/input"
 
 
 /** Settings, AI access (MCP): who may connect Claude or another MCP client,
@@ -188,7 +188,7 @@ export function McpAccessPage() {
         <CardContent className="space-y-3">
           <div className="relative">
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />
-            <input className={cn(inputCls, "ps-9")} placeholder={t("Search name or email")}
+            <Input density="sm" className={"ps-9"} placeholder={t("Search name or email")}
               value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("Search staff")} />
           </div>
           <ul className="divide-y divide-zinc-100">
@@ -267,8 +267,8 @@ export function McpAccessPage() {
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
-          <input className={inputCls} placeholder={t("Find a tool")} value={toolQ}
-            onChange={(e) => setToolQ(e.target.value)} aria-label={t("Find a tool")} />
+          <Input density="sm"  placeholder={t("Find a tool")} value={toolQ}
+            onChange={(e) => setToolQ(e.target.value)} aria-label={t("Find a tool")}/>
           <ul className="grid max-h-80 gap-1 overflow-y-auto sm:grid-cols-2">
             {shownTools.map((tool) => (
               <li key={tool.name} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-zinc-50">
@@ -295,7 +295,7 @@ export function McpAccessPage() {
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
-          <textarea className={cn(inputCls, "min-h-24 font-mono text-xs")} value={redirects}
+          <Textarea density="sm" className={"min-h-24 font-mono text-xs"} value={redirects}
             disabled={!data.can_edit_redirects}
             placeholder="https://n8n.yourhotel.com/rest/oauth2-credential/callback"
             onChange={(e) => setRedirects(e.target.value)} aria-label={t("Extra sign-in addresses")} />

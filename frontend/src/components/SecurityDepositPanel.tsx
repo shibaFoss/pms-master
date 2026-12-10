@@ -15,6 +15,7 @@ import { useCashierAuth } from "../lib/cashierAuth"
 import { cur, useLocale, fmtAmount } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 import { Button } from "./ui/button"
+import { Input } from "./ui/input"
 
 
 export interface SecurityDepositState {
@@ -58,10 +59,6 @@ const GATES: Record<Mode, string[]> = {
 
 const fmt = (n: number) =>
   `${cur()}${fmtAmount(n || 0)}`
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 const TONE: Record<string, string> = {
   Held: "bg-violet-50 text-violet-700",
@@ -269,15 +266,14 @@ export default function SecurityDepositPanel(props: {
                   ? t("Amount (held {amt})", { amt: fmt(d.held) })
                   : t("Amount")}
               </span>
-              <input
+              <Input density="md"
                 type="number"
                 min={0}
                 step="0.01"
                 inputMode="decimal"
-                className={inputCls}
+                
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-              />
+                onChange={(e) => setAmount(e.target.value)}/>
             </label>
           )}
           {(mode === "collect" || mode === "refund") && (
@@ -309,12 +305,11 @@ export default function SecurityDepositPanel(props: {
                   ? t("Note (optional)")
                   : t("Reason (required)")}
             </span>
-            <input
-              className={inputCls}
+            <Input density="md"
+              
               value={text}
               placeholder={(mode === "withhold" ? t("e.g. Broken glass table, photos on file") : undefined)}
-              onChange={(e) => setText(e.target.value)}
-            />
+              onChange={(e) => setText(e.target.value)}/>
           </label>
           {mode === "withhold" && (
             <p className="text-xs text-zinc-500">

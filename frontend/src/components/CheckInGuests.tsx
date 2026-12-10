@@ -12,13 +12,13 @@ import { call } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { useLocale } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
-import { cn } from "../lib/utils"
 import { Button } from "./ui/button"
 import CameraCapture from "./CameraCapture"
 import IdScan, { type IdRead } from "./IdScan"
 import ChangeGuestDialog from "./ChangeGuestDialog"
 import NationalityList from "./NationalityList"
 import { normalizeNationality } from "../lib/nationalities"
+import { Input, Select } from "./ui/input"
 
 export interface GuestOccupant {
   row: string
@@ -60,10 +60,6 @@ const draft = (o?: GuestOccupant): Draft => ({
   has_photo: !!o?.has_photo,
   stated: o?.guest_stated_age ?? null,
 })
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 type Shot = { who: "main" } | { who: number; kind: "id" | "photo" }
 
@@ -239,29 +235,29 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
             <div className="mb-2"><IdScan onRead={(r) => onOtherRead(i, r)} onClose={() => setScanning(null)} /></div>
           )}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <input className={cn(inputCls, "col-span-2")} placeholder={t("Full name")} value={d.full_name}
+            <Input density="md" className={"col-span-2"} placeholder={t("Full name")} value={d.full_name}
               onChange={(e) => set(i, { full_name: e.target.value })} />
-            <input className={inputCls} placeholder={t("Age")} inputMode="numeric" value={d.age}
-              onChange={(e) => set(i, { age: e.target.value.replace(/\D/g, "").slice(0, 3) })} />
-            <select className={inputCls} value={d.gender} onChange={(e) => set(i, { gender: e.target.value })}
+            <Input density="md"  placeholder={t("Age")} inputMode="numeric" value={d.age}
+              onChange={(e) => set(i, { age: e.target.value.replace(/\D/g, "").slice(0, 3) })}/>
+            <Select density="md"  value={d.gender} onChange={(e) => set(i, { gender: e.target.value })}
               aria-label={t("Gender")}>
               <option value="">{t("Gender")}</option>
               {["Male", "Female", "Other"].map((g) => <option key={g} value={g}>{translate(g)}</option>)}
-            </select>
+            </Select>
             {noId(d) ? (
               <p className="col-span-2 self-center text-xs text-zinc-500 sm:col-span-4">
                 {t("Child: name and age are enough, no ID needed.")}
               </p>
             ) : (
               <>
-                <select className={inputCls} value={d.id_type} onChange={(e) => set(i, { id_type: e.target.value })}
+                <Select density="md"  value={d.id_type} onChange={(e) => set(i, { id_type: e.target.value })}
                   aria-label={t("ID type")}>
                   <option value="">{t("ID type")}</option>
                   {idTypes.map((x) => <option key={x} value={x}>{translate(x)}</option>)}
-                </select>
-                <input className={inputCls} placeholder={t("ID number")} value={d.id_number} autoComplete="off"
-                  onChange={(e) => set(i, { id_number: e.target.value })} />
-                <input className={cn(inputCls, "col-span-2")} placeholder={t("Nationality")} value={d.nationality}
+                </Select>
+                <Input density="md"  placeholder={t("ID number")} value={d.id_number} autoComplete="off"
+                  onChange={(e) => set(i, { id_number: e.target.value })}/>
+                <Input density="md" className={"col-span-2"} placeholder={t("Nationality")} value={d.nationality}
                   list="checkin-guest-nationalities" autoComplete="off"
                   onFocus={(e) => e.target.select()}
                   onChange={(e) => set(i, { nationality: e.target.value })}

@@ -12,9 +12,7 @@ import { serverError } from "../lib/resource"
 import { useT } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import { Button } from "./ui/button"
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+import { Input } from "./ui/input"
 
 type Mode = "new" | "existing"
 
@@ -176,13 +174,13 @@ export default function ChangeGuestDialog(props: {
                 <div className="space-y-2">
                   <label className="block">
                     <span className="mb-1 block text-xs text-zinc-500">{t("Full name")}</span>
-                    <input className={inputCls} value={name} autoFocus required onChange={(e) => { setName(e.target.value); edit() }} />
+                    <Input density="sm"  value={name} autoFocus required onChange={(e) => { setName(e.target.value); edit() }}/>
                   </label>
                   <label className="block">
                     <span className="mb-1 block text-xs text-zinc-500">
                       {t("Phone")} <span aria-hidden className="text-rose-600">*</span>
                     </span>
-                    <input className={inputCls} inputMode="tel" value={phone} required aria-required onChange={(e) => { setPhone(e.target.value); edit() }} />
+                    <Input density="sm"  inputMode="tel" value={phone} required aria-required onChange={(e) => { setPhone(e.target.value); edit() }}/>
                   </label>
                   <p className="text-xs text-zinc-400">
                     {t("A guest with this name and phone already on file is used; otherwise a new profile is made.")}
@@ -202,13 +200,12 @@ export default function ChangeGuestDialog(props: {
                     </div>
                   ) : (
                     <>
-                      <input
-                        className={inputCls}
+                      <Input density="sm"
+                        
                         autoFocus
                         placeholder={t("Search by name or phone")}
                         value={q}
-                        onChange={(e) => setQ(e.target.value)}
-                      />
+                        onChange={(e) => setQ(e.target.value)}/>
                       {q.trim().length >= 2 && hits.length === 0 && (
                         <p className="text-xs text-zinc-400">{t("No guests found.")}</p>
                       )}
@@ -245,24 +242,22 @@ export default function ChangeGuestDialog(props: {
                   </p>
                   {alert?.blacklist_reason && <p>{alert.blacklist_reason}</p>}
                   {alert?.can_override ? (
-                    <input
-                      className={inputCls}
+                    <Input density="sm"
+                      
                       value={blReason}
                       onChange={(e) => { setBlReason(e.target.value); edit() }}
-                      placeholder={t("Reason for overriding the blacklist")}
-                    />
+                      placeholder={t("Reason for overriding the blacklist")}/>
                   ) : (
                     <p>{t("Only a Hotel Admin can book a blacklisted guest.")}</p>
                   )}
                 </div>
               )}
 
-              <input
-                className={inputCls}
+              <Input density="sm"
+                
                 placeholder={t("Reason (optional)")}
                 value={reason}
-                onChange={(e) => { setReason(e.target.value); edit() }}
-              />
+                onChange={(e) => { setReason(e.target.value); edit() }}/>
 
               {confirming && ready && (
                 <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">

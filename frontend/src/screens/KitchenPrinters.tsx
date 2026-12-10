@@ -10,14 +10,11 @@ import { useT, t as translate } from "../lib/i18n"
 import { serverError } from "../lib/resource"
 import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
+import { Input, Select } from "../components/ui/input"
 
 
 const WRITE_ROLES = ["Finance", "F&B Manager", "Hotel Admin", "System Manager", "Administrator"]
 const STATIONS = ["Kitchen", "Tandoor", "Grill", "Fryer", "Bar"]
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 interface KitchenPrinter {
   name: string
@@ -326,32 +323,30 @@ export default function KitchenPrinters() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block text-sm">
                   <span className="mb-1 block font-medium text-zinc-700">{t("Printer name")}</span>
-                  <input
-                    className={inputCls}
+                  <Input density="sm"
+                    
                     value={form.printer_name}
                     placeholder={t("Main kitchen")}
-                    onChange={(e) => setForm({ ...form, printer_name: e.target.value })}
-                  />
+                    onChange={(e) => setForm({ ...form, printer_name: e.target.value })}/>
                 </label>
                 <label className="block text-sm">
                   <span className="mb-1 block font-medium text-zinc-700">{t("Connection")}</span>
-                  <select
-                    className={inputCls}
+                  <Select density="sm"
+                    
                     value={form.connection}
                     onChange={(e) =>
                       setForm({
                         ...form,
                         connection: e.target.value as PrinterDraft["connection"],
                       })
-                    }
-                  >
+                    }>
                     <option value="Print station">
                       {t("Print station (a kitchen screen prints it)")}
                     </option>
                     <option value="Direct IP">
                       {t("Direct IP (PMS Master on the hotel network)")}
                     </option>
-                  </select>
+                  </Select>
                   <span className="mt-1 block text-xs text-zinc-400">
                     {form.connection === "Print station"
                       ? t(
@@ -366,62 +361,57 @@ export default function KitchenPrinters() {
                   <>
                     <label className="block text-sm">
                       <span className="mb-1 block font-medium text-zinc-700">{t("IP address")}</span>
-                      <input
-                        className={inputCls}
+                      <Input density="sm"
+                        
                         value={form.ip_address || ""}
                         placeholder="192.168.1.50"
-                        onChange={(e) => setForm({ ...form, ip_address: e.target.value })}
-                      />
+                        onChange={(e) => setForm({ ...form, ip_address: e.target.value })}/>
                     </label>
                     <label className="block text-sm">
                       <span className="mb-1 block font-medium text-zinc-700">{t("Port")}</span>
-                      <input
-                        className={inputCls}
+                      <Input density="sm"
+                        
                         type="number"
                         value={form.port ?? 9100}
                         onChange={(e) =>
                           setForm({ ...form, port: Number(e.target.value) || 9100 })
-                        }
-                      />
+                        }/>
                     </label>
                   </>
                 )}
                 <label className="block text-sm">
                   <span className="mb-1 block font-medium text-zinc-700">{t("Paper width")}</span>
-                  <select
-                    className={inputCls}
+                  <Select density="sm"
+                    
                     value={form.paper_width}
-                    onChange={(e) => setForm({ ...form, paper_width: e.target.value })}
-                  >
+                    onChange={(e) => setForm({ ...form, paper_width: e.target.value })}>
                     <option>80 mm</option>
                     <option>58 mm</option>
-                  </select>
+                  </Select>
                 </label>
                 <label className="block text-sm">
                   <span className="mb-1 block font-medium text-zinc-700">{t("Copies")}</span>
-                  <select
-                    className={inputCls}
+                  <Select density="sm"
+                    
                     value={form.copies}
-                    onChange={(e) => setForm({ ...form, copies: Number(e.target.value) })}
-                  >
+                    onChange={(e) => setForm({ ...form, copies: Number(e.target.value) })}>
                     {[1, 2, 3].map((n) => (
                       <option key={n} value={n}>
                         {n}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label className="block text-sm">
                   <span className="mb-1 block font-medium text-zinc-700">
                     {t("Fallback printer")}
                   </span>
-                  <select
-                    className={inputCls}
+                  <Select density="sm"
+                    
                     value={form.fallback_printer || ""}
                     onChange={(e) =>
                       setForm({ ...form, fallback_printer: e.target.value || null })
-                    }
-                  >
+                    }>
                     <option value="">{t("None")}</option>
                     {printers
                       .filter((p) => p.name !== form.name)
@@ -430,7 +420,7 @@ export default function KitchenPrinters() {
                           {p.printer_name}
                         </option>
                       ))}
-                  </select>
+                  </Select>
                   <span className="mt-1 block text-xs text-zinc-400">
                     {t("Where a ticket goes if this printer fails.")}
                   </span>

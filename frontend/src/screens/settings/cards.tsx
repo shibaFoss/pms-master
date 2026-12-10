@@ -16,16 +16,13 @@ import { Button } from "../../components/ui/button"
 import ImageField from "../../components/ImageField"
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card"
 import { cur, moneyLocale, useLocale } from "../../lib/money"
+import { Input, Select, Textarea } from "../../components/ui/input"
 
 
 /** Self-contained cards the settings hub (./SettingsHub) places on its
  * module and integration pages: payments, AI, ZATCA, Verify, rate cards. */
 
 type Doc = Record<string, unknown>
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 interface Spec {
   field: string
@@ -70,26 +67,25 @@ function Field(props: {
         {t(spec.label)}
       </span>
       {spec.type === "select" ? (
-        <select
-          className={inputCls}
+        <Select density="sm"
+          
           value={String(value ?? "")}
-          onChange={(e) => onChange(e.target.value)}
-        >
+          onChange={(e) => onChange(e.target.value)}>
           {spec.options?.map((o) => (
             <option key={o} value={o}>
               {o ? t(o) : "-"}
             </option>
           ))}
-        </select>
+        </Select>
       ) : spec.type === "textarea" ? (
-        <textarea
-          className={`${inputCls} min-h-20`}
+        <Textarea density="sm"
+          className={"min-h-20"}
           value={String(value ?? "")}
           onChange={(e) => onChange(e.target.value)}
         />
       ) : (
-        <input
-          className={inputCls}
+        <Input density="sm"
+          
           type={spec.type ?? "text"}
           placeholder={(spec.type === "password" ? t("unchanged") : undefined)}
           value={
@@ -103,8 +99,7 @@ function Field(props: {
                   : Number(e.target.value)
                 : e.target.value,
             )
-          }
-        />
+          }/>
       )}
       {spec.hint && (
         <span className="mt-0.5 block text-xs text-zinc-400">{t(spec.hint)}</span>
@@ -416,8 +411,8 @@ export function PMSMasterVerifyCard() {
           </div>
         ) : (
           <div className="flex gap-2">
-            <input className={inputCls} type="password" value={key} placeholder={t("Connect key")}
-                   onChange={(e) => setKey(e.target.value)} />
+            <Input density="sm"  type="password" value={key} placeholder={t("Connect key")}
+                   onChange={(e) => setKey(e.target.value)}/>
             <Button disabled={busy || !key.trim()} onClick={() => run("link")}>{t("Link")}</Button>
           </div>
         )}
@@ -630,17 +625,16 @@ function AiAssistantCard({
           <span className="mb-1 block text-sm font-medium text-zinc-600">
             {t("Provider")}
           </span>
-          <select
-            className={inputCls}
+          <Select density="sm"
+            
             value={provider}
-            onChange={(e) => applyPreset(e.target.value)}
-          >
+            onChange={(e) => applyPreset(e.target.value)}>
             {presets.map((p) => (
               <option key={p.id} value={p.id}>
                 {translateUI(p.label)}
               </option>
             ))}
-          </select>
+          </Select>
           <span className="mt-0.5 block text-xs text-zinc-400">{translateUI(activeHint)}</span>
           <span className="mt-2 block rounded-lg border border-amber-100 bg-amber-50/80 px-3 py-2 text-xs text-amber-950">
             {translateUI(processorNote)}
@@ -651,50 +645,47 @@ function AiAssistantCard({
             <span className="mb-1 block text-sm font-medium text-zinc-600">
               {t("Base URL")}
             </span>
-            <input
-              className={inputCls}
+            <Input density="sm"
+              
               value={baseUrl}
               onChange={(e) => {
                 setBaseUrl(e.target.value)
                 setState("idle")
-              }}
-            />
+              }}/>
           </label>
           <label className="block">
             <span className="mb-1 block text-sm font-medium text-zinc-600">
               {t("Model")}
             </span>
-            <input
-              className={inputCls}
+            <Input density="sm"
+              
               value={model}
               onChange={(e) => {
                 setModel(e.target.value)
                 setState("idle")
-              }}
-            />
+              }}/>
           </label>
         </div>
         <label className="block">
           <span className="mb-1 block text-sm font-medium text-zinc-600">
             {t("API key")}
           </span>
-          <input
-            className={inputCls}
+          <Input density="sm"
+            
             type="password"
             placeholder={t("unchanged")}
             value={apiKey}
             onChange={(e) => {
               setApiKey(e.target.value)
               setState("idle")
-            }}
-          />
+            }}/>
         </label>
         <label className="block">
           <span className="mb-1 block text-sm font-medium text-zinc-600">
             {t("Extra instructions")}
           </span>
-          <textarea
-            className={`${inputCls} min-h-20`}
+          <Textarea density="sm"
+            className={"min-h-20"}
             value={extra}
             onChange={(e) => {
               setExtra(e.target.value)

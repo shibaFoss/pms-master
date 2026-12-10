@@ -8,12 +8,9 @@ import { call, getCurrentProperty } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { useT, t as translate } from "../lib/i18n"
 import { Button } from "./ui/button"
+import { Input, Select, Textarea } from "./ui/input"
 
 interface Company { name: string; company_name: string }
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 export default function ChangeCompany({ reservation, current, onDone, onCancel }: {
   reservation: string
@@ -59,11 +56,11 @@ export default function ChangeCompany({ reservation, current, onDone, onCancel }
   return (
     <div className="space-y-2 rounded-lg border border-zinc-200 bg-white p-3 text-sm">
       <p className="font-medium text-zinc-800">{t("Change the company")}</p>
-      <select className={inputCls} value={company} onChange={(e) => setCompany(e.target.value)}
+      <Select density="md"  value={company} onChange={(e) => setCompany(e.target.value)}
         aria-label={t("New company")}>
         <option value="">{current ? t("No company: the guest pays") : t("Pick a company")}</option>
         {companies.map((c) => <option key={c.name} value={c.name}>{c.company_name}</option>)}
-      </select>
+      </Select>
       {company && (
         <label className="flex items-start gap-2 text-zinc-700">
           <input type="radio" className="mt-0.5 accent-brand-600" checked={move === "rules"}
@@ -78,12 +75,12 @@ export default function ChangeCompany({ reservation, current, onDone, onCancel }
           {t("Move everything on the company bill back to the guest")}
         </label>
       )}
-      <input className={inputCls} value={reason} onChange={(e) => setReason(e.target.value)}
-        placeholder={t("Reason (required, goes on the record)")} />
+      <Input density="md"  value={reason} onChange={(e) => setReason(e.target.value)}
+        placeholder={t("Reason (required, goes on the record)")}/>
       {blocked && (
-        <textarea className={inputCls} rows={2} maxLength={500} value={override}
+        <Textarea density="md"  rows={2} maxLength={500} value={override}
           onChange={(e) => setOverride(e.target.value)}
-          placeholder={t("Reason for the override (logged with your name)")} />
+          placeholder={t("Reason for the override (logged with your name)")}/>
       )}
       {error && <p className="text-xs text-rose-700">{translate(error)}</p>}
       <p className="text-xs text-zinc-500">

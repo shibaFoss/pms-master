@@ -14,6 +14,7 @@ import { freeCounts, type RoomSales } from "../lib/roomsToSell"
 import { useT } from "../lib/i18n"
 import { Button } from "./ui/button"
 import PhoneInput from "./PhoneInput"
+import { Input, Select, Textarea } from "./ui/input"
 
 /** New group booking (corporate, wedding, event), in the order the desk
  *  works a group: the group, its room blocks, the rooming list, then
@@ -66,10 +67,6 @@ const MASTER_PAYS: { value: string; label: string }[] = [
   { value: "Room and F&B (liquor to guest)", label: "Room and F&B (liquor to guest)" },
   { value: "Everything except liquor", label: "Everything except liquor" },
 ]
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 const ymd = (x: Date) =>
   `${x.getFullYear()}-${`${x.getMonth() + 1}`.padStart(2, "0")}-${`${x.getDate()}`.padStart(2, "0")}`
@@ -455,26 +452,26 @@ export default function GroupBookingDialog(props: {
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block sm:col-span-2">
                 <span className="mb-1 block text-sm font-medium text-zinc-600">{t("Group name")}</span>
-                <input className={inputCls} value={g.group_name} placeholder={t("e.g. Sharma Wedding")}
-                  onChange={(e) => setG({ ...g, group_name: e.target.value })} />
+                <Input density="md"  value={g.group_name} placeholder={t("e.g. Sharma Wedding")}
+                  onChange={(e) => setG({ ...g, group_name: e.target.value })}/>
               </label>
               <label className="block">
                 <span className="mb-1 block text-sm font-medium text-zinc-600">{t("Group type")}</span>
-                <select className={inputCls} value={g.group_type} onChange={(e) => setG({ ...g, group_type: e.target.value })}>
+                <Select density="md"  value={g.group_type} onChange={(e) => setG({ ...g, group_type: e.target.value })}>
                   {GROUP_TYPES.map((x) => <option key={x} value={x}>{t(x)}</option>)}
-                </select>
+                </Select>
               </label>
               <div />
               <label className="block">
                 <span className="mb-1 block text-sm font-medium text-zinc-600">{t("Arrival")}</span>
-                <input type="date" className={inputCls} value={g.check_in_date} min={today}
+                <Input density="md" type="date"  value={g.check_in_date} min={today}
                   onChange={(e) => setG({ ...g, check_in_date: e.target.value,
-                    check_out_date: g.check_out_date > e.target.value ? g.check_out_date : addDay(e.target.value) })} />
+                    check_out_date: g.check_out_date> e.target.value ? g.check_out_date : addDay(e.target.value) })}/>
               </label>
               <label className="block">
                 <span className="mb-1 block text-sm font-medium text-zinc-600">{t("Departure")}</span>
-                <input type="date" className={inputCls} value={g.check_out_date} min={addDay(g.check_in_date)}
-                  onChange={(e) => setG({ ...g, check_out_date: e.target.value })} />
+                <Input density="md" type="date"  value={g.check_out_date} min={addDay(g.check_in_date)}
+                  onChange={(e) => setG({ ...g, check_out_date: e.target.value })}/>
               </label>
               <fieldset className="sm:col-span-2">
                 <legend className="mb-1 text-sm font-medium text-zinc-600">{t("Who pays")}</legend>
@@ -492,15 +489,15 @@ export default function GroupBookingDialog(props: {
               {!byMain && (
                 <label className="block sm:col-span-2">
                   <span className="mb-1 block text-sm font-medium text-zinc-600">{t("Company")}</span>
-                  <select className={inputCls} value={g.company} onChange={(e) => setG({ ...g, company: e.target.value })}>
+                  <Select density="md"  value={g.company} onChange={(e) => setG({ ...g, company: e.target.value })}>
                     <option value="">{t("Choose a company…")}</option>
                     {options?.companies.map((c) => <option key={c.name} value={c.name}>{c.company_name}</option>)}
-                  </select>
+                  </Select>
                 </label>
               )}
               <label className="block">
                 <span className="mb-1 block text-sm font-medium text-zinc-600">{byMain ? t("Main guest") : t("Contact name")}</span>
-                <input className={inputCls} value={g.guest_name} onChange={(e) => setG({ ...g, guest_name: e.target.value })} />
+                <Input density="md"  value={g.guest_name} onChange={(e) => setG({ ...g, guest_name: e.target.value })}/>
               </label>
               <label className="block">
                 <span className="mb-1 block text-sm font-medium text-zinc-600">{t("Phone")}</span>
@@ -519,22 +516,22 @@ export default function GroupBookingDialog(props: {
                   <div key={i} className="grid items-end gap-2 rounded-lg border border-zinc-200 p-3 sm:grid-cols-[2fr_6rem_8rem_auto]">
                     <label className="block">
                       <span className="mb-1 block text-xs text-zinc-500">{t("Room type")}</span>
-                      <select className={inputCls} value={b.room_type} onChange={(e) => setBlock(i, { room_type: e.target.value })}>
+                      <Select density="md"  value={b.room_type} onChange={(e) => setBlock(i, { room_type: e.target.value })}>
                         {options?.room_types.map((rt) => <option key={rt.name} value={rt.name}>{rt.room_type_name}</option>)}
-                      </select>
+                      </Select>
                     </label>
                     <label className="block">
                       <span className="mb-1 block text-xs text-zinc-500">{t("Rooms")}</span>
-                      <input type="number" min={1} className={inputCls} value={b.count} disabled={!!perNight(b)}
-                        onChange={(e) => setBlock(i, { count: Math.max(0, Number(e.target.value) || 0) })} />
+                      <Input density="md" type="number" min={1}  value={b.count} disabled={!!perNight(b)}
+                        onChange={(e) => setBlock(i, { count: Math.max(0, Number(e.target.value) || 0) })}/>
                     </label>
                     {more || b.rate ? (
                       <label className="block">
                         <span className="mb-1 block text-xs text-zinc-500">{t("Group rate / night")}</span>
-                        <input type="number" min={0} className={inputCls} value={b.rate} placeholder={t("Normal price")}
+                        <Input density="md" type="number" min={0}  value={b.rate} placeholder={t("Normal price")}
                           disabled={prices?.can_set_rate === false}
                           title={prices?.can_set_rate === false ? t("Only a Revenue Manager or Hotel Admin can set a group rate.") : undefined}
-                          onChange={(e) => setBlock(i, { rate: e.target.value })} />
+                          onChange={(e) => setBlock(i, { rate: e.target.value })}/>
                       </label>
                     ) : <span />}
                     <button aria-label={t("Remove room row")} disabled={blocks.length === 1}
@@ -555,7 +552,7 @@ export default function GroupBookingDialog(props: {
                         {nights.map((d) => (
                           <label key={d} className="block w-20">
                             <span className="block text-xs text-zinc-500">{d.slice(5)}</span>
-                            <input type="number" min={0} className={`${inputCls} py-1`} value={b.nightly?.[d] ?? 0}
+                            <Input density="md" type="number" min={0} className={"py-1"} value={b.nightly?.[d] ?? 0}
                               onChange={(e) => setBlock(i, { nightly: { ...b.nightly, [d]: Math.max(0, Number(e.target.value) || 0) } })} />
                           </label>
                         ))}
@@ -618,7 +615,7 @@ export default function GroupBookingDialog(props: {
                   <p className="text-sm text-zinc-500">
                     {t("Copy the Name, Phone, Room type and Other guests columns from Excel (only Name is required) and paste them here, one room per line. Separate other guests with ;")}
                   </p>
-                  <textarea className={`${inputCls} h-32 font-mono`} value={pasteText}
+                  <Textarea density="md" className={"h-32 font-mono"} value={pasteText}
                     placeholder={pastePattern}
                     onChange={(e) => setPasteText(e.target.value)} />
                   <div className="flex gap-2">
@@ -655,22 +652,22 @@ export default function GroupBookingDialog(props: {
                       <td className="py-1 pr-2 text-zinc-400">{i + 1}</td>
                       <td className="py-1 pr-2 whitespace-nowrap">{typeName(s.room_type)}</td>
                       <td className="py-1 pr-2">
-                        <input className={`${inputCls} py-1`} aria-label={t("Guest for room {n}", { n: String(i + 1) })}
+                        <Input density="md" className={"py-1"} aria-label={t("Guest for room {n}", { n: String(i + 1) })}
                           placeholder={t("Empty = name later")}
                           value={rooming[s.key]?.guest_name ?? ""}
                           onChange={(e) => setGuest(s.key, { guest_name: e.target.value })} />
-                        <input className={`${inputCls} mt-1 py-1`} aria-label={t("Others staying in room {n}", { n: String(i + 1) })}
+                        <Input density="md" className={"mt-1 py-1"} aria-label={t("Others staying in room {n}", { n: String(i + 1) })}
                           placeholder={t("Others staying (optional), e.g. Ravi; Meera")}
                           value={rooming[s.key]?.others ?? ""}
                           onChange={(e) => setGuest(s.key, { others: e.target.value })} />
                         {datesOn && (
                           <div className="mt-1 flex items-center gap-1 text-xs">
-                            <input type="date" className={`${inputCls} py-1`} aria-label={t("Arrival for room {n}", { n: String(i + 1) })}
+                            <Input density="md" type="date" className={"py-1"} aria-label={t("Arrival for room {n}", { n: String(i + 1) })}
                               min={g.check_in_date} max={nights[nights.length - 1]}
                               value={rooming[s.key]?.check_in_date || s.auto.ci}
                               onChange={(e) => setGuest(s.key, { check_in_date: e.target.value })} />
                             →
-                            <input type="date" className={`${inputCls} py-1`} aria-label={t("Departure for room {n}", { n: String(i + 1) })}
+                            <Input density="md" type="date" className={"py-1"} aria-label={t("Departure for room {n}", { n: String(i + 1) })}
                               min={addDay(rooming[s.key]?.check_in_date || s.auto.ci)} max={g.check_out_date}
                               value={rooming[s.key]?.check_out_date || s.auto.co}
                               onChange={(e) => setGuest(s.key, { check_out_date: e.target.value })} />
@@ -678,7 +675,7 @@ export default function GroupBookingDialog(props: {
                         )}
                       </td>
                       <td className="py-1 pr-2">
-                        <input className={`${inputCls} w-36 py-1`} aria-label={t("Phone for room {n}", { n: String(i + 1) })}
+                        <Input density="md" className={"w-36 py-1"} aria-label={t("Phone for room {n}", { n: String(i + 1) })}
                           value={rooming[s.key]?.phone ?? ""}
                           onChange={(e) => setGuest(s.key, { phone: e.target.value })} />
                       </td>
@@ -737,15 +734,15 @@ export default function GroupBookingDialog(props: {
               <div className={`gap-3 sm:grid-cols-2 ${more ? "grid" : "hidden"}`}>
                 <label className="block">
                   <span className="mb-1 block font-medium text-zinc-600">{t("Deposit to ask for")}</span>
-                  <input type="number" min={0} className={inputCls} value={contract.deposit_due}
+                  <Input density="md" type="number" min={0}  value={contract.deposit_due}
                     placeholder={prices ? t("e.g. 25% = {v0}", { v0: money(Math.round(prices.total * 0.25)) }) : ""}
-                    onChange={(e) => setContract({ ...contract, deposit_due: e.target.value })} />
+                    onChange={(e) => setContract({ ...contract, deposit_due: e.target.value })}/>
                 </label>
                 <label className="block">
                   <span className="mb-1 block font-medium text-zinc-600">{t("Rooms they can give back free (%)")}</span>
-                  <input type="number" min={0} max={100} className={inputCls} value={contract.attrition_pct}
+                  <Input density="md" type="number" min={0} max={100}  value={contract.attrition_pct}
                     placeholder={t("e.g. 10")}
-                    onChange={(e) => setContract({ ...contract, attrition_pct: e.target.value })} />
+                    onChange={(e) => setContract({ ...contract, attrition_pct: e.target.value })}/>
                   <span className="mt-1 block text-xs text-zinc-500">{t("PMS Master warns you before the hold date if the group has used fewer rooms than agreed.")}</span>
                 </label>
               </div>
@@ -755,9 +752,9 @@ export default function GroupBookingDialog(props: {
               {byMain ? (
                 <label className="block">
                   <span className="mb-1 block font-medium text-zinc-600">{t("The main room pays")}</span>
-                  <select className={inputCls} value={pays} onChange={(e) => setPays(e.target.value)}>
+                  <Select density="md"  value={pays} onChange={(e) => setPays(e.target.value)}>
                     {MASTER_PAYS.map((m) => <option key={m.value} value={m.value}>{t(m.label)}</option>)}
-                  </select>
+                  </Select>
                   <span className="mt-1 block text-xs text-zinc-500">{t("For every room of the group, on one group bill. Each guest pays their own extras; liquor always stays with the guest.")}</span>
                 </label>
               ) : (

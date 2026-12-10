@@ -13,6 +13,7 @@ import { fmtMoney, useLocale } from "../lib/money"
 import { serverError } from "../lib/resource"
 import { useT } from "../lib/i18n"
 import { Button } from "./ui/button"
+import { Input, Select } from "./ui/input"
 
 interface Preview {
   guest_name: string
@@ -27,9 +28,6 @@ interface Preview {
 }
 
 type CreditAction = "Refund" | "Keep as forfeited deposit"
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 export default function NoShowDialog(props: {
   reservation: string
@@ -138,16 +136,16 @@ export default function NoShowDialog(props: {
               {action === "Refund" && (
                 <label className="block">
                   <span className="mb-1 block text-zinc-500">{t("Refund by")}</span>
-                  <select className={inputCls} value={mode} onChange={(e) => setMode(e.target.value)}>
+                  <Select density="sm"  value={mode} onChange={(e) => setMode(e.target.value)}>
                     {(payment_modes.length ? payment_modes : ["Cash"]).map((m) => (
                       <option key={m} value={m}>{t(m)}</option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               )}
               <label className="block">
                 <span className="mb-1 block text-zinc-500">{t("Reason (required, goes on the record)")}</span>
-                <input className={inputCls} value={creditReason} onChange={(e) => setCreditReason(e.target.value)} />
+                <Input density="sm"  value={creditReason} onChange={(e) => setCreditReason(e.target.value)}/>
               </label>
             </>
           ) : pre ? (
@@ -163,8 +161,8 @@ export default function NoShowDialog(props: {
                   : t("Nothing paid in advance.")}
               </p>
               <p className="text-zinc-500">{t("The room goes back on sale now, here and on the channels.")}</p>
-              <input className={inputCls} placeholder={t("Note (optional)")} value={reason}
-                onChange={(e) => setReason(e.target.value)} />
+              <Input density="sm"  placeholder={t("Note (optional)")} value={reason}
+                onChange={(e) => setReason(e.target.value)}/>
             </>
           ) : (
             !error && <p className="text-zinc-500">{t("Loading…")}</p>

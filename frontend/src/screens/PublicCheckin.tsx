@@ -13,6 +13,7 @@ import { adoptUiLocale } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 import { adoptGuestLanguage } from "../lib/dir"
 import { LanguageSwitcher } from "../components/LanguageSwitcher"
+import { Input, Select, Textarea } from "../components/ui/input"
 
 
 /** Downscale a picked/captured photo so the upload stays small (max edge
@@ -86,10 +87,6 @@ function DocCapture(props: {
     </div>
   )
 }
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-base " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 interface Info {
   /** ID documents the property's country accepts (its localization pack). */
@@ -289,15 +286,15 @@ export default function PublicCheckin() {
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
                 <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("ID type")}</span>
-                <select className={inputCls} value={form.id_type}
+                <Select density="lg"  value={form.id_type}
                   onChange={(e) => setForm({ ...form, id_type: e.target.value })}>
                   {(info?.id_types ?? []).map((x) => <option key={x} value={x}>{t(x)}</option>)}
-                </select>
+                </Select>
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("ID number")}</span>
-                <input className={inputCls} value={form.id_number}
-                  onChange={(e) => setForm({ ...form, id_number: e.target.value })} />
+                <Input density="lg"  value={form.id_number}
+                  onChange={(e) => setForm({ ...form, id_number: e.target.value })}/>
               </label>
             </div>
 
@@ -332,40 +329,40 @@ export default function PublicCheckin() {
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
                 <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Email")}</span>
-                <input className={inputCls} type="email" value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })} />
+                <Input density="lg"  type="email" value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}/>
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Nationality")}</span>
-                <input className={inputCls} value={form.nationality} list="guest-nationalities"
+                <Input density="lg"  value={form.nationality} list="guest-nationalities"
                   autoComplete="off" onFocus={(e) => e.target.select()}
                   onChange={(e) => setForm({ ...form, nationality: e.target.value })}
-                  onBlur={(e) => setForm((f) => ({ ...f, nationality: normalizeNationality(e.target.value) }))} />
+                  onBlur={(e) => setForm((f) => ({ ...f, nationality: normalizeNationality(e.target.value) }))}/>
                 <NationalityList id="guest-nationalities" />
               </label>
             </div>
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Address")}</span>
-              <input className={inputCls} value={form.address_line}
+              <Input density="lg"  value={form.address_line}
                 placeholder={t("Street, area")}
-                onChange={(e) => setForm({ ...form, address_line: e.target.value })} />
+                onChange={(e) => setForm({ ...form, address_line: e.target.value })}/>
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
                 <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("City")}</span>
-                <input className={inputCls} value={form.city}
-                  onChange={(e) => setForm({ ...form, city: e.target.value })} />
+                <Input density="lg"  value={form.city}
+                  onChange={(e) => setForm({ ...form, city: e.target.value })}/>
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Arriving around")}</span>
-                <input className={inputCls} value={form.eta} placeholder={t("e.g. 14:30")}
-                  onChange={(e) => setForm({ ...form, eta: e.target.value })} />
+                <Input density="lg"  value={form.eta} placeholder={t("e.g. 14:30")}
+                  onChange={(e) => setForm({ ...form, eta: e.target.value })}/>
               </label>
             </div>
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Anything we should know?")}</span>
-              <textarea className={inputCls} rows={2} value={form.special_requests}
-                onChange={(e) => setForm({ ...form, special_requests: e.target.value })} />
+              <Textarea density="lg"  rows={2} value={form.special_requests}
+                onChange={(e) => setForm({ ...form, special_requests: e.target.value })}/>
             </label>
             {(p.house_rules || p.pets_policy || p.children_policy || p.extra_bed_policy) && (
               <details className="group rounded-lg border border-zinc-200 bg-zinc-50/50 p-3 text-xs">
@@ -411,17 +408,17 @@ export default function PublicCheckin() {
               </p>
               {others.map((o, i) => (
                 <div key={i} className="grid grid-cols-2 gap-2 rounded-lg bg-zinc-50 p-2">
-                  <input className={inputCls} placeholder={t("Full name")} aria-label={t("Full name")} readOnly={o.locked}
-                    value={o.full_name} onChange={(e) => setOther(i, { full_name: e.target.value })} />
-                  <input className={inputCls} placeholder={t("Age")} aria-label={t("Age")} inputMode="numeric" readOnly={o.locked}
-                    value={o.age} onChange={(e) => setOther(i, { age: e.target.value.replace(/\D/g, "").slice(0, 3) })} />
-                  <select className={inputCls} aria-label={t("ID type")} value={o.id_type}
+                  <Input density="lg"  placeholder={t("Full name")} aria-label={t("Full name")} readOnly={o.locked}
+                    value={o.full_name} onChange={(e) => setOther(i, { full_name: e.target.value })}/>
+                  <Input density="lg"  placeholder={t("Age")} aria-label={t("Age")} inputMode="numeric" readOnly={o.locked}
+                    value={o.age} onChange={(e) => setOther(i, { age: e.target.value.replace(/\D/g, "").slice(0, 3) })}/>
+                  <Select density="lg"  aria-label={t("ID type")} value={o.id_type}
                     onChange={(e) => setOther(i, { id_type: e.target.value })}>
                     {(info?.id_types ?? []).map((x) => <option key={x} value={x}>{t(x)}</option>)}
-                  </select>
-                  <input className={inputCls} aria-label={t("ID number")}
+                  </Select>
+                  <Input density="lg"  aria-label={t("ID number")}
                     placeholder={o.has_id ? t("ID already given") : t("ID number")}
-                    value={o.id_number} onChange={(e) => setOther(i, { id_number: e.target.value })} />
+                    value={o.id_number} onChange={(e) => setOther(i, { id_number: e.target.value })}/>
                   {!o.locked && (
                     <button type="button" className="col-span-2 text-right text-sm text-zinc-400 hover:text-rose-600"
                       onClick={() => setOthers((os) => os.filter((_, j) => j !== i))}>{t("Remove")}</button>

@@ -14,11 +14,8 @@ import { canViewMarketplace } from "../lib/apps"
 import { useT, t as translate } from "../lib/i18n"
 import GoLiveImport from "./GoLiveImport"
 import { UsageSetupCard } from "./settings/UsageReportingPage"
+import { Input, Select } from "../components/ui/input"
 
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-base " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 type PropertyKind = "Hotel" | "Short Term Rental"
 type Topology = "rooms" | "whole_property"
@@ -396,8 +393,8 @@ export default function Setup() {
                   {t("The region sets the currency, time zone, tax words and invoice format, ID types and payment methods. Time zone decides when your business day rolls over.")}
                 </InfoTip>
               </span>
-              <select
-                className={cn(inputCls, "bg-white")}
+              <Select density="lg"
+                className={"bg-white"}
                 value={otherCountry ? "__other" : prop.country}
                 onChange={(e) =>
                   pickCountry(
@@ -410,14 +407,14 @@ export default function Setup() {
                   <option key={c.country} value={c.country}>{c.country}</option>
                 ))}
                 <option value="__other">{t("Other country")}</option>
-              </select>
+              </Select>
             </label>
             {otherCountry && (
               <div className="grid grid-cols-2 gap-3">
-                <input className={inputCls} placeholder={t("Country name")} value={prop.country}
-                  onChange={(e) => setProp({ ...prop, country: e.target.value })} />
-                <input className={inputCls} placeholder="USD" maxLength={3} value={prop.currency}
-                  onChange={(e) => setProp({ ...prop, currency: e.target.value.toUpperCase() })} />
+                <Input density="lg"  placeholder={t("Country name")} value={prop.country}
+                  onChange={(e) => setProp({ ...prop, country: e.target.value })}/>
+                <Input density="lg"  placeholder="USD" maxLength={3} value={prop.currency}
+                  onChange={(e) => setProp({ ...prop, currency: e.target.value.toUpperCase() })}/>
               </div>
             )}
             {pack && (
@@ -431,12 +428,12 @@ export default function Setup() {
             )}
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Property name *")}</span>
-              <input className={inputCls} placeholder="Sunrise Residency" value={prop.property_name}
-                onChange={(e) => setProp({ ...prop, property_name: e.target.value })} />
+              <Input density="lg"  placeholder="Sunrise Residency" value={prop.property_name}
+                onChange={(e) => setProp({ ...prop, property_name: e.target.value })}/>
             </label>
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("City")}</span>
-              <input className={inputCls} value={prop.city} onChange={(e) => setProp({ ...prop, city: e.target.value })} />
+              <Input density="lg"  value={prop.city} onChange={(e) => setProp({ ...prop, city: e.target.value })}/>
             </label>
             <p className="text-sm text-zinc-500">
               {t("Everything else starts at sensible defaults. You will land on a Finish setup list: rooms and rates, the booking page, outlets, tills and your team.")}
@@ -525,8 +522,8 @@ export default function Setup() {
                 <span className="mb-1.5 block text-sm font-medium text-zinc-600">
                   {t("Country *")}
                 </span>
-                <select
-                  className={cn(inputCls, "bg-white")}
+                <Select density="lg"
+                  className={"bg-white"}
                   value={otherCountry ? "__other" : prop.country}
                   onChange={(e) =>
                     pickCountry(
@@ -545,7 +542,7 @@ export default function Setup() {
                     </option>
                   ))}
                   <option value="__other">{t("Other country")}</option>
-                </select>
+                </Select>
                 <span className="mt-1.5 block text-xs text-zinc-500">
                   {pack
                     ? t("Sets {currency}, {tax} invoices, local ID types and payment methods.", {
@@ -561,25 +558,23 @@ export default function Setup() {
                     <span className="mb-1.5 block text-sm font-medium text-zinc-600">
                       {t("Country name *")}
                     </span>
-                    <input
-                      className={inputCls}
+                    <Input density="lg"
+                      
                       value={prop.country}
-                      onChange={(e) => setProp({ ...prop, country: e.target.value })}
-                    />
+                      onChange={(e) => setProp({ ...prop, country: e.target.value })}/>
                   </label>
                   <label className="block">
                     <span className="mb-1.5 block text-sm font-medium text-zinc-600">
                       {t("Currency code *")}
                     </span>
-                    <input
-                      className={inputCls}
+                    <Input density="lg"
+                      
                       placeholder="USD"
                       maxLength={3}
                       value={prop.currency}
                       onChange={(e) =>
                         setProp({ ...prop, currency: e.target.value.toUpperCase() })
-                      }
-                    />
+                      }/>
                   </label>
                 </div>
               )}
@@ -602,18 +597,18 @@ export default function Setup() {
                 <label key={k} className="block">
                   <span className="mb-1.5 block text-sm font-medium text-zinc-600">{translate(label)}</span>
                   {k === "booking_payment_mode" ? (
-                    <select
-                      className={cn(inputCls, "bg-white")}
+                    <Select density="lg"
+                      className={"bg-white"}
                       value={prop[k]}
                       onChange={(e) => setProp({ ...prop, [k]: e.target.value })}
                     >
                       <option value="Full payment">{t("Full payment")}</option>
                       <option value="Advance percent">{t("Advance percent")}</option>
                       <option value="Pay at hotel">{t("Pay at hotel")}</option>
-                    </select>
+                    </Select>
                   ) : type === "time" ? (
-                    <select
-                      className={cn(inputCls, "bg-white")}
+                    <Select density="lg"
+                      className={"bg-white"}
                       value={prop[k]}
                       onChange={(e) => setProp({ ...prop, [k]: e.target.value })}
                     >
@@ -622,15 +617,14 @@ export default function Setup() {
                           {translate(opt.label)}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   ) : (
-                    <input
+                    <Input density="lg"
                       type={type}
-                      className={inputCls}
+                      
                       placeholder={translate(ph)}
                       value={prop[k]}
-                      onChange={(e) => setProp({ ...prop, [k]: e.target.value })}
-                    />
+                      onChange={(e) => setProp({ ...prop, [k]: e.target.value })}/>
                   )}
                 </label>
               ))}
@@ -658,76 +652,71 @@ export default function Setup() {
                     <span className="mb-1 block text-xs font-semibold text-zinc-500">
                       {isStr ? t("Listing code") : t("Room Type Code (e.g. STD)")}
                     </span>
-                    <input
-                      className={inputCls}
+                    <Input density="lg"
+                      
                       placeholder={translate("CODE")}
                       value={rt.code}
-                      onChange={(e) => setRT(i, "code", e.target.value)}
-                    />
+                      onChange={(e) => setRT(i, "code", e.target.value)}/>
                   </label>
                   <label className="block">
                     <span className="mb-1 block text-xs font-semibold text-zinc-500">
                       {isStr ? t("Listing name") : t("Room Type Name (e.g. Standard Room)")}
                     </span>
-                    <input
-                      className={inputCls}
+                    <Input density="lg"
+                      
                       placeholder={(isStr ? t("Entire villa") : t("Name (Deluxe)"))}
                       value={rt.name}
-                      onChange={(e) => setRT(i, "name", e.target.value)}
-                    />
+                      onChange={(e) => setRT(i, "name", e.target.value)}/>
                   </label>
                   <label className="block">
                     <span className="mb-1 block text-xs font-semibold text-zinc-500">
                       {t("Nightly price")}
                     </span>
-                    <input
-                      className={inputCls}
+                    <Input density="lg"
+                      
                       type="number"
                       placeholder={t("{cur}/night", { cur: cur() })}
                       value={rt.base_price}
-                      onChange={(e) => setRT(i, "base_price", e.target.value)}
-                    />
+                      onChange={(e) => setRT(i, "base_price", e.target.value)}/>
                   </label>
                   {isStr && (
                     <label className="block">
                       <span className="mb-1 block text-xs font-semibold text-zinc-500">
                         {t("Weekend nightly price (optional)")}
                       </span>
-                      <input
-                        className={inputCls}
+                      <Input density="lg"
+                        
                         type="number"
                         placeholder={t("Leave blank to skip")}
                         value={rt.weekend_price}
-                        onChange={(e) => setRT(i, "weekend_price", e.target.value)}
-                      />
+                        onChange={(e) => setRT(i, "weekend_price", e.target.value)}/>
                     </label>
                   )}
                   <label className="block">
                     <span className="mb-1 block text-xs font-semibold text-zinc-500">
                       {t("Max guests (base)")}
                     </span>
-                    <input
-                      className={inputCls}
+                    <Input density="lg"
+                      
                       type="number"
                       placeholder={t("Adults")}
                       value={rt.adults}
-                      onChange={(e) => setRT(i, "adults", e.target.value)}
-                    />
+                      onChange={(e) => setRT(i, "adults", e.target.value)}/>
                   </label>
                   {!(isStr && topology === "whole_property") && (
                     <label className="block">
                       <span className="mb-1 block text-xs font-semibold text-zinc-500">
                         {t("Category")}
                       </span>
-                      <select
-                        className={cn(inputCls, "bg-white")}
+                      <Select density="lg"
+                        className={"bg-white"}
                         value={rt.room_category}
                         onChange={(e) => setRT(i, "room_category", e.target.value)}
                       >
                         <option value="Private">{t("Private")}</option>
                         <option value="Villa">{t("Villa")}</option>
                         <option value="Shared">{t("Shared")}</option>
-                      </select>
+                      </Select>
                     </label>
                   )}
                   {rt.room_category !== "Villa" && !(isStr && topology === "whole_property") && (
@@ -735,39 +724,37 @@ export default function Setup() {
                       <span className="mb-1 block text-xs font-semibold text-zinc-500">
                         {t("Air Conditioning")}
                       </span>
-                      <select
-                        className={cn(inputCls, "bg-white")}
+                      <Select density="lg"
+                        className={"bg-white"}
                         value={rt.air_conditioning}
                         onChange={(e) => setRT(i, "air_conditioning", e.target.value)}
                       >
                         <option value="AC">{t("AC")}</option>
                         <option value="Non AC">{t("Non AC")}</option>
-                      </select>
+                      </Select>
                     </label>
                   )}
                   <label className="block">
                     <span className="mb-1 block text-xs font-semibold text-zinc-500">
                       {t("Free Child Age Limit (Years)")}
                     </span>
-                    <input
-                      className={inputCls}
+                    <Input density="lg"
+                      
                       type="number"
                       placeholder="6"
                       value={rt.free_child_age}
-                      onChange={(e) => setRT(i, "free_child_age", e.target.value)}
-                    />
+                      onChange={(e) => setRT(i, "free_child_age", e.target.value)}/>
                   </label>
                   <label className="block">
                     <span className="mb-1 block text-xs font-semibold text-zinc-500">
                       {t("Extra guest price / night")}
                     </span>
-                    <input
-                      className={inputCls}
+                    <Input density="lg"
+                      
                       type="number"
                       placeholder="2100"
                       value={rt.extra_adult_price}
-                      onChange={(e) => setRT(i, "extra_adult_price", e.target.value)}
-                    />
+                      onChange={(e) => setRT(i, "extra_adult_price", e.target.value)}/>
                   </label>
                 </div>
               ))}
@@ -840,12 +827,11 @@ export default function Setup() {
                         <span className="mb-1.5 block text-sm font-medium text-zinc-600">
                           {rt.name || rt.code}
                         </span>
-                        <input
-                          className={inputCls}
+                        <Input density="lg"
+                          
                           placeholder={t("Cottage 1, Cottage 2")}
                           value={rt.numbers}
-                          onChange={(e) => setRT(i, "numbers", e.target.value)}
-                        />
+                          onChange={(e) => setRT(i, "numbers", e.target.value)}/>
                       </label>
                     ))}
                 </>
@@ -868,12 +854,11 @@ export default function Setup() {
                     <span className="mb-1.5 block text-sm font-medium text-zinc-600">
                       {rt.name || rt.code}
                     </span>
-                    <input
-                      className={inputCls}
+                    <Input density="lg"
+                      
                       placeholder={t("101, 102, 103")}
                       value={rt.numbers}
-                      onChange={(e) => setRT(i, "numbers", e.target.value)}
-                    />
+                      onChange={(e) => setRT(i, "numbers", e.target.value)}/>
                   </label>
                 ))}
             </>
@@ -896,8 +881,8 @@ export default function Setup() {
                   <span className="w-40 text-sm">
                     {translate(mp.label)} ({mp.code})
                   </span>
-                  <input
-                    className={cn(inputCls, "w-32")}
+                  <Input density="lg"
+                    className={"w-32"}
                     type="number"
                     value={mp.price_per_adult}
                     onChange={(e) =>
@@ -985,12 +970,12 @@ export default function Setup() {
                 </p>
                 {outlets.map((o, i) => (
                   <div key={i} className="flex gap-2">
-                    <input className={inputCls} placeholder={t("Outlet name")} value={o.name}
-                      onChange={(e) => setOutlets((r) => r.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
-                    <select className={cn(inputCls, "w-40 bg-white")} value={o.type}
+                    <Input density="lg"  placeholder={t("Outlet name")} value={o.name}
+                      onChange={(e) => setOutlets((r) => r.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}/>
+                    <Select density="lg" className={"w-40 bg-white"} value={o.type}
                       onChange={(e) => setOutlets((r) => r.map((x, j) => (j === i ? { ...x, type: e.target.value } : x)))}>
                       {["Restaurant", "Room Service", "Bar", "Spa", "Shop", "Other"].map((x) => <option key={x} value={x}>{translate(x)}</option>)}
-                    </select>
+                    </Select>
                     {outlets.length > 1 && (
                       <Button variant="ghost" aria-label={t("Remove")} onClick={() => setOutlets((r) => r.filter((_, j) => j !== i))}>
                         <Trash2 className="size-4" aria-hidden />
@@ -1034,17 +1019,17 @@ export default function Setup() {
                 </p>
                 {tills.map((x, i) => (
                   <div key={i} className="flex gap-2">
-                    <input className={inputCls} placeholder={t("Till name")} value={x.name}
-                      onChange={(e) => setTills((r) => r.map((y, j) => (j === i ? { ...y, name: e.target.value } : y)))} />
-                    <select className={cn(inputCls, "w-36 bg-white")} value={x.kind}
+                    <Input density="lg"  placeholder={t("Till name")} value={x.name}
+                      onChange={(e) => setTills((r) => r.map((y, j) => (j === i ? { ...y, name: e.target.value } : y)))}/>
+                    <Select density="lg" className={"w-36 bg-white"} value={x.kind}
                       onChange={(e) => setTills((r) => r.map((y, j) => (j === i ? { ...y, kind: e.target.value } : y)))}>
                       {TILL_KINDS.map((k) => <option key={k} value={k}>{translate(k)}</option>)}
-                    </select>
-                    <select className={cn(inputCls, "w-40 bg-white")} value={x.outlet}
+                    </Select>
+                    <Select density="lg" className={"w-40 bg-white"} value={x.outlet}
                       onChange={(e) => setTills((r) => r.map((y, j) => (j === i ? { ...y, outlet: e.target.value } : y)))}>
                       <option value="">{t("No outlet")}</option>
                       {outlets.filter((o) => o.name.trim()).map((o) => <option key={o.name}>{o.name}</option>)}
-                    </select>
+                    </Select>
                     <Button variant="ghost" aria-label={t("Remove")} onClick={() => setTills((r) => r.filter((_, j) => j !== i))}>
                       <Trash2 className="size-4" aria-hidden />
                     </Button>

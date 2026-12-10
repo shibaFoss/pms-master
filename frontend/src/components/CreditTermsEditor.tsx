@@ -4,6 +4,7 @@ import { serverError, type Row } from "../lib/resource"
 import { fmtMoney } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 import { Button } from "./ui/button"
+import { Input } from "./ui/input"
 
 
 /** A company's credit terms at the current property: credit limit and
@@ -23,8 +24,6 @@ interface Terms {
   policy: string
   can_edit: boolean
 }
-
-const inputCls = "w-full rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
 
 export default function CreditTermsEditor({ row }: { row: Row; reload: () => void }) {
   const { t } = useT()
@@ -96,19 +95,18 @@ export default function CreditTermsEditor({ row }: { row: Row; reload: () => voi
       <div className="grid grid-cols-2 gap-3">
         <label className="text-sm">
           <span className="mb-1 block text-zinc-500">{t("Credit limit")}</span>
-          <input
+          <Input density="sm"
             type="number"
             min="0"
             step="0.01"
             inputMode="decimal"
-            className={inputCls}
+            
             value={limit}
             disabled={!terms.can_edit}
             onChange={(e) => {
               setSaved(false)
               setLimit(e.target.value)
-            }}
-          />
+            }}/>
           <span className="mt-0.5 block text-xs text-zinc-400">{t("0 = no limit")}</span>
         </label>
         <div className="text-sm">
@@ -128,21 +126,20 @@ export default function CreditTermsEditor({ row }: { row: Row; reload: () => voi
           </label>
           {!useDefault && (
             <>
-              <input
+              <Input density="sm"
                 type="number"
                 min="0"
                 max="365"
                 step="1"
                 inputMode="numeric"
                 aria-label={t("Credit days")}
-                className={inputCls}
+                
                 value={days}
                 disabled={!terms.can_edit}
                 onChange={(e) => {
                   setSaved(false)
                   setDays(e.target.value)
-                }}
-              />
+                }}/>
               <span className="mt-0.5 block text-xs text-zinc-400">
                 {t("Credit days after the invoice date - 0 = due on the invoice date")}
               </span>

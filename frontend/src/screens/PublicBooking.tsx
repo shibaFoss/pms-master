@@ -48,6 +48,7 @@ import ChildAges, {
   agesToSend, canReserve, sizeAges, StayNotice,
   type ChildAge, type StayFit,
 } from "../components/ChildAges"
+import { Input, Textarea, controlClass } from "../components/ui/input"
 
 
 const inr = (n: number) =>
@@ -185,10 +186,6 @@ interface StayResult extends StayFit {
   } | null
   plans?: Plan[]
 }
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-base " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 const initials = (name: string) =>
   name.split(" ").map((w) => w[0]).slice(0, 2).join("")
@@ -1421,9 +1418,9 @@ export default function PublicBooking() {
               <div className={`grid grid-cols-2 gap-3 ${p.pets_allowed ? "md:grid-cols-5" : "md:grid-cols-4"}`}>
                 <label className="block">
                   <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Check-in")}</span>
-                  <input
+                  <Input density="lg"
                     type="date"
-                    className={inputCls}
+                    
                     value={search.check_in_date}
                     min={todayPlus(0)}
                     onChange={(e) => {
@@ -1434,30 +1431,28 @@ export default function PublicBooking() {
                         ...s,
                         check_in_date,
                         check_out_date:
-                          s.check_out_date > minCheckOut ? s.check_out_date : minCheckOut,
+                          s.check_out_date> minCheckOut ? s.check_out_date : minCheckOut,
                       }))
-                    }}
-                  />
+                    }}/>
                 </label>
                 <label className="block">
                   <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Check-out")}</span>
-                  <input
+                  <Input density="lg"
                     type="date"
-                    className={inputCls}
+                    
                     value={search.check_out_date}
                     min={addDays(search.check_in_date, minNights)}
                     onChange={(e) => {
-                      if (parseDate(e.target.value) && e.target.value > search.check_in_date)
+                      if (parseDate(e.target.value) && e.target.value> search.check_in_date)
                         setSearch({ ...search, check_out_date: e.target.value })
-                    }}
-                  />
+                    }}/>
                 </label>
                 <label className="block">
                   <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Adults")}</span>
                   <CountInput
                     min={1}
                     max={30}
-                    inputClassName={inputCls}
+                    inputClassName={controlClass("lg")}
                     value={search.adults}
                     onChange={(n) => setSearch((s) => ({ ...s, adults: n }))}
                   />
@@ -1467,7 +1462,7 @@ export default function PublicBooking() {
                   <CountInput
                     min={0}
                     max={20}
-                    inputClassName={inputCls}
+                    inputClassName={controlClass("lg")}
                     value={search.children}
                     onChange={(n) => setSearch((s) => ({ ...s, children: n }))}
                   />
@@ -1477,7 +1472,7 @@ export default function PublicBooking() {
                   <CountInput
                     min={minRoomsNeeded}
                     max={10}
-                    inputClassName={inputCls}
+                    inputClassName={controlClass("lg")}
                     value={search.rooms || 1}
                     onChange={(n) => setSearch((s) => ({ ...s, rooms: n }))}
                   />
@@ -1485,13 +1480,12 @@ export default function PublicBooking() {
                 {!!p.pets_allowed && (
                   <label className="block">
                     <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Pets")}</span>
-                    <input
+                    <Input density="lg"
                       type="number"
                       min={0}
-                      className={inputCls}
+                      
                       value={search.pets}
-                      onChange={(e) => setSearch({ ...search, pets: Math.max(0, Number(e.target.value) || 0) })}
-                    />
+                      onChange={(e) => setSearch({ ...search, pets: Math.max(0, Number(e.target.value) || 0) })}/>
                     {(p.pet_charge || 0) > 0 && (
                       <span className="mt-1 block text-xs text-zinc-500">
                         {money(p.pet_charge || 0)} {petChargeBasis(p.pet_charge_basis, t)}
@@ -1590,7 +1584,7 @@ export default function PublicBooking() {
                                 <ChildAges
                                   ages={sizeAges(p.child_ages || [], p.children)}
                                   onChange={(ages) => updateRoomChildAges(idx, ages)}
-                                  selectCls={inputCls}
+                                  selectCls={controlClass("lg")}
                                 />
                               </div>
                             )}
@@ -1603,7 +1597,7 @@ export default function PublicBooking() {
               )}
               {curRooms === 1 ? (
                 <div className="mt-3">
-                  <ChildAges ages={childAges} onChange={setChildAges} selectCls={inputCls} />
+                  <ChildAges ages={childAges} onChange={setChildAges} selectCls={controlClass("lg")} />
                 </div>
               ) : !showCustomParties && search.children > 0 && (
                 <div className="mt-3 space-y-2">
@@ -1615,7 +1609,7 @@ export default function PublicBooking() {
                       <ChildAges
                         ages={sizeAges(p.child_ages || [], p.children)}
                         onChange={(ages) => updateRoomChildAges(idx, ages)}
-                        selectCls={inputCls}
+                        selectCls={controlClass("lg")}
                       />
                     </div>
                   ))}
@@ -1625,12 +1619,12 @@ export default function PublicBooking() {
                 <label className="block sm:w-72">
                   <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Promo code")}</span>
                   <div className="flex gap-2">
-                    <input className={inputCls} placeholder={t("Have a code?")}
+                    <Input density="lg"  placeholder={t("Have a code?")}
                       value={voucher}
                       onChange={(e) => {
                         setVoucher(e.target.value)
                         setVoucherMsg(null)
-                      }} />
+                      }}/>
                     <Button type="button" variant="outline" className="shrink-0 px-4"
                       disabled={!voucher.trim()} onClick={applyVoucher}>
                       {t("Apply")}
@@ -2027,7 +2021,7 @@ export default function PublicBooking() {
                             <ChildAges
                               ages={sizeAges(roomParties[activeRoomIndex].child_ages || [], roomParties[activeRoomIndex].children)}
                               onChange={(ages) => updateRoomChildAges(activeRoomIndex, ages)}
-                              selectCls={inputCls}
+                              selectCls={controlClass("lg")}
                             />
                           </div>
                         )}
@@ -2685,23 +2679,23 @@ export default function PublicBooking() {
                 <legend className="mb-3 text-base font-semibold text-zinc-900">{t("Your details")}</legend>
                 <label className="block">
                   <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Full name")}</span>
-                  <input className={inputCls} value={form.guest_name} autoFocus autoComplete="name" required
-                    onChange={(e) => setForm({ ...form, guest_name: e.target.value })} />
+                  <Input density="lg"  value={form.guest_name} autoFocus autoComplete="name" required
+                    onChange={(e) => setForm({ ...form, guest_name: e.target.value })}/>
                 </label>
                 <label className="block">
                   <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Phone")}</span>
-                  <input className={inputCls} value={form.phone} placeholder="+…" type="tel" autoComplete="tel" required
-                    onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+                  <Input density="lg"  value={form.phone} placeholder="+…" type="tel" autoComplete="tel" required
+                    onChange={(e) => setForm({ ...form, phone: e.target.value })}/>
                 </label>
                 <label className="block sm:col-span-2">
                   <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Email (optional)")}</span>
-                  <input className={inputCls} type="email" autoComplete="email" value={form.email}
-                    onChange={(e) => setForm({ ...form, email: e.target.value })} />
+                  <Input density="lg"  type="email" autoComplete="email" value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}/>
                 </label>
                 <label className="block sm:col-span-2">
                   <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Special requests")}</span>
-                  <textarea className={inputCls} rows={2} value={form.special_requests}
-                    onChange={(e) => setForm({ ...form, special_requests: e.target.value })} />
+                  <Textarea density="lg"  rows={2} value={form.special_requests}
+                    onChange={(e) => setForm({ ...form, special_requests: e.target.value })}/>
                 </label>
               </fieldset>
 

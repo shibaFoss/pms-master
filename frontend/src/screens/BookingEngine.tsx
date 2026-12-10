@@ -11,12 +11,9 @@ import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { cur } from "../lib/money"
 import { useOfferedLanguages, t as translate, useUILanguage } from "../lib/i18n"
+import { Input, Select, Textarea } from "../components/ui/input"
 
 type Doc = Record<string, any>
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 const isVideo = (u: string) =>
   /\.(mp4|mov|webm|m4v|3gp|avi)$/i.test((u ?? "").trim())
@@ -211,57 +208,51 @@ export default function BookingEngine() {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <label className="block">
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Property Name")}</span>
-                      <input
-                        className={inputCls}
+                      <Input density="sm"
+                        
                         value={doc.property_name ?? ""}
-                        onChange={(e) => updateField("property_name", e.target.value)}
-                      />
+                        onChange={(e) => updateField("property_name", e.target.value)}/>
                     </label>
                     <label className="block">
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Legal Name")}</span>
-                      <input
-                        className={inputCls}
+                      <Input density="sm"
+                        
                         value={doc.legal_name ?? ""}
-                        onChange={(e) => updateField("legal_name", e.target.value)}
-                      />
+                        onChange={(e) => updateField("legal_name", e.target.value)}/>
                     </label>
                   </div>
 
                   <label className="block">
                     <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("About (Description)")}</span>
-                    <textarea
+                    <Textarea density="sm"
                       rows={3}
-                      className={inputCls}
+                      
                       value={doc.showcase_description ?? ""}
-                      onChange={(e) => updateField("showcase_description", e.target.value)}
-                    />
+                      onChange={(e) => updateField("showcase_description", e.target.value)}/>
                   </label>
 
                   <div className="grid gap-4 sm:grid-cols-3">
                     <label className="block">
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Phone")}</span>
-                      <input
-                        className={inputCls}
+                      <Input density="sm"
+                        
                         value={doc.phone ?? ""}
-                        onChange={(e) => updateField("phone", e.target.value)}
-                      />
+                        onChange={(e) => updateField("phone", e.target.value)}/>
                     </label>
                     <label className="block">
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Email")}</span>
-                      <input
-                        className={inputCls}
+                      <Input density="sm"
+                        
                         type="email"
                         value={doc.email ?? ""}
-                        onChange={(e) => updateField("email", e.target.value)}
-                      />
+                        onChange={(e) => updateField("email", e.target.value)}/>
                     </label>
                     <label className="block">
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Website")}</span>
-                      <input
-                        className={inputCls}
+                      <Input density="sm"
+                        
                         value={doc.website ?? ""}
-                        onChange={(e) => updateField("website", e.target.value)}
-                      />
+                        onChange={(e) => updateField("website", e.target.value)}/>
                     </label>
                   </div>
 
@@ -270,28 +261,25 @@ export default function BookingEngine() {
                     <div className="grid gap-4 sm:grid-cols-2">
                       <label className="block">
                         <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Address Line")}</span>
-                        <input
-                          className={inputCls}
+                        <Input density="sm"
+                          
                           value={doc.address_line ?? ""}
-                          onChange={(e) => updateField("address_line", e.target.value)}
-                        />
+                          onChange={(e) => updateField("address_line", e.target.value)}/>
                       </label>
                       <div className="grid grid-cols-2 gap-2">
                         <label className="block">
                           <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("City")}</span>
-                          <input
-                            className={inputCls}
+                          <Input density="sm"
+                            
                             value={doc.city ?? ""}
-                            onChange={(e) => updateField("city", e.target.value)}
-                          />
+                            onChange={(e) => updateField("city", e.target.value)}/>
                         </label>
                         <label className="block">
                           <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("State")}</span>
-                          <input
-                            className={inputCls}
+                          <Input density="sm"
+                            
                             value={doc.state ?? ""}
-                            onChange={(e) => updateField("state", e.target.value)}
-                          />
+                            onChange={(e) => updateField("state", e.target.value)}/>
                         </label>
                       </div>
                     </div>
@@ -299,67 +287,61 @@ export default function BookingEngine() {
                     <div className="grid gap-4 sm:grid-cols-3 mt-3">
                       <label className="block">
                         <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Country")}</span>
-                        <input
-                          className={inputCls}
+                        <Input density="sm"
+                          
                           value={doc.country ?? ""}
-                          onChange={(e) => updateField("country", e.target.value)}
-                        />
+                          onChange={(e) => updateField("country", e.target.value)}/>
                       </label>
                       <label className="block">
                         <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("PIN Code")}</span>
-                        <input
-                          className={inputCls}
+                        <Input density="sm"
+                          
                           value={doc.pincode ?? ""}
-                          onChange={(e) => updateField("pincode", e.target.value)}
-                        />
+                          onChange={(e) => updateField("pincode", e.target.value)}/>
                       </label>
                       <label className="block">
                         <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Category")}</span>
-                        <select
-                          className={inputCls}
+                        <Select density="sm"
+                          
                           value={doc.star_category ?? ""}
-                          onChange={(e) => updateField("star_category", e.target.value)}
-                        >
+                          onChange={(e) => updateField("star_category", e.target.value)}>
                           {["", "1 Star", "2 Star", "3 Star", "4 Star", "5 Star", "Boutique", "Homestay"].map((c) => (
                             <option key={c} value={c}>
                               {(translate(c) || translate("None"))}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </label>
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2 mt-3">
                       <label className="block">
                         <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Latitude")}</span>
-                        <input
-                          className={inputCls}
+                        <Input density="sm"
+                          
                           type="number"
                           step="any"
                           value={doc.latitude ?? ""}
-                          onChange={(e) => updateField("latitude", e.target.value === "" ? null : Number(e.target.value))}
-                        />
+                          onChange={(e) => updateField("latitude", e.target.value === "" ? null : Number(e.target.value))}/>
                       </label>
                       <label className="block">
                         <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Longitude")}</span>
-                        <input
-                          className={inputCls}
+                        <Input density="sm"
+                          
                           type="number"
                           step="any"
                           value={doc.longitude ?? ""}
-                          onChange={(e) => updateField("longitude", e.target.value === "" ? null : Number(e.target.value))}
-                        />
+                          onChange={(e) => updateField("longitude", e.target.value === "" ? null : Number(e.target.value))}/>
                       </label>
                     </div>
 
                     <label className="block mt-3">
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Driving Directions")}</span>
-                      <textarea
+                      <Textarea density="sm"
                         rows={2}
-                        className={inputCls}
+                        
                         value={doc.driving_directions ?? ""}
-                        onChange={(e) => updateField("driving_directions", e.target.value)}
-                      />
+                        onChange={(e) => updateField("driving_directions", e.target.value)}/>
                     </label>
 
                     {doc.latitude && doc.longitude && (
@@ -379,19 +361,17 @@ export default function BookingEngine() {
                   <div className="border-t border-zinc-100 pt-4 grid gap-4 sm:grid-cols-2">
                     <label className="block">
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Google Reviews URL")}</span>
-                      <input
-                        className={inputCls}
+                      <Input density="sm"
+                        
                         value={doc.google_reviews_url ?? ""}
-                        onChange={(e) => updateField("google_reviews_url", e.target.value)}
-                      />
+                        onChange={(e) => updateField("google_reviews_url", e.target.value)}/>
                     </label>
                     <label className="block">
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("TripAdvisor URL")}</span>
-                      <input
-                        className={inputCls}
+                      <Input density="sm"
+                        
                         value={doc.tripadvisor_url ?? ""}
-                        onChange={(e) => updateField("tripadvisor_url", e.target.value)}
-                      />
+                        onChange={(e) => updateField("tripadvisor_url", e.target.value)}/>
                     </label>
                   </div>
                 </div>
@@ -400,13 +380,12 @@ export default function BookingEngine() {
               {section === "amenities" && (
                 <label className="block">
                   <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Property-level Amenities (one per line)")}</span>
-                  <textarea
+                  <Textarea density="sm"
                     rows={8}
-                    className={inputCls}
+                    
                     placeholder={translate("Swimming Pool\nFree Parking\nComplimentary Wi-Fi\nFine-dining Restaurant\nSpa & Wellness")}
                     value={doc.property_amenities ?? ""}
-                    onChange={(e) => updateField("property_amenities", e.target.value)}
-                  />
+                    onChange={(e) => updateField("property_amenities", e.target.value)}/>
                 </label>
               )}
 
@@ -441,8 +420,8 @@ export default function BookingEngine() {
                         value={accentHex(doc.brand_accent)}
                         onChange={(e) => updateField("brand_accent", e.target.value)}
                       />
-                      <input
-                        className={inputCls + " !w-32 font-mono"}
+                      <Input density="sm"
+                        className={" !w-32 font-mono"}
                         placeholder="#102f56"
                         value={doc.brand_accent ?? ""}
                         onChange={(e) => updateField("brand_accent", e.target.value)}
@@ -554,25 +533,23 @@ export default function BookingEngine() {
                   <p className="text-sm text-zinc-500">{translate("What guests pay online when booking on your public page. Existing bookings keep the terms they were made under - a change here only affects new bookings.")}</p>
                   <label className="block">
                     <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Collect on booking")}</span>
-                    <select
-                      className={inputCls}
+                    <Select density="sm"
+                      
                       value={doc.booking_payment_mode ?? "Pay at hotel"}
-                      onChange={(e) => updateField("booking_payment_mode", e.target.value)}
-                    >
+                      onChange={(e) => updateField("booking_payment_mode", e.target.value)}>
                       <option value={"Pay at hotel"}>{translate("Pay at hotel")}</option>
                       <option value={"Advance percent"}>{translate("Advance percent")}</option>
                       <option value={"Registration fee"}>{translate("Registration fee")}</option>
                       <option value={"Full online"}>{translate("Full online")}</option>
-                    </select>
+                    </Select>
                   </label>
                   {doc.booking_payment_mode === "Advance percent" && (
                     <label className="block max-w-xs">
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Advance percentage")}</span>
-                      <input
-                        type="number" min={0} max={100} className={inputCls}
+                      <Input density="sm"
+                        type="number" min={0} max={100} 
                         value={doc.advance_percent ?? ""}
-                        onChange={(e) => updateField("advance_percent", Number(e.target.value))}
-                      />
+                        onChange={(e) => updateField("advance_percent", Number(e.target.value))}/>
                       <span className="mt-1 block text-xs text-zinc-400">{translate("Collected upfront; the rest is paid at the hotel.")}</span>
                     </label>
                   )}
@@ -580,11 +557,10 @@ export default function BookingEngine() {
                     <label className="block max-w-xs">
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Registration fee (")}{cur()})
                       </span>
-                      <input
-                        type="number" min={0} className={inputCls}
+                      <Input density="sm"
+                        type="number" min={0} 
                         value={doc.registration_fee ?? ""}
-                        onChange={(e) => updateField("registration_fee", Number(e.target.value))}
-                      />
+                        onChange={(e) => updateField("registration_fee", Number(e.target.value))}/>
                     </label>
                   )}
                   <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{translate("Online collection uses the payment gateway set under Settings → Payments, where your country offers one (India: Razorpay or Cashfree). Until a gateway is connected, the advance is recorded as due and settled at the desk.")}</div>
@@ -596,116 +572,106 @@ export default function BookingEngine() {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <label className="block">
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Check-in Time")}</span>
-                      <input
-                        className={inputCls}
+                      <Input density="sm"
+                        
                         type="time"
                         value={doc.checkin_time ?? "14:00"}
-                        onChange={(e) => updateField("checkin_time", e.target.value)}
-                      />
+                        onChange={(e) => updateField("checkin_time", e.target.value)}/>
                     </label>
                     <label className="block">
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Check-out Time")}</span>
-                      <input
-                        className={inputCls}
+                      <Input density="sm"
+                        
                         type="time"
                         value={doc.checkout_time ?? "11:00"}
-                        onChange={(e) => updateField("checkout_time", e.target.value)}
-                      />
+                        onChange={(e) => updateField("checkout_time", e.target.value)}/>
                     </label>
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-2 border-t border-zinc-100 pt-4">
                     <label className="block">
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Free cancellation window (days before arrival)")}</span>
-                      <input
-                        className={inputCls}
+                      <Input density="sm"
+                        
                         type="number"
                         value={doc.free_cancel_days ?? 0}
-                        onChange={(e) => updateField("free_cancel_days", Number(e.target.value))}
-                      />
+                        onChange={(e) => updateField("free_cancel_days", Number(e.target.value))}/>
                     </label>
                     <label className="block">
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Late cancellation fee basis")}</span>
-                      <select
-                        className={inputCls}
+                      <Select density="sm"
+                        
                         value={doc.cancellation_fee ?? "First Night"}
-                        onChange={(e) => updateField("cancellation_fee", e.target.value)}
-                      >
+                        onChange={(e) => updateField("cancellation_fee", e.target.value)}>
                         {["None", "First Night", "Full Stay"].map((o) => (
                           <option key={o} value={o}>
                             {translate(o)}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </label>
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <label className="block">
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("No-show charge basis")}</span>
-                      <select
-                        className={inputCls}
+                      <Select density="sm"
+                        
                         value={doc.no_show_charge ?? "First Night"}
-                        onChange={(e) => updateField("no_show_charge", e.target.value)}
-                      >
+                        onChange={(e) => updateField("no_show_charge", e.target.value)}>
                         {["None", "First Night", "Full Stay"].map((o) => (
                           <option key={o} value={o}>
                             {translate(o)}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </label>
                     <label className="block">
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Deposit expected (%)")}</span>
-                      <input
-                        className={inputCls}
+                      <Input density="sm"
+                        
                         type="number"
                         value={doc.deposit_pct ?? 0}
-                        onChange={(e) => updateField("deposit_pct", Number(e.target.value))}
-                      />
+                        onChange={(e) => updateField("deposit_pct", Number(e.target.value))}/>
                     </label>
                   </div>
 
                   <div className="border-t border-zinc-100 pt-4 space-y-3">
                     <label className="block">
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("House Rules")}</span>
-                      <textarea
+                      <Textarea density="sm"
                         rows={2}
-                        className={inputCls}
+                        
                         placeholder={translate("No loud music after 10 PM. Swimming pool requires proper swimwear.")}
                         value={doc.house_rules ?? ""}
-                        onChange={(e) => updateField("house_rules", e.target.value)}
-                      />
+                        onChange={(e) => updateField("house_rules", e.target.value)}/>
                     </label>
                     <label className="block">
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Pets Policy")}</span>
-                      <textarea
+                      <Textarea density="sm"
                         rows={2}
-                        className={inputCls}
+                        
                         placeholder={translate("Pets allowed on request. Charges may apply.")}
                         value={doc.pets_policy ?? ""}
-                        onChange={(e) => updateField("pets_policy", e.target.value)}
-                      />
+                        onChange={(e) => updateField("pets_policy", e.target.value)}/>
                     </label>
                     <label className="block">
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Children & Occupancy Policy")}</span>
-                      <textarea
+                      <Textarea density="sm"
                         rows={2}
-                        className={inputCls}
+                        
                         placeholder={translate("Children under 5 stay free using existing beds.")}
                         value={doc.children_policy ?? ""}
-                        onChange={(e) => updateField("children_policy", e.target.value)}
-                      />
+                        onChange={(e) => updateField("children_policy", e.target.value)}/>
                     </label>
                     <label className="block">
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Extra Bed Policy")}</span>
-                      <textarea
+                      <Textarea density="sm"
                         rows={2}
-                        className={inputCls}
+                        
                         placeholder={translate("Extra bed available for select rooms at {v0}1,000 per night.", { v0: String(cur()) })}
                         value={doc.extra_bed_policy ?? ""}
-                        onChange={(e) => updateField("extra_bed_policy", e.target.value)}
-                      />
+                        onChange={(e) => updateField("extra_bed_policy", e.target.value)}/>
                     </label>
                   </div>
                 </div>
@@ -740,8 +706,8 @@ export default function BookingEngine() {
                         </button>
                         <label className="block pr-8">
                           <span className="mb-1 block text-xs font-semibold text-zinc-500 uppercase tracking-wider">{translate("Question")}</span>
-                          <input
-                            className={inputCls}
+                          <Input density="sm"
+                            
                             placeholder={translate("What is check-in time?")}
                             value={faq.question ?? ""}
                             onChange={(e) => {
@@ -749,14 +715,13 @@ export default function BookingEngine() {
                                 idx === index ? { ...f, question: e.target.value } : f
                               )
                               updateField("faqs", faqs)
-                            }}
-                          />
+                            }}/>
                         </label>
                         <label className="block">
                           <span className="mb-1 block text-xs font-semibold text-zinc-500 uppercase tracking-wider">{translate("Answer")}</span>
-                          <textarea
+                          <Textarea density="sm"
                             rows={2}
-                            className={inputCls}
+                            
                             placeholder={translate("Standard check-in is at 2:00 PM, and checkout is 11:00 AM.")}
                             value={faq.answer ?? ""}
                             onChange={(e) => {
@@ -764,8 +729,7 @@ export default function BookingEngine() {
                                 idx === index ? { ...f, answer: e.target.value } : f
                               )
                               updateField("faqs", faqs)
-                            }}
-                          />
+                            }}/>
                         </label>
                       </div>
                     ))}
@@ -779,37 +743,34 @@ export default function BookingEngine() {
                 <div className="space-y-4">
                   <label className="block">
                     <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Meta Title")}</span>
-                    <input
-                      className={inputCls}
+                    <Input density="sm"
+                      
                       placeholder={translate("Grand PMS Master Palace | Luxury Stay in Udaipur")}
                       value={doc.meta_title ?? ""}
-                      onChange={(e) => updateField("meta_title", e.target.value)}
-                    />
+                      onChange={(e) => updateField("meta_title", e.target.value)}/>
                   </label>
 
                   <label className="block">
                     <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Meta Description")}</span>
-                    <textarea
+                    <Textarea density="sm"
                       rows={3}
-                      className={inputCls}
+                      
                       placeholder={translate("Book directly for best rates at Grand PMS Master Palace, Udaipur. Located right on Lake Pichola with luxury amenities, rooftop pool, and five-star dine-in options.")}
                       value={doc.meta_description ?? ""}
-                      onChange={(e) => updateField("meta_description", e.target.value)}
-                    />
+                      onChange={(e) => updateField("meta_description", e.target.value)}/>
                   </label>
 
                   <label className="block">
                     <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Booking engine language")}</span>
-                    <select
-                      className={inputCls}
+                    <Select density="sm"
+                      
                       value={offered.some((l) => l.code === (doc.booking_language ?? "")) ? (doc.booking_language ?? "") : ""}
-                      onChange={(e) => updateField("booking_language", e.target.value)}
-                    >
+                      onChange={(e) => updateField("booking_language", e.target.value)}>
                       <option value="">{translate("Guest's browser language")}</option>
                       {offered.map((l) => (
                         <option key={l.code} value={l.code}>{l.nativeLabel}</option>
                       ))}
-                    </select>
+                    </Select>
                     {doc.booking_language && !offered.some((l) => l.code === doc.booking_language) && (
                       <span className="mt-1 block text-xs text-amber-700">{translate("This property's booking language is switched off, so guests follow their browser until you pick another.")}</span>
                     )}
@@ -825,12 +786,11 @@ export default function BookingEngine() {
                     />
                     <label className="block">
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Page Slug Prefix")}</span>
-                      <input
-                        className={inputCls}
+                      <Input density="sm"
+                        
                         placeholder={translate("e.g. grand-pms_master-palace")}
                         value={doc.page_slug ?? ""}
-                        onChange={(e) => updateField("page_slug", e.target.value)}
-                      />
+                        onChange={(e) => updateField("page_slug", e.target.value)}/>
                       <p className="mt-1 text-xs text-zinc-400">{translate("Used when several properties share one site: guests reach this property at /book?property=your-slug or /stay/your-slug. Room types have their own /stay/listing-slug.")}</p>
                     </label>
                   </div>
@@ -839,21 +799,19 @@ export default function BookingEngine() {
                     <p className="text-xs text-zinc-500 sm:col-span-2">{translate("Visit and booking tracking. Guests are asked to accept before either tracker loads. Leave blank to turn it off.")}</p>
                     <label className="block">
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("GA4 measurement ID")}</span>
-                      <input
-                        className={inputCls}
+                      <Input density="sm"
+                        
                         placeholder={translate("e.g. G-XXXXXXXXXX")}
                         value={doc.ga4_measurement_id ?? ""}
-                        onChange={(e) => updateField("ga4_measurement_id", e.target.value)}
-                      />
+                        onChange={(e) => updateField("ga4_measurement_id", e.target.value)}/>
                     </label>
                     <label className="block">
                       <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Meta Pixel ID")}</span>
-                      <input
-                        className={inputCls}
+                      <Input density="sm"
+                        
                         placeholder={translate("e.g. 123456789012345")}
                         value={doc.meta_pixel_id ?? ""}
-                        onChange={(e) => updateField("meta_pixel_id", e.target.value)}
-                      />
+                        onChange={(e) => updateField("meta_pixel_id", e.target.value)}/>
                     </label>
                   </div>
                 </div>

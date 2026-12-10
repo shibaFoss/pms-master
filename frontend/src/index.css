@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter";
 @import "@fontsource-variable/outfit";
 @import "@fontsource-variable/noto-sans-sc";
 @import "@fontsource-variable/noto-sans-devanagari";
@@ -42,20 +41,20 @@
   --color-info: #0284c7;
   --color-info-foreground: #ffffff;
 
-  /* Inter Variable (self-hosted) is the UI/body font: its tall x-height
-     stays readable at the 12-14px sizes operator screens run at.
-     Outfit Variable is display only (wordmark, page titles) via
-     --font-display. The Noto script fonts behind both cover exactly the
-     scripts the UI offers (Chinese SC, Hindi, Kannada, Tamil, Arabic)
-     on every OS and in the Docker print/PDF image, instead of whichever
-     system font happens to exist. Browsers fall through per glyph and
-     download only the script in use (unicode-range subsets). */
-  --font-display: "Outfit Variable", "Inter Variable", "Noto Sans SC Variable",
+  /* Outfit Variable (weight 100-900, self-hosted) is the UI/body font
+     for Latin + Vietnamese; --font-display is the same family for
+     display use (wordmark, titles). The Noto script fonts behind it
+     cover exactly the scripts the UI offers (Chinese SC, Hindi,
+     Kannada, Tamil, Arabic) on every OS and in the Docker print/PDF
+     image, instead of whichever system font happens to exist.
+     Browsers fall through per glyph and download only the script in
+     use (unicode-range subsets). */
+  --font-display: "Outfit Variable", "Noto Sans SC Variable",
     "Noto Sans Devanagari Variable", "Noto Sans Kannada Variable",
     "Noto Sans Tamil Variable", "Noto Sans Arabic Variable",
     ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
-  --font-sans: "Inter Variable", "Outfit Variable", "Noto Sans SC Variable",
+  --font-sans: "Outfit Variable", "Noto Sans SC Variable",
     "Noto Sans Devanagari Variable", "Noto Sans Kannada Variable",
     "Noto Sans Tamil Variable", "Noto Sans Arabic Variable",
     ui-sans-serif, system-ui, -apple-system, "Segoe UI",

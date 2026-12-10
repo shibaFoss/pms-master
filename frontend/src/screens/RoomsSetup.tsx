@@ -10,6 +10,7 @@ import { serverError } from "../lib/resource"
 import { t as translate, useUILanguage } from "../lib/i18n"
 import { roomsConfig } from "./configs"
 import { AddRooms } from "./AdminRooms"
+import { Textarea } from "../components/ui/input"
 
 /** Admin → Rooms: the generic room list, a numbered run on one floor
  *  (pms_master.floors.add_rooms), and a spreadsheet import for a property that
@@ -23,10 +24,6 @@ interface Preview {
   sample: { room_number: string; room_type: string; floor: string; existing: string | null }[]
 }
 interface Report { created: number; updated: number; skipped: number; issues: Issue[] }
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 export default function RoomsSetup() {
   useUILanguage()
@@ -176,7 +173,7 @@ function RoomImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
               <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden"
                 onChange={(e) => onFile(e.target.files?.[0])} />
             </div>
-            <textarea className={`${inputCls} h-56 font-mono`}
+            <Textarea density="md" className={"h-56 font-mono"}
               placeholder={"Room Number,Room Type,Floor,Notes\n101,DLX,1,Sea view"}
               value={csv} onChange={(e) => { setCsv(e.target.value); setPreview(null) }} />
           </>

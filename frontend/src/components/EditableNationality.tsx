@@ -4,10 +4,7 @@ import { Button } from "./ui/button"
 import { t as translate, useUILanguage } from "../lib/i18n"
 import { normalizeNationality } from "../lib/nationalities"
 import NationalityList from "./NationalityList"
-
-const inputCls =
-  "rounded-lg border border-zinc-300 bg-white px-2 py-1 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+import { Input } from "./ui/input"
 
 /** Inline nationality edit - updates the Guest profile (shown on folio & GRC). */
 export default function EditableNationality(props: {
@@ -54,15 +51,14 @@ export default function EditableNationality(props: {
 
   const editor = editing ? (
     <span className="flex flex-wrap items-center gap-1 print:hidden">
-      <input
-        className={inputCls}
+      <Input density="md" fluid
+        
         value={val}
         onChange={(e) => setVal(e.target.value)}
         placeholder={translate("Nationality")}
         list={listId}
         autoComplete="off"
-        onFocus={(e) => e.target.select()}
-      />
+        onFocus={(e) => e.target.select()}/>
       <NationalityList id={listId} />
       <Button
         variant="outline"

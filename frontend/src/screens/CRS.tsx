@@ -13,11 +13,8 @@ import { amt, deskFirst, mixedCurrency, moneyOf, tripMoney } from "../lib/tripMo
 import { useT, t as translate } from "../lib/i18n"
 import { useCashierAuth } from "../lib/cashierAuth"
 import { shiftDate } from "../lib/stay"
+import { Input, Select } from "../components/ui/input"
 
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 interface RoomTypeAvail {
   room_type: string
@@ -267,23 +264,23 @@ export default function CRS() {
         <CardContent className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-5">
           <label className="block">
             <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Check-in")}</span>
-            <input type="date" className={inputCls} value={checkIn}
-              onChange={(e) => setCheckIn(e.target.value)} />
+            <Input density="md" type="date"  value={checkIn}
+              onChange={(e) => setCheckIn(e.target.value)}/>
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Nights")}</span>
-            <input type="number" min={1} className={inputCls} value={nights}
-              onChange={(e) => setNights(Math.max(1, Number(e.target.value)))} />
+            <Input density="md" type="number" min={1}  value={nights}
+              onChange={(e) => setNights(Math.max(1, Number(e.target.value)))}/>
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Adults")}</span>
-            <input type="number" min={1} className={inputCls} value={adults}
-              onChange={(e) => setAdults(Math.max(1, Number(e.target.value)))} />
+            <Input density="md" type="number" min={1}  value={adults}
+              onChange={(e) => setAdults(Math.max(1, Number(e.target.value)))}/>
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Children")}</span>
-            <input type="number" min={0} className={inputCls} value={children}
-              onChange={(e) => setChildren(Math.max(0, Number(e.target.value)))} />
+            <Input density="md" type="number" min={0}  value={children}
+              onChange={(e) => setChildren(Math.max(0, Number(e.target.value)))}/>
           </label>
           <div className="flex items-end">
             <Button className="w-full" disabled={busy || !checkOut} onClick={search}>
@@ -347,10 +344,10 @@ export default function CRS() {
               </div>
             )}
             <div className="grid gap-3 sm:grid-cols-3">
-              <input className={inputCls} placeholder={t("Guest name")} value={traveller.name}
-                onChange={(e) => setTraveller({ ...traveller, name: e.target.value })} />
-              <input className={inputCls} placeholder={t("Phone")} value={traveller.phone}
-                onChange={(e) => setTraveller({ ...traveller, phone: e.target.value })} />
+              <Input density="md"  placeholder={t("Guest name")} value={traveller.name}
+                onChange={(e) => setTraveller({ ...traveller, name: e.target.value })}/>
+              <Input density="md"  placeholder={t("Phone")} value={traveller.phone}
+                onChange={(e) => setTraveller({ ...traveller, phone: e.target.value })}/>
               <Button disabled={busy || !traveller.name.trim() || !tripQuote} onClick={bookTrip}>
                 {t("Book trip")}
               </Button>
@@ -431,8 +428,8 @@ export default function CRS() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-zinc-800">{t("Trips")}</h2>
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); loadTrips() }}>
-              <input className={inputCls} placeholder={t("Guest or ITN reference")} value={tripSearch}
-                onChange={(e) => setTripSearch(e.target.value)} />
+              <Input density="md"  placeholder={t("Guest or ITN reference")} value={tripSearch}
+                onChange={(e) => setTripSearch(e.target.value)}/>
               <Button variant="outline" type="submit" aria-label={t("Search")}><Search className="size-4" /></Button>
             </form>
           </div>
@@ -477,13 +474,13 @@ export default function CRS() {
           <div className="space-y-3">
             <label className="block">
               <span className="mb-1 block text-sm font-medium text-zinc-600">{t("Guest name")}</span>
-              <input className={inputCls} value={guest.name} autoFocus
-                onChange={(e) => setGuest({ ...guest, name: e.target.value })} />
+              <Input density="md"  value={guest.name} autoFocus
+                onChange={(e) => setGuest({ ...guest, name: e.target.value })}/>
             </label>
             <label className="block">
               <span className="mb-1 block text-sm font-medium text-zinc-600">{t("Phone")}</span>
-              <input className={inputCls} value={guest.phone} placeholder="+…"
-                onChange={(e) => setGuest({ ...guest, phone: e.target.value })} />
+              <Input density="md"  value={guest.phone} placeholder="+…"
+                onChange={(e) => setGuest({ ...guest, phone: e.target.value })}/>
             </label>
           </div>
         </Sheet>
@@ -633,13 +630,13 @@ function TripSheet({ name, onClose, onChanged }: { name: string; onClose: () => 
             <div className="space-y-2 rounded-lg border border-brand-200 bg-brand-50/40 p-3 text-sm">
               <p className="font-medium">{t("One advance for the whole trip")}</p>
               <div className="grid gap-2 sm:grid-cols-3">
-                <input className={inputCls} type="number" min={0} aria-label={t("Amount")}
+                <Input density="md"  type="number" min={0} aria-label={t("Amount")}
                   value={adv.amount} onChange={(e) => setAdv({ ...adv, amount: e.target.value })}
-                  onBlur={() => adv.amount && planAdvance(adv.amount)} />
-                <select className={inputCls} aria-label={t("Payment mode")} value={adv.mode}
+                  onBlur={() => adv.amount && planAdvance(adv.amount)}/>
+                <Select density="md"  aria-label={t("Payment mode")} value={adv.mode}
                   onChange={(e) => setAdv({ ...adv, mode: e.target.value })}>
                   {loc.payment_modes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
-                </select>
+                </Select>
                 <Button variant="outline" onClick={() => planAdvance(adv.amount)}>{t("Show split")}</Button>
               </div>
               {adv.plan && (
@@ -679,9 +676,9 @@ function TripSheet({ name, onClose, onChanged }: { name: string; onClose: () => 
                     refs: preview.not_cancellable.map((x) => x.reservation).join(", ") })}
                 </p>
               )}
-              <select className={inputCls} value={reason} onChange={(e) => setReason(e.target.value)}>
+              <Select density="md"  value={reason} onChange={(e) => setReason(e.target.value)}>
                 {REASONS.map((r) => <option key={r} value={r}>{t(r)}</option>)}
-              </select>
+              </Select>
               <div className="flex justify-end gap-2">
                 <Button variant="outline" onClick={() => setPreview(null)}>{t("Keep trip")}</Button>
                 <Button disabled={busy} onClick={cancelTrip}>

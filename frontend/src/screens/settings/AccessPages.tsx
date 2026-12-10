@@ -25,7 +25,8 @@ import {
   type StaffInput,
   type StaffRow,
 } from "./api"
-import { inputCls, Switch } from "./ModulePage"
+import { Switch } from "./ModulePage"
+import { Input } from "../../components/ui/input"
 
 
 const ADMIN_ROLES = ["Hotel Admin", "System Manager", "Administrator"]
@@ -98,8 +99,8 @@ export function StaffPage() {
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-48 flex-1">
           <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />
-          <input
-            className={cn(inputCls, "ps-9")}
+          <Input density="sm"
+            className={"ps-9"}
             placeholder={t("Search name or email")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -323,18 +324,17 @@ function StaffSheet({
         <div className="space-y-3">
           <label className="block">
             <span className="mb-1 block text-sm font-medium text-zinc-700">{t("Full name")}</span>
-            <input className={inputCls} value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} />
+            <Input density="sm"  value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })}/>
           </label>
           <label className="block">
             <span className="mb-1 block text-sm font-medium text-zinc-700">{t("Job title")}</span>
-            <input
-              className={inputCls}
+            <Input density="sm"
+              
               list="pms_master-job-titles"
               value={f.job_title}
               disabled={row?.is_self}
               placeholder={t("e.g. Duty Manager")}
-              onChange={(e) => setF({ ...f, job_title: e.target.value })}
-            />
+              onChange={(e) => setF({ ...f, job_title: e.target.value })}/>
             <datalist id="pms_master-job-titles">
               {JOB_TITLES.map((j) => <option key={j} value={j}>{t(j)}</option>)}
             </datalist>
@@ -342,13 +342,12 @@ function StaffSheet({
           </label>
           <label className="block">
             <span className="mb-1 block text-sm font-medium text-zinc-700">{t("Email")}</span>
-            <input
-              className={inputCls}
+            <Input density="sm"
+              
               type="email"
               value={f.email}
               disabled={!!row}
-              onChange={(e) => setF({ ...f, email: e.target.value })}
-            />
+              onChange={(e) => setF({ ...f, email: e.target.value })}/>
           </label>
         </div>
 
@@ -477,27 +476,25 @@ function StaffSheet({
             <div className="space-y-3 rounded-lg border border-zinc-200 px-3 py-3">
               <label className="block">
                 <span className="mb-1 block text-sm font-medium text-zinc-700">{t("Password")}</span>
-                <input
-                  className={inputCls}
+                <Input density="sm"
+                  
                   type="password"
                   autoComplete="new-password"
                   value={f.password ?? ""}
-                  onChange={(e) => setF((current) => ({ ...current, password: e.target.value }))}
-                />
+                  onChange={(e) => setF((current) => ({ ...current, password: e.target.value }))}/>
               </label>
               {passwordChosen && (
                 <label className="block">
                   <span className="mb-1 block text-sm font-medium text-zinc-700">{t("Confirm password")}</span>
-                  <input
-                    className={inputCls}
+                  <Input density="sm"
+                    
                     type="password"
                     autoComplete="new-password"
                     value={confirmPassword}
                     aria-label={t("Confirm password")}
                     aria-invalid={passwordMismatch}
                     aria-describedby={passwordMismatch ? "staff-password-mismatch" : undefined}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                  />
+                    onChange={(e) => setConfirmPassword(e.target.value)}/>
                   {passwordMismatch && (
                     <span id="staff-password-mismatch" className="mt-1 block text-xs text-rose-600">
                       {t("The new passwords do not match.")}

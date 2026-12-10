@@ -9,10 +9,7 @@ import { serverError } from "../lib/resource"
 import { fmtMoney } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
 import { Button } from "./ui/button"
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+import { Input, Select } from "./ui/input"
 
 type Showcase = {
   room_types: { name: string; room_type_name: string }[]
@@ -75,30 +72,30 @@ export default function BookingLinks({ property, slug }: { property: string; slu
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Room type")}</span>
-          <select className={inputCls} value={room} onChange={(e) => setRoom(e.target.value)}>
+          <Select density="sm"  value={room} onChange={(e) => setRoom(e.target.value)}>
             <option value="">{translate("Any room type")}</option>
             {(show?.room_types ?? []).map((r) => <option key={r.name} value={r.name}>{r.room_type_name}</option>)}
-          </select>
+          </Select>
         </label>
         <label className="block">
           <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Plan")}</span>
-          <select className={inputCls} value={plan} onChange={(e) => setPlan(e.target.value)} disabled={!room}>
+          <Select density="sm"  value={plan} onChange={(e) => setPlan(e.target.value)} disabled={!room}>
             <option value="">{translate("Room only or the guest's pick")}</option>
             {(show?.meal_plans ?? []).map((m) => <option key={m.name} value={m.name}>{m.label}</option>)}
-          </select>
+          </Select>
         </label>
         <label className="block">
           <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Check-in (optional)")}</span>
-          <input type="date" className={inputCls} value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
+          <Input density="sm" type="date"  value={checkIn} onChange={(e) => setCheckIn(e.target.value)}/>
         </label>
         <label className="block">
           <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Check-out (optional)")}</span>
-          <input type="date" className={inputCls} value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
+          <Input density="sm" type="date"  value={checkOut} onChange={(e) => setCheckOut(e.target.value)}/>
         </label>
         <label className="block sm:col-span-2">
           <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Source tag")}</span>
-          <input className={inputCls} maxLength={60} placeholder={translate("e.g. instagram-bio, newsletter-nov")}
-            value={tag} onChange={(e) => setTag(e.target.value)} />
+          <Input density="sm"  maxLength={60} placeholder={translate("e.g. instagram-bio, newsletter-nov")}
+            value={tag} onChange={(e) => setTag(e.target.value)}/>
         </label>
       </div>
       <div className="flex flex-wrap items-center gap-2">

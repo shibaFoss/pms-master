@@ -21,19 +21,18 @@ import { serverError } from "../lib/resource"
 import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Sheet } from "../components/ui/sheet"
-import {
-  dayName,
+import { dayName,
   Empty,
   ErrorNote,
   Field,
-  inputCls,
+  
   inr,
   shiftDate,
   STATUS_TONE,
   STATUSES,
-  today,
-} from "./banquet/shared"
+  today } from "./banquet/shared"
 import { t as translate, useUILanguage } from "../lib/i18n"
+import { Input, Select as UiSelect } from "../components/ui/input"
 
 const SPAN = 14
 
@@ -72,15 +71,15 @@ export default function BanquetDiary() {
         <div className="flex flex-wrap items-center gap-1.5">
           <div className="relative">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-zinc-400" />
-            <input
-              className={inputCls + " !w-44 pl-8"}
+            <Input density="sm"
+              className={" !w-44 pl-8"}
               placeholder={translate("Customer…")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
-          <select
-            className={inputCls + " !w-auto"}
+          <UiSelect density="sm"
+            className={" !w-auto"}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
           >
@@ -88,7 +87,7 @@ export default function BanquetDiary() {
             {STATUSES.map((s) => (
               <option key={s} value={s}>{translate(s)}</option>
             ))}
-          </select>
+          </UiSelect>
           <Button variant="outline" onClick={() => setCheck(true)}>
             <CalendarSearch className="size-4" />{translate("Check a date")}</Button>
           <Button
@@ -286,44 +285,39 @@ function AvailabilitySheet({ onClose }: { onClose: () => void }) {
       <ErrorNote error={error} />
       <div className="grid gap-3 sm:grid-cols-5">
         <Field label={translate("Date")}>
-          <input
+          <Input density="sm"
             type="date"
-            className={inputCls}
+            
             value={form.event_date}
-            onChange={(e) => set("event_date", e.target.value)}
-          />
+            onChange={(e) => set("event_date", e.target.value)}/>
         </Field>
         <Field label={translate("Ends")}>
-          <input
+          <Input density="sm"
             type="date"
-            className={inputCls}
+            
             value={form.end_date}
-            onChange={(e) => set("end_date", e.target.value)}
-          />
+            onChange={(e) => set("end_date", e.target.value)}/>
         </Field>
         <Field label={translate("From")}>
-          <input
+          <Input density="sm"
             type="time"
-            className={inputCls}
+            
             value={form.start_time}
-            onChange={(e) => set("start_time", e.target.value)}
-          />
+            onChange={(e) => set("start_time", e.target.value)}/>
         </Field>
         <Field label={translate("To")}>
-          <input
+          <Input density="sm"
             type="time"
-            className={inputCls}
+            
             value={form.end_time}
-            onChange={(e) => set("end_time", e.target.value)}
-          />
+            onChange={(e) => set("end_time", e.target.value)}/>
         </Field>
         <Field label={translate("Pax")}>
-          <input
+          <Input density="sm"
             type="number"
-            className={inputCls}
+            
             value={form.pax}
-            onChange={(e) => set("pax", e.target.value)}
-          />
+            onChange={(e) => set("pax", e.target.value)}/>
         </Field>
       </div>
 

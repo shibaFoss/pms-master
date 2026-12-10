@@ -31,8 +31,9 @@ import { Button } from "../../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card"
 import { Sheet } from "../../components/ui/sheet"
 import { sellsAlcohol, taxLabel } from "../../lib/money"
-import { Empty, ErrorNote, Field, inputCls, inr, Select } from "./shared"
+import { Empty, ErrorNote, Field, inr, Select } from "./shared"
 import { t as translate, useUILanguage } from "../../lib/i18n"
+import { Input, Select as UiSelect } from "../../components/ui/input"
 
 type Act = (
   work: () => Promise<unknown>,
@@ -482,8 +483,8 @@ function IndentSheet({
             </span>
             <div className="flex items-end gap-2">
               <Field label={translate("Issue from")}>
-                <select
-                  className={inputCls + " !w-44"}
+                <UiSelect density="sm"
+                  className={" !w-44"}
                   value={outlet}
                   onChange={(e) => setOutlet(e.target.value)}
                 >
@@ -492,7 +493,7 @@ function IndentSheet({
                       {String(o.outlet_name ?? o.name)}
                     </option>
                   ))}
-                </select>
+                </UiSelect>
               </Field>
               <Button variant="outline" onClick={() => window.print()}>{translate("Print")}</Button>
               <Button disabled={busy || !outlet || !dueAny} onClick={() => onIssue(outlet, setIssueError)}>
@@ -645,12 +646,11 @@ function CountSheet({
         hint={translate("Menus bill on the higher of this and the guarantee")}
         className="mb-4 max-w-48"
       >
-        <input
+        <Input density="sm"
           type="number"
-          className={inputCls}
+          
           value={actual}
-          onChange={(e) => setActual(e.target.value)}
-        />
+          onChange={(e) => setActual(e.target.value)}/>
       </Field>
       <table className="w-full text-sm">
         <thead>
@@ -668,9 +668,9 @@ function CountSheet({
                 {l.quoted_qty} {l.uom}
               </td>
               <td className="py-1.5 text-right">
-                <input
+                <Input density="sm"
                   type="number"
-                  className={inputCls + " !w-24 !py-1 text-right"}
+                  className={" !w-24 !py-1 text-right"}
                   value={rows[l.row] ?? ""}
                   onChange={(e) =>
                     setRows((p) => ({ ...p, [l.row]: e.target.value }))
@@ -734,12 +734,11 @@ function SupplementarySheet({
     >
       <div className="space-y-3">
         <Field label={translate("What was it")}>
-          <input
-            className={inputCls}
+          <Input density="sm"
+            
             placeholder={translate("Extra bar round")}
             value={form.item_name}
-            onChange={(e) => set("item_name", e.target.value)}
-          />
+            onChange={(e) => set("item_name", e.target.value)}/>
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label={translate("Kind")}>
@@ -764,28 +763,25 @@ function SupplementarySheet({
             />
           </Field>
           <Field label={translate("Quantity")}>
-            <input
+            <Input density="sm"
               type="number"
-              className={inputCls}
+              
               value={form.qty}
-              onChange={(e) => set("qty", e.target.value)}
-            />
+              onChange={(e) => set("qty", e.target.value)}/>
           </Field>
           <Field label={translate("Rate")}>
-            <input
+            <Input density="sm"
               type="number"
-              className={inputCls}
+              
               value={form.rate}
-              onChange={(e) => set("rate", e.target.value)}
-            />
+              onChange={(e) => set("rate", e.target.value)}/>
           </Field>
           <Field label={translate("What it cost us")} hint={translate("Keeps the margin honest")}>
-            <input
+            <Input density="sm"
               type="number"
-              className={inputCls}
+              
               value={form.cost_rate}
-              onChange={(e) => set("cost_rate", e.target.value)}
-            />
+              onChange={(e) => set("cost_rate", e.target.value)}/>
           </Field>
         </div>
         {sellsAlcohol() && (

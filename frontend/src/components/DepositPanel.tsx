@@ -13,6 +13,7 @@ import { useT, t as translate } from "../lib/i18n"
 import { Button } from "./ui/button"
 import { CardNetworkPicker } from "./CardNetworkPicker"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
+import { Input } from "./ui/input"
 
 
 export interface DepositState {
@@ -27,10 +28,6 @@ export interface DepositState {
 
 const fmt = (n: number) =>
   `${cur()}${fmtAmount(n || 0)}`
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 export default function DepositPanel(props: {
   reservation: string
@@ -210,15 +207,14 @@ export default function DepositPanel(props: {
         <div className="mt-3 space-y-3 rounded-lg bg-zinc-50 p-3">
           <label className="block">
             <span className="mb-1 block text-xs font-medium text-zinc-600">{t("Amount")}</span>
-            <input
+            <Input density="md"
               type="number"
               min={0}
               step="0.01"
               inputMode="decimal"
-              className={inputCls}
+              
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-            />
+              onChange={(e) => setAmount(e.target.value)}/>
           </label>
 
           {mode === "record" && (
@@ -246,12 +242,11 @@ export default function DepositPanel(props: {
                 <CardNetworkPicker network={card.network} last4={card.last4} onChange={(patch) => setCard((c) => ({ ...c, ...patch }))} />
               )}
               {payMode !== "Cash" && (
-                <input
-                  className={inputCls}
+                <Input density="md"
+                  
                   placeholder={t("Card slip / transfer ref (optional)")}
                   value={reference}
-                  onChange={(e) => setReference(e.target.value)}
-                />
+                  onChange={(e) => setReference(e.target.value)}/>
               )}
               <div className="flex gap-2">
                 <Button disabled={busy || !(Number(amount) > 0) || !!cardProblem(payMode, card.network, card.last4)} onClick={record}>

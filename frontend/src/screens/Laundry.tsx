@@ -23,6 +23,7 @@ import {
   type Rate,
   type Room,
 } from "./laundry/shared"
+import { Input, Select } from "../components/ui/input"
 
 
 /** Desktop home for the full laundry module: the operational board (pickup →
@@ -44,10 +45,6 @@ const RATE_EDIT_ROLES = [
   "System Manager",
   "Administrator",
 ]
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 type Tab = "board" | "menu" | "billing"
 
@@ -501,21 +498,19 @@ export default function Laundry() {
                 onChange={(room) => setPickup({ ...pickup, room })}
               />
             ) : (
-              <input
-                className={inputCls}
+              <Input density="md"
+                
                 placeholder={t("What is it? (Staff uniforms, Pool towels…)")}
                 value={pickup.houseLabel}
                 onChange={(e) =>
                   setPickup({ ...pickup, houseLabel: e.target.value })
-                }
-              />
+                }/>
             )}
-            <input
-              className={inputCls}
+            <Input density="md"
+              
               placeholder={t("Notes (bag on door, after 3pm…)")}
               value={pickup.notes}
-              onChange={(e) => setPickup({ ...pickup, notes: e.target.value })}
-            />
+              onChange={(e) => setPickup({ ...pickup, notes: e.target.value })}/>
             <ExpressToggle
               value={pickup.express}
               onChange={(v) => setPickup({ ...pickup, express: v })}
@@ -576,14 +571,13 @@ export default function Laundry() {
                     </label>
                   </>
                 ) : (
-                  <input
-                    className={inputCls}
+                  <Input density="md"
+                    
                     placeholder={t("What is it? (Staff uniforms, Pool towels…)")}
                     value={counting.houseLabel}
                     onChange={(e) =>
                       setCounting({ ...counting, houseLabel: e.target.value })
-                    }
-                  />
+                    }/>
                 )}
               </>
             )}
@@ -753,15 +747,14 @@ export default function Laundry() {
             <p className="text-sm text-zinc-500">
               {t("This closes the bag without billing. Tell us why - it's recorded on the order.")}
             </p>
-            <input
-              className={inputCls}
+            <Input density="md"
+              
               autoFocus
               placeholder={t("Reason (guest declined, duplicate…)")}
               value={cancelling.reason}
               onChange={(e) =>
                 setCancelling({ ...cancelling, reason: e.target.value })
-              }
-            />
+              }/>
           </div>
         </Sheet>
       )}
@@ -809,18 +802,17 @@ function RoomSelect({
 }) {
   const { t } = useT()
   return (
-    <select
-      className={inputCls}
+    <Select density="md"
+      
       value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
+      onChange={(e) => onChange(e.target.value)}>
       <option value="">{t("Room…")}</option>
       {rooms.map((r) => (
         <option key={r.name} value={r.name}>
           {t("Room {n}", { n: r.room_number })}
         </option>
       ))}
-    </select>
+    </Select>
   )
 }
 

@@ -37,6 +37,7 @@ import { stockNotice } from "../lib/stockNotice"
 import { useT, t as translate } from "../lib/i18n"
 import { docsUrl } from "../components/InfoTip"
 import { cardArgs } from "../lib/cardNetwork"
+import { Input, Select } from "../components/ui/input"
 
 
 interface MenuItem {
@@ -235,10 +236,6 @@ const TILE: Record<TableTile["state"], string> = {
   reserved: "border-violet-300 bg-violet-50 text-violet-900 hover:border-violet-400",
   cleaning: "border-zinc-300 bg-zinc-100 text-zinc-500 hover:border-brand-400",
 }
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 /** "23m" / "2h 5m" since a server timestamp. */
 function ago(ts?: string) {
@@ -1199,22 +1196,22 @@ export default function POS() {
               {reserveOpen && (
                 <div className="mb-2 space-y-1.5 rounded-xl border border-violet-200 bg-violet-50 p-2">
                   <div className="grid grid-cols-2 gap-1.5">
-                    <select className={inputCls + " !py-1 text-sm"} value={resForm.table}
+                    <Select density="sm" className={" !py-1 text-sm"} value={resForm.table}
                       onChange={(e) => setResForm({ ...resForm, table: e.target.value })}>
                       <option value="">{translate("Table…")}</option>
                       {tables.filter((t) => !t.temp).map((t) => <option key={t.table} value={t.table}>{t.table}</option>)}
-                    </select>
-                    <input className={inputCls + " !py-1 text-sm"} type="datetime-local" value={resForm.at}
+                    </Select>
+                    <Input density="sm" className={" !py-1 text-sm"} type="datetime-local" value={resForm.at}
                       onChange={(e) => setResForm({ ...resForm, at: e.target.value })} />
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
-                    <input className={inputCls + " !py-1 text-sm"} placeholder={t("Guest name")} value={resForm.guest}
+                    <Input density="sm" className={" !py-1 text-sm"} placeholder={t("Guest name")} value={resForm.guest}
                       onChange={(e) => setResForm({ ...resForm, guest: e.target.value })} />
-                    <input className={inputCls + " !py-1 text-sm"} placeholder={t("Phone")} value={resForm.phone}
+                    <Input density="sm" className={" !py-1 text-sm"} placeholder={t("Phone")} value={resForm.phone}
                       onChange={(e) => setResForm({ ...resForm, phone: e.target.value })} />
                   </div>
                   <div className="flex gap-1.5">
-                    <input className={inputCls + " !w-20 !py-1 text-sm"} placeholder={t("Party")} inputMode="numeric" value={resForm.party}
+                    <Input density="sm" className={" !w-20 !py-1 text-sm"} placeholder={t("Party")} inputMode="numeric" value={resForm.party}
                       onChange={(e) => setResForm({ ...resForm, party: e.target.value.replace(/\D/g, "") })} />
                     <Button className="flex-1 !py-1 text-sm" disabled={busy || !resForm.table || !resForm.guest.trim() || !resForm.at}
                       onClick={saveReservation}>{t("Reserve")}</Button>
@@ -1226,7 +1223,7 @@ export default function POS() {
                 <>
                   <div className="relative mb-2">
                     <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-zinc-400" />
-                    <input className={inputCls + " !py-1 pl-8 text-sm"} placeholder={t("Search table…")}
+                    <Input density="sm" className={" !py-1 pl-8 text-sm"} placeholder={t("Search table…")}
                       value={tableQuery} onChange={(e) => setTableQuery(e.target.value)} />
                   </div>
                   <div className="mb-1 flex flex-wrap gap-1">
@@ -1474,12 +1471,12 @@ export default function POS() {
         <h1 className="flex items-center gap-2 text-xl font-bold text-zinc-800">
           <UtensilsCrossed className="size-5 text-brand-600" />
           <span className="hidden sm:inline">{t("Restaurant POS")}</span>
-          <select className={inputCls + " !w-auto font-normal"} value={outlet} onChange={(e) => {
+          <Select density="sm" className={" !w-auto font-normal"} value={outlet} onChange={(e) => {
             setOutlet(e.target.value); newOrder()
             try { localStorage.setItem(OUTLET_KEY, e.target.value) } catch { /* private mode */ }
           }}>
             {outlets.map((o) => <option key={o.name} value={o.name}>{o.outlet_name}</option>)}
-          </select>
+          </Select>
         </h1>
         <div className="flex rounded-xl border border-zinc-200 bg-white p-1 shadow-sm">
           {ORDER_TYPES.map((ot) => (
@@ -1700,7 +1697,7 @@ export default function POS() {
             <div className="shrink-0 space-y-2 border-b border-zinc-100 p-3">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" />
-                <input className={inputCls + " h-11 pl-9 text-base"} placeholder={t("Search menu items…")}
+                <Input density="sm" className={" h-11 pl-9 text-base"} placeholder={t("Search menu items…")}
                   value={query} onChange={(e) => setQuery(e.target.value)} />
               </div>
               {/* phone: horizontal chips when the side rail is hidden */}
@@ -1771,7 +1768,7 @@ export default function POS() {
                   <>
                     <div className="grid grid-cols-2 gap-1.5">
                       {tables.length > 0 && !customTable ? (
-                        <select className={inputCls + " !py-1.5 text-sm"} value={chooser || table}
+                        <Select density="sm" className={" !py-1.5 text-sm"} value={chooser || table}
                           onChange={(e) => pickCartTable(e.target.value)}>
                           <option value="">{t("Table…")}</option>
                           {tables.map((t) => (
@@ -1780,10 +1777,10 @@ export default function POS() {
                             </option>
                           ))}
                           <option value="__custom__">{t("Temp / custom table…")}</option>
-                        </select>
+                        </Select>
                       ) : (
                         <div className="flex gap-1">
-                          <input autoFocus={customTable} className={inputCls + " !py-1.5"} placeholder={t("Table name")}
+                          <Input density="sm" autoFocus={customTable} className={" !py-1.5"} placeholder={t("Table name")}
                             value={table} onChange={(e) => setTable(e.target.value)} />
                           {customTable && (
                             <Button variant="ghost" className="!px-2" onClick={() => { setCustomTable(false); setTable(""); setChooser(null) }}>✕</Button>
@@ -1841,11 +1838,11 @@ export default function POS() {
                 {isNewCustomerType && (
                   <>
                     <div className="grid grid-cols-2 gap-1.5">
-                      <input className={inputCls + " !py-1.5"} placeholder={t("Customer name")} value={custName} onChange={(e) => setCustName(e.target.value)} />
-                      <input className={inputCls + " !py-1.5"} placeholder={t("Phone")} value={custPhone} onChange={(e) => setCustPhone(e.target.value)} />
+                      <Input density="sm" className={" !py-1.5"} placeholder={t("Customer name")} value={custName} onChange={(e) => setCustName(e.target.value)} />
+                      <Input density="sm" className={" !py-1.5"} placeholder={t("Phone")} value={custPhone} onChange={(e) => setCustPhone(e.target.value)} />
                     </div>
                     {orderType === "Delivery" && (
-                      <input className={inputCls + " !py-1.5"} placeholder={t("Delivery address")} value={custAddr} onChange={(e) => setCustAddr(e.target.value)} />
+                      <Input density="sm" className={" !py-1.5"} placeholder={t("Delivery address")} value={custAddr} onChange={(e) => setCustAddr(e.target.value)} />
                     )}
                   </>
                 )}
@@ -1875,7 +1872,7 @@ export default function POS() {
             {(!detail || (detail.status !== "Delivered" && detail.status !== "Cancelled")) && (
               <>
                 <div className="flex items-center gap-1.5">
-                <input list="pos-waiters" className={inputCls + " !py-1 text-xs"} value={waiter}
+                <Input density="sm" list="pos-waiters" className={" !py-1 text-xs"} value={waiter}
                   aria-label={t("Waiter")}
                   placeholder={detail?.served_by ? t("Waiter: {name}", { name: detail.served_by }) : t("Waiter (optional)")}
                   onChange={(e) => setWaiter(e.target.value)}
@@ -2075,7 +2072,7 @@ export default function POS() {
                 <div>{t("Subtotal")} {cur()}{fmtAmount(fig.subtotal - fig.discount)}{shown.levy ? <> · {levyLabel} {cur()}{fmtAmount(fig.levy)}</> : null}{shown.tax ? <> · {loc.tax_label} {cur()}{fmtAmount(fig.taxes[0])}</> : null}{showRounding ? <> · {t("Rounding")} {cur()}{fmtAmount(fig.rounding)}</> : null}</div>
                 {discOpen ? (
                   <span className="mt-1 flex items-center gap-1">
-                    <input autoFocus className={inputCls + " !w-24 !py-0.5 text-xs"} placeholder={translate(`${cur()}`)} inputMode="numeric"
+                    <Input density="sm" autoFocus className={" !w-24 !py-0.5 text-xs"} placeholder={translate(`${cur()}`)} inputMode="numeric"
                       value={discount} onChange={(e) => setDiscount(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && applyDiscount()} />
                     <Button variant="outline" className="!px-2 !py-0.5 text-xs" disabled={busy} onClick={applyDiscount}>{translate("OK")}</Button>
@@ -2100,10 +2097,10 @@ export default function POS() {
               <div className="mb-2 rounded-lg border border-amber-200 bg-amber-50 p-2">
                 <p className="mb-1 text-xs font-medium text-amber-800">{t("Complimentary (no charge) - who authorized?")}</p>
                 <div className="flex gap-1">
-                  <select className={inputCls + " !w-28 !py-1 text-xs"} value={ncBy} onChange={(e) => setNcBy(e.target.value)}>
+                  <Select density="sm" className={" !w-28 !py-1 text-xs"} value={ncBy} onChange={(e) => setNcBy(e.target.value)}>
                     {["Captain", "Chef", "Manager", "GM", "Management", "Owner"].map((w) => <option key={w} value={w}>{translate(w)}</option>)}
-                  </select>
-                  <input autoFocus className={inputCls + " !py-1 text-xs"} placeholder={t("Reference (birthday, complaint #, promo…)")}
+                  </Select>
+                  <Input density="sm" autoFocus className={" !py-1 text-xs"} placeholder={t("Reference (birthday, complaint #, promo…)")}
                     value={ncNote} onChange={(e) => setNcNote(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && saveNc()} />
                   <Button variant="outline" className="!px-2 !py-1 text-xs font-semibold text-amber-700" disabled={busy} onClick={() => saveNc()}>{translate("NC")}</Button>
@@ -2321,7 +2318,7 @@ function RoomPicker({ rooms, value, onChange, onOpen, placeholder }: {
 }) {
   const { t } = useT()
   return (
-    <select className={inputCls} value={value} onFocus={onOpen}
+    <Select density="sm"  value={value} onFocus={onOpen}
       onChange={(e) => onChange(e.target.value)}>
       <option value="">{placeholder}</option>
       {rooms.map((r) => {
@@ -2333,7 +2330,7 @@ function RoomPicker({ rooms, value, onChange, onOpen, placeholder }: {
           </option>
         )
       })}
-    </select>
+    </Select>
   )
 }
 

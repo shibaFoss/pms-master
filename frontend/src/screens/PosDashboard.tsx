@@ -14,6 +14,7 @@ import { serverError } from "../lib/resource"
 import { cur, moneyLocale } from "../lib/money"
 import { cn } from "../lib/utils"
 import { t as translate, tn, useUILanguage } from "../lib/i18n"
+import { Input, Select } from "../components/ui/input"
 
 const inr = (n: unknown) =>
   Number(n ?? 0).toLocaleString(moneyLocale(), { maximumFractionDigits: 0 })
@@ -141,25 +142,21 @@ export default function PosDashboard() {
     return () => { unsub(); clearInterval(t) }
   }, [load, date, toDate])
 
-  const inputCls =
-    "rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm " +
-    "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
-
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="flex items-center gap-2 text-xl font-bold text-zinc-800">
-          <TrendingUp className="size-5 text-brand-600" />{translate("F&B Dashboard")}<select className={inputCls + " font-normal"} value={outlet} onChange={(e) => setOutlet(e.target.value)}>
+          <TrendingUp className="size-5 text-brand-600" />{translate("F&B Dashboard")}<Select density="sm" fluid className={" font-normal"} value={outlet} onChange={(e) => setOutlet(e.target.value)}>
             {outlets.map((o) => <option key={o.name} value={o.name}>{o.outlet_name}</option>)}
-          </select>
+          </Select>
         </h1>
         <div className="flex flex-wrap items-center gap-2">
-          <input type="date" aria-label={translate("From")} className={inputCls} value={date} max={today()}
-            onChange={(e) => setDate(e.target.value || today())} />
+          <Input density="sm" fluid type="date" aria-label={translate("From")}  value={date} max={today()}
+            onChange={(e) => setDate(e.target.value || today())}/>
           <span className="text-sm text-zinc-400">→</span>
-          <input type="date" aria-label={translate("To")} className={inputCls} value={toDate || date}
+          <Input density="sm" fluid type="date" aria-label={translate("To")}  value={toDate || date}
             min={date} max={today()}
-            onChange={(e) => setToDate(e.target.value === date ? "" : e.target.value)} />
+            onChange={(e) => setToDate(e.target.value === date ? "" : e.target.value)}/>
           <Link to="/pos"
             className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm font-medium text-zinc-600 hover:bg-zinc-50">
             <UtensilsCrossed className="size-4" />{translate("Open POS")}</Link>
