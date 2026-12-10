@@ -6,12 +6,10 @@ import { Button } from "../components/ui/button"
 import { getSiteInfo, versionLabel } from "../lib/siteInfo"
 import { getLang, setLang, type Lang } from "../lib/dir"
 import { useOfferedLanguages, useT, t as translate } from "../lib/i18n"
+import { Input } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
+import { Select } from "../components/ui/input"
 
-
-const inputCls =
-  "w-full rounded border border-brand-100 bg-white px-3 py-2 text-sm " +
-  "text-brand-600 placeholder:text-brand-500 " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 export default function Login(props: { onSuccess: () => void }) {
   const { t, lang } = useT()
@@ -75,22 +73,21 @@ export default function Login(props: { onSuccess: () => void }) {
       <div className="fixed inset-x-0 top-0 h-[5px] bg-accent-500" aria-hidden />
       <div className="w-full max-w-sm">
         {sessionEnded && mode === "sign-in" && (
-          <p className="mb-4 rounded border border-[#fde68a] bg-[#fffbeb] px-4 py-2.5 text-center text-sm text-[#92400e]">
+          <Banner kind="warning" className="mb-4">
             {t("Your session ended. Sign in to pick up where you left off.")}
-          </p>
+          </Banner>
         )}
         <div className="mb-6 flex flex-col items-center gap-2">
           <img src={asset("pms-master.svg")} alt="PMS Master" className="size-16" />
           <span
-            className="text-2xl font-semibold tracking-[0.02em] text-brand-600"
-            style={{ fontFamily: "Outfit Variable, ui-sans-serif, system-ui, sans-serif" }}
+            className="font-display text-2xl font-semibold tracking-[0.02em] text-brand-600"
           >
             PMS Master
           </span>
           <label className="mt-1 flex items-center gap-2 text-xs text-brand-500">
             <span>{t("Language")}</span>
-            <select
-              className="rounded border border-brand-100 bg-white px-2 py-1 text-xs text-brand-500"
+            <Select density="sm" fluid
+              className="w-auto text-brand-500"
               value={langState}
               onChange={(e) => {
                 const next = e.target.value as Lang
@@ -104,7 +101,7 @@ export default function Login(props: { onSuccess: () => void }) {
                   {l.nativeLabel}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
 
@@ -120,8 +117,8 @@ export default function Login(props: { onSuccess: () => void }) {
             <span className="mb-1 block text-xs font-medium text-brand-500">
               {t("Email or username")}
             </span>
-            <input
-              className={inputCls}
+            <Input density="md"
+              
               type="text"
               autoComplete="username"
               autoCapitalize="none"
@@ -129,8 +126,7 @@ export default function Login(props: { onSuccess: () => void }) {
               spellCheck={false}
               value={usr}
               onChange={(e) => setUsr(e.target.value)}
-              placeholder={t("Administrator or you@hotel.com")}
-            />
+              placeholder={t("Administrator or you@hotel.com")}/>
           </label>
           <label className="block">
             <span className="mb-1 flex items-center justify-between text-xs font-medium text-brand-500">
@@ -147,19 +143,18 @@ export default function Login(props: { onSuccess: () => void }) {
                 {t("Forgot password?")}
               </button>
             </span>
-            <input
-              className={inputCls}
+            <Input density="md"
+              
               type="password"
               autoComplete="current-password"
               value={pwd}
-              onChange={(e) => setPwd(e.target.value)}
-            />
+              onChange={(e) => setPwd(e.target.value)}/>
           </label>
 
           {error && (
-            <div className="rounded border border-[#ffdad6] bg-[#fff8f7] px-3 py-2 text-sm text-[#93000a]">
+            <Banner kind="error" className="mb-3">
               {translate(error)}
-            </div>
+            </Banner>
           )}
 
           <Button
@@ -186,8 +181,8 @@ export default function Login(props: { onSuccess: () => void }) {
             <span className="mb-1 block text-xs font-medium text-brand-500">
               {t("Email or username")}
             </span>
-            <input
-              className={inputCls}
+            <Input density="md"
+              
               type="text"
               autoComplete="username"
               autoCapitalize="none"
@@ -196,19 +191,18 @@ export default function Login(props: { onSuccess: () => void }) {
               value={usr}
               onChange={(e) => setUsr(e.target.value)}
               placeholder={t("Administrator or you@hotel.com")}
-              required
-            />
+              required/>
           </label>
 
           {error && (
-            <div className="rounded border border-[#ffdad6] bg-[#fff8f7] px-3 py-2 text-sm text-[#93000a]">
+            <Banner kind="error" className="mb-3">
               {translate(error)}
-            </div>
+            </Banner>
           )}
           {resetSent && (
-            <div className="rounded border border-[#bbf7d0] bg-[#f0fdf4] px-3 py-2 text-sm text-[#166534]">
+            <Banner kind="success">
               {t("If this email is registered with us, we have sent password reset instructions to it. Please check your inbox.")}
-            </div>
+            </Banner>
           )}
 
           <Button

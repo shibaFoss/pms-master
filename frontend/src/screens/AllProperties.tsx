@@ -345,7 +345,7 @@ export default function AllProperties() {
                           <td className="whitespace-nowrap py-1.5 pe-3 font-medium">
                             {rm.room_number}
                             {rm.owners.length > 0 && (
-                              <span className="ms-1 text-[11px] font-normal text-zinc-400">
+                              <span className="ms-1 text-xs font-normal text-zinc-400">
                                 ({rm.owners.join(", ")})
                               </span>
                             )}

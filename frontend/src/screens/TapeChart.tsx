@@ -17,6 +17,7 @@ import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import CheckOutDialog from "../components/CheckOutDialog"
 import CheckInDialog from "../components/CheckInDialog"
 import RoomChangeDialog from "../components/RoomChangeDialog"
+import { Input, Select } from "../components/ui/input"
 
 
 /** The tape chart: rooms × dates, bookings as bars. Click a bar to open the
@@ -151,10 +152,6 @@ interface AllocData {
 }
 
 const DAYS = 14
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
-
 /** Today on this device's calendar (YYYY-MM-DD). */
 function todayIso() {
   const d = new Date()
@@ -439,8 +436,8 @@ export default function TapeChart() {
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <h1 className="text-lg font-semibold">{t("Tape chart")}</h1>
-        <select
-          className={cn(inputCls, "w-auto py-1.5")}
+        <Select density="md"
+          className={"w-auto py-1.5"}
           value={rtFilter}
           onChange={(e) => setRtFilter(e.target.value)}
           aria-label={t("Filter by room type")}
@@ -451,7 +448,7 @@ export default function TapeChart() {
               {n}
             </option>
           ))}
-        </select>
+        </Select>
         <div className="inline-flex rounded-lg border border-zinc-200 p-0.5 text-sm">
           {(["day", "hour"] as const).map((m) => (
             <button
@@ -477,7 +474,7 @@ export default function TapeChart() {
             onClick={() => setStart(shiftDate(start, mode === "day" ? -7 : -1) || todayIso())}>
             <ChevronLeft className="size-4 rtl:rotate-180" />
           </Button>
-          <input type="date" className={cn(inputCls, "w-40")} value={start}
+          <Input density="md" type="date" className={"w-40"} value={start}
             onChange={(e) => setStart(e.target.value)} />
           <Button variant="outline" aria-label={t("Next")}
             onClick={() => setStart(shiftDate(start, mode === "day" ? 7 : 1) || todayIso())}>
@@ -613,7 +610,7 @@ export default function TapeChart() {
                                 insetInlineStart: 130 + s * cellW + 2,
                                 width: (e - s) * cellW - 4,
                                 backgroundImage:
-                                  "repeating-linear-gradient(45deg, #d4d4d8 0 6px, #e4e4e7 6px 12px)",
+                                  "repeating-linear-gradient(45deg, var(--color-zinc-300) 0 6px, var(--color-zinc-200) 6px 12px)",
                               }}
                               className="absolute top-1.5 flex h-8 items-center gap-1 truncate rounded-md border border-zinc-300 px-1.5 text-start text-xs font-medium text-zinc-600"
                               title={`${t(k.reason)}${k.note ? ` · ${k.note}` : ""} · ${k.from_date} → ${k.to_date}`}>
@@ -904,15 +901,15 @@ export default function TapeChart() {
                 <div className="grid grid-cols-2 gap-3">
                   <label className="block">
                     <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Check-in")}</span>
-                    <input type="date" className={inputCls} value={draft.check_in}
+                    <Input density="md" type="date"  value={draft.check_in}
                       disabled={sel.status === "Checked In"}
-                      onChange={(e) => setDraft({ ...draft, check_in: e.target.value })} />
+                      onChange={(e) => setDraft({ ...draft, check_in: e.target.value })}/>
                   </label>
                   <label className="block">
                     <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Check-out")}</span>
-                    <input type="date" className={inputCls} value={draft.check_out}
+                    <Input density="md" type="date"  value={draft.check_out}
                       min={draft.check_in}
-                      onChange={(e) => setDraft({ ...draft, check_out: e.target.value })} />
+                      onChange={(e) => setDraft({ ...draft, check_out: e.target.value })}/>
                   </label>
                 </div>
                 {!datesChanged ? (
@@ -976,11 +973,11 @@ export default function TapeChart() {
                 {sel.is_day_use === 1 ? t("Day-use hours") : t("Arrival / departure times (ETA · ETD)")}
               </span>
               <div className="flex items-end gap-2">
-                <input type="time" className={inputCls} value={draft.from_time}
-                  onChange={(e) => setDraft({ ...draft, from_time: e.target.value })} />
+                <Input density="md" type="time"  value={draft.from_time}
+                  onChange={(e) => setDraft({ ...draft, from_time: e.target.value })}/>
                 <span className="pb-2 text-zinc-400">{t("to")}</span>
-                <input type="time" className={inputCls} value={draft.to_time}
-                  onChange={(e) => setDraft({ ...draft, to_time: e.target.value })} />
+                <Input density="md" type="time"  value={draft.to_time}
+                  onChange={(e) => setDraft({ ...draft, to_time: e.target.value })}/>
                 <Button variant="outline" disabled={busy}
                   onClick={() => act(() => call("pms_master.api.set_stay_times", {
                     reservation: sel.name, eta: draft.from_time,

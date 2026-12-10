@@ -31,6 +31,7 @@ import {
   type AppNavItem,
 } from "./lib/apps"
 import ConnectedAppIcon from "./components/ConnectedAppIcon"
+import { Select } from "./components/ui/input"
 import {
   call,
   enabledModules,
@@ -625,10 +626,10 @@ export default function AppShell() {
       {brand.name ? (
         <span className="min-w-0 leading-tight">
           <span className="block truncate text-sm font-semibold text-zinc-900">{brand.name}</span>
-          <span className="block text-xs font-semibold tracking-[0.2em] text-brand-600">PMS Master</span>
+          <span className="block font-display text-xs font-semibold tracking-[0.2em] text-brand-600">PMS Master</span>
         </span>
       ) : (
-        <span className="text-lg font-semibold tracking-tight text-zinc-900">
+        <span className="font-display text-lg font-semibold tracking-tight text-zinc-900">
           PMS Master
         </span>
       )}
@@ -738,8 +739,8 @@ export default function AppShell() {
           </button>
           <AppSwitcher apps={apps} current={currentApp ?? apps[0]} />
           {properties.length > 1 ? (
-            <select
-              className="min-w-0 max-w-[40vw] truncate rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-sm font-medium focus:outline-2 focus:outline-brand-600 lg:max-w-xs"
+            <Select density="sm" fluid
+              className="max-w-[40vw] truncate font-medium lg:max-w-xs"
               value={property}
               onChange={(e) => switchProperty(e.target.value)}
               aria-label={t("Property")}
@@ -750,7 +751,7 @@ export default function AppShell() {
                   {p.city ? ` · ${p.city}` : ""}
                 </option>
               ))}
-            </select>
+            </Select>
           ) : (
             <span className="min-w-0 truncate text-sm font-medium text-zinc-600">
               {properties[0]?.property_name ?? ""}

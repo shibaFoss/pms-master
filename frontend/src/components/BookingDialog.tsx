@@ -27,7 +27,7 @@ import { typedNights, type NightPrice } from "../lib/nightPrices"
 import PhoneInput from "./PhoneInput"
 import { CountInput } from "./CountInput"
 import { clampGuests, sleeps } from "../lib/occupancy"
-import { useT, t as translate, useUILanguage } from "../lib/i18n"
+import { useT, t as translate } from "../lib/i18n"
 import { petChargeBasis } from "../lib/pets"
 import { useCashierAuth } from "../lib/cashierAuth"
 import DepositPanel, { type DepositState } from "./DepositPanel"
@@ -35,6 +35,8 @@ import CheckInDialog from "./CheckInDialog"
 import TillCard, { useTill } from "./TillCard"
 import { CardNetworkPicker } from "./CardNetworkPicker"
 import { cardProblem, isCard } from "../lib/cardNetwork"
+import { Input, Select, Textarea, controlClass } from "./ui/input"
+import { Field } from "./ui/field"
 
 /** Reservation.market_segment options (same list as the doctype). */
 const MARKET_SEGMENTS = ["Corporate", "Leisure", "Group", "MICE", "Government", "Wedding",
@@ -64,22 +66,7 @@ interface ExtraRoom {
   night_prices?: NightPrice[]
 }
 
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-base " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
-
-function Field(props: { label: string; children: React.ReactNode }) {
-  useUILanguage()
-  return (
-    <label className="block min-w-0">
-      <span className="mb-1.5 block text-sm font-medium text-zinc-600">
-        {translate(props.label)}
-      </span>
-      {props.children}
-    </label>
-  )
-}
 
 
 interface FreeRoom {
@@ -1234,16 +1221,15 @@ export function BookingDialog(props: {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label={t("Guest name")}>
                     <div className="relative">
-                      <input
-                        className={inputCls}
+                      <Input density="lg"
+                        
                         value={form.guest_name}
                         onChange={(e) => {
                           setProfile(null)
                           set("guest_name", e.target.value)
                         }}
                         placeholder={t("Type to find or create")}
-                        autoFocus
-                      />
+                        autoFocus/>
                       {hits.length > 0 && (
                         <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-lg">
                           {hits.map((h) => (
@@ -1306,8 +1292,7 @@ export function BookingDialog(props: {
                   </Field>
                 </div>
                 <Field label={t("Others staying (optional)")}>
-                  <input
-                    className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm"
+                  <Input density="md"
                     value={others}
                     placeholder={t("e.g. Ravi Sharma; Meera Sharma - their IDs are taken at check-in")}
                     onChange={(e) => setOthers(e.target.value)}
@@ -1346,12 +1331,11 @@ export function BookingDialog(props: {
                           <span>{t("I understand and want to book this guest anyway")}</span>
                         </label>
                         {blAck && (
-                          <input
-                            className={inputCls}
+                          <Input density="lg"
+                            
                             value={blReason}
                             onChange={(e) => setBlReason(e.target.value)}
-                            placeholder={t("Reason for overriding the blacklist")}
-                          />
+                            placeholder={t("Reason for overriding the blacklist")}/>
                         )}
                       </>
                     ) : (
@@ -1388,13 +1372,12 @@ export function BookingDialog(props: {
                       (moreRooms.length > 0 ? (
                         <p>{t("A multi-room booking can't override a credit block. Book one room, or have Finance raise the limit.")}</p>
                       ) : credit.can_override ? (
-                        <input
-                          className={inputCls}
+                        <Input density="lg"
+                          
                           value={creditReason}
                           maxLength={500}
                           onChange={(e) => setCreditReason(e.target.value)}
-                          placeholder={t("Reason for the credit override (logged)")}
-                        />
+                          placeholder={t("Reason for the credit override (logged)")}/>
                       ) : (
                         <p>{t("Only Finance or a Hotel Admin can override it.")}</p>
                       ))}
@@ -1404,26 +1387,24 @@ export function BookingDialog(props: {
                 {walkIn && (
                   <div className="grid gap-3 sm:grid-cols-3">
                     <Field label={t("ID type")}>
-                      <select
-                        className={inputCls}
+                      <Select density="lg"
+                        
                         value={walk.id_type}
-                        onChange={(e) => setW("id_type", e.target.value)}
-                      >
+                        onChange={(e) => setW("id_type", e.target.value)}>
                         <option value="">{t("Select")}</option>
                         {loc.id_types.map((x) => (
                           <option key={x} value={x}>
                             {t(x)}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </Field>
                     <Field label={t("ID number")}>
-                      <input
-                        className={inputCls}
+                      <Input density="lg"
+                        
                         value={walk.id_number}
                         onChange={(e) => setW("id_number", e.target.value)}
-                        autoComplete="off"
-                      />
+                        autoComplete="off"/>
                       {!!walk.id_number.trim() && !walk.id_type && (
                         <p className="mt-1.5 text-sm text-rose-600">
                           {t("Pick the ID type too.")}
@@ -1431,19 +1412,18 @@ export function BookingDialog(props: {
                       )}
                     </Field>
                     <Field label={t("Nationality")}>
-                      <input
-                        className={inputCls}
+                      <Input density="lg"
+                        
                         value={walk.nationality}
-                        onChange={(e) => setW("nationality", e.target.value)}
-                      />
+                        onChange={(e) => setW("nationality", e.target.value)}/>
                     </Field>
                   </div>
                 )}
 
                 <div className={walkIn ? "grid gap-3 sm:grid-cols-2" : ""}>
                 <Field label={t("Room type")}>
-                  <select
-                    className={inputCls}
+                  <Select density="lg"
+                    
                     value={form.room_type}
                     onChange={(e) => {
                       // a smaller room type leaves a party it cannot sleep
@@ -1465,8 +1445,7 @@ export function BookingDialog(props: {
                           Number(rt?.max_extra_beds || 0),
                         ),
                       }))
-                    }}
-                  >
+                    }}>
                     {options?.room_types.map((rt) => (
                       <option key={rt.name} value={rt.name}>
                         {rt.room_type_name} · {cur()}
@@ -1474,7 +1453,7 @@ export function BookingDialog(props: {
                         {saleSuffix(rt.name)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   {selectedRt &&
                     (selectedRt.adults_capacity > 0 ||
                       selectedRt.children_capacity > 0) && (
@@ -1494,12 +1473,11 @@ export function BookingDialog(props: {
                 </Field>
                 {walkIn && (
                   <Field label={t("Room")}>
-                    <select
-                      className={inputCls}
+                    <Select density="lg"
+                      
                       value={walk.room}
                       disabled={!walkRooms?.length}
-                      onChange={(e) => setW("room", e.target.value)}
-                    >
+                      onChange={(e) => setW("room", e.target.value)}>
                       {walkRooms === null ? (
                         <option value="">{t("Loading…")}</option>
                       ) : walkRooms.length === 0 ? (
@@ -1514,7 +1492,7 @@ export function BookingDialog(props: {
                           </option>
                         ))
                       )}
-                    </select>
+                    </Select>
                     {walkRooms?.length === 0 && (
                       <p className="mt-1.5 text-sm text-rose-600">
                         {t("This type is full tonight - try another room type.")}
@@ -1564,9 +1542,9 @@ export function BookingDialog(props: {
 
                 <div className={"grid grid-cols-2 gap-3 " + (dayUse ? "sm:grid-cols-4" : "sm:grid-cols-3")}>
                   <Field label={t("Check-in")}>
-                    <input
+                    <Input density="lg"
                       type="date"
-                      className={inputCls + (walkIn ? " bg-zinc-50 text-zinc-500" : "")}
+                      className={(walkIn ? " bg-zinc-50 text-zinc-500" : "")}
                       min={todayLocal()}
                       value={form.check_in_date}
                       readOnly={walkIn}
@@ -1590,7 +1568,7 @@ export function BookingDialog(props: {
                         <div className="flex min-w-0 items-center gap-1">
                           <TimeSelect
                             aria-label={t("From")}
-                            className={inputCls + " min-w-0 flex-1 px-2"}
+                            className={controlClass("lg") + " min-w-0 flex-1 px-2"}
                             value={slot.from}
                             onChange={(v) => setSlot((x) => ({ ...x, from: v }))}
                           />
@@ -1599,7 +1577,7 @@ export function BookingDialog(props: {
                           </span>
                           <TimeSelect
                             aria-label={t("To")}
-                            className={inputCls + " min-w-0 flex-1 px-2"}
+                            className={controlClass("lg") + " min-w-0 flex-1 px-2"}
                             value={slot.to}
                             onChange={(v) => setSlot((x) => ({ ...x, to: v }))}
                           />
@@ -1614,9 +1592,9 @@ export function BookingDialog(props: {
                   ) : (
                     <>
                       <Field label={t("Check-out")}>
-                        <input
+                        <Input density="lg"
                           type="date"
-                          className={inputCls}
+                          
                           min={shiftDate(form.check_in_date || todayLocal(), 1)}
                           value={outDraft ?? checkOut}
                           onChange={(e) => {
@@ -1629,8 +1607,7 @@ export function BookingDialog(props: {
                             }
                             setOutDraft(null)
                             set("nights", Math.max(1, nightsBetween(form.check_in_date, v)))
-                          }}
-                        />
+                          }}/>
                         {outError && (
                           <p className="mt-1.5 text-sm text-rose-600">
                             {t("Check-out must be after check-in.")}
@@ -1640,7 +1617,7 @@ export function BookingDialog(props: {
                       <Field label={t("Nights")}>
                         <CountInput
                           min={1}
-                          inputClassName={inputCls}
+                          inputClassName={controlClass("lg")}
                           value={form.nights}
                           onChange={(n) => {
                             setOutDraft(null)
@@ -1654,7 +1631,7 @@ export function BookingDialog(props: {
                     <CountInput
                       min={1}
                       max={adultsCap}
-                      inputClassName={inputCls}
+                      inputClassName={controlClass("lg")}
                       value={form.adults}
                       onChange={(n) => set("adults", n)}
                     />
@@ -1663,7 +1640,7 @@ export function BookingDialog(props: {
                     <CountInput
                       min={0}
                       max={childrenCap}
-                      inputClassName={inputCls}
+                      inputClassName={controlClass("lg")}
                       value={form.children}
                       onChange={(n) => set("children", n)}
                     />
@@ -1674,14 +1651,14 @@ export function BookingDialog(props: {
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <Field label={t("Arrival time")}>
                       <TimeSelect
-                        className={inputCls}
+                        className={controlClass("lg")}
                         value={stayIn}
                         onChange={(v) => setStayTimes((x) => ({ ...x, from: v }))}
                       />
                     </Field>
                     <Field label={t("Departure time")}>
                       <TimeSelect
-                        className={inputCls}
+                        className={controlClass("lg")}
                         value={stayOut}
                         onChange={(v) => setStayTimes((x) => ({ ...x, to: v }))}
                       />
@@ -1695,15 +1672,14 @@ export function BookingDialog(props: {
                 {options?.property.pets_allowed ? (
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <Field label={t("Pets")}>
-                      <input
+                      <Input density="lg"
                         type="number"
                         min={0}
-                        className={inputCls}
+                        
                         value={form.pets}
                         onChange={(e) =>
                           set("pets", Math.max(0, Number(e.target.value)))
-                        }
-                      />
+                        }/>
                     </Field>
                     {options.property.pet_charge > 0 && (
                       <p className="col-span-1 self-end pb-2 text-xs text-zinc-500 sm:col-span-3">
@@ -1751,7 +1727,7 @@ export function BookingDialog(props: {
                         <CountInput
                           min={0}
                           max={extraBeds}
-                          inputClassName={inputCls}
+                          inputClassName={controlClass("lg")}
                           value={form.over_capacity_guests}
                           onChange={(n) => set("over_capacity_guests", n)}
                         />
@@ -1761,54 +1737,50 @@ export function BookingDialog(props: {
                           <span className="mb-1 block text-sm font-medium">
                             {t("Agreed charge / night, all of them")}
                           </span>
-                          <input
+                          <Input density="lg"
                             type="number"
                             min={0}
-                            className={inputCls}
+                            
                             value={form.over_capacity_charge}
                             onChange={(e) =>
                               set("over_capacity_charge", Math.max(0, Number(e.target.value)))
                             }
-                            placeholder={t("What you agreed for them")}
-                          />
+                            placeholder={t("What you agreed for them")}/>
                         </label>
                       )}
                     </div>
                     {form.over_capacity_guests > 0 && (
-                      <input
-                        className={inputCls}
+                      <Input density="lg"
+                        
                         value={form.over_capacity_reason}
                         onChange={(e) =>
                           set("over_capacity_reason", e.target.value)
                         }
-                        placeholder={t("Who agreed it, and why (required)")}
-                      />
+                        placeholder={t("Who agreed it, and why (required)")}/>
                     )}
                   </div>
                 )}
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field label={t("Meal plan")}>
-                    <select
-                      className={inputCls}
+                    <Select density="lg"
+                      
                       value={form.meal_plan}
-                      onChange={(e) => set("meal_plan", e.target.value)}
-                    >
+                      onChange={(e) => set("meal_plan", e.target.value)}>
                       <option value="">{t("Room only")}</option>
                       {options?.meal_plans.map((mp) => (
                         <option key={mp.name} value={mp.name}>
                           {translate(mp.label)} (+{cur()}
                           {inr(mp.price_per_adult)}{translate("/adult)")}</option>
                       ))}
-                    </select>
+                    </Select>
                   </Field>
                   {(options?.rate_plans.length ?? 0) > 0 && (
                     <Field label={t("Rate plan")}>
-                      <select
-                        className={inputCls}
+                      <Select density="lg"
+                        
                         value={form.rate_plan}
-                        onChange={(e) => set("rate_plan", e.target.value)}
-                      >
+                        onChange={(e) => set("rate_plan", e.target.value)}>
                         <option value="">
                           {companyPlan
                             ? `${t("Company rate")}: ${companyPlan.rate_plan_name}`
@@ -1820,18 +1792,17 @@ export function BookingDialog(props: {
                             {rp.code ? ` (${rp.code})` : ""}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </Field>
                   )}
                   <Field label={t("Voucher")}>
-                    <input
-                      className={inputCls}
+                    <Input density="lg"
+                      
                       value={form.voucher_code}
                       onChange={(e) =>
                         set("voucher_code", e.target.value.toUpperCase())
                       }
-                      placeholder={t("Optional code")}
-                    />
+                      placeholder={t("Optional code")}/>
                   </Field>
                 </div>
 
@@ -1892,18 +1863,17 @@ export function BookingDialog(props: {
                     )}
                     <div className="grid gap-3 sm:grid-cols-2">
                       <Field label={t("Amount collected")}>
-                        <input
+                        <Input density="lg"
                           type="number"
                           min={0}
                           step="0.01"
                           inputMode="decimal"
-                          className={inputCls}
+                          
                           value={walk.pay_amount}
                           onChange={(e) => {
                             setAmountTouched(true)
                             setW("pay_amount", e.target.value)
-                          }}
-                        />
+                          }}/>
                         <p className="mt-1.5 text-sm text-zinc-400">
                           {payAmount <= 0
                             ? t("Nothing collected now - the full amount stays on the bill.")
@@ -1916,12 +1886,11 @@ export function BookingDialog(props: {
                       </Field>
                       {walk.pay_mode !== "Cash" && (
                         <Field label={t("Reference")}>
-                          <input
-                            className={inputCls}
+                          <Input density="lg"
+                            
                             value={walk.pay_reference}
                             onChange={(e) => setW("pay_reference", e.target.value)}
-                            placeholder={t("Card slip / transfer ref (optional)")}
-                          />
+                            placeholder={t("Card slip / transfer ref (optional)")}/>
                         </Field>
                       )}
                     </div>
@@ -1931,12 +1900,11 @@ export function BookingDialog(props: {
                 {!walkIn && (<>
                 {moreRooms.length > 0 && (
                   <Field label={t("Group name")}>
-                    <input
-                      className={inputCls}
+                    <Input density="lg"
+                      
                       value={groupName}
                       onChange={(e) => setGroupName(e.target.value)}
-                      placeholder={t("e.g. Infosys offsite (optional)")}
-                    />
+                      placeholder={t("e.g. Infosys offsite (optional)")}/>
                   </Field>
                 )}
                 {moreRooms.map((r, i) => {
@@ -1950,8 +1918,8 @@ export function BookingDialog(props: {
                   >
                     <span className="w-full text-xs font-medium uppercase tracking-wider text-zinc-400">{translate("Room ")}{i + 2}
                     </span>
-                    <select
-                      className={`${inputCls} !w-auto flex-1`}
+                    <Select density="lg"
+                      className={"!w-auto flex-1"}
                       aria-label={translate("Room {v0} type", { v0: String(i + 2) })}
                       value={r.room_type}
                       onChange={(e) =>
@@ -1968,15 +1936,15 @@ export function BookingDialog(props: {
                           {saleSuffix(rt.name)}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     <label className="flex items-center gap-1 text-xs text-zinc-500">
                       {t("Qty")}
-                      <input
+                      <Input density="lg"
                         type="number"
                         min={1}
                         max={50}
                         aria-label={translate("Room {v0} quantity", { v0: String(i + 2) })}
-                        className={`${inputCls} !w-16`}
+                        className={"!w-16"}
                         value={r.count}
                         onChange={(e) =>
                           setMoreRooms((rs) =>
@@ -1996,8 +1964,8 @@ export function BookingDialog(props: {
                       />
                     </label>
                     {r.count === 1 && (
-                      <input
-                        className={`${inputCls} !w-auto min-w-36 flex-1`}
+                      <Input density="lg"
+                        className={"!w-auto min-w-36 flex-1"}
                         aria-label={translate("Room {v0} guest name", { v0: String(i + 2) })}
                         placeholder={t("Guest name (optional)")}
                         value={r.guest_name}
@@ -2015,7 +1983,7 @@ export function BookingDialog(props: {
                       max={sleeps(rt, "adults")}
                       aria-label={translate("Room {v0} adults", { v0: String(i + 2) })}
                       className="!w-32 shrink-0"
-                      inputClassName={inputCls}
+                      inputClassName={controlClass("lg")}
                       value={r.adults}
                       onChange={(n) =>
                         setMoreRooms((rs) =>
@@ -2023,8 +1991,8 @@ export function BookingDialog(props: {
                         )
                       }
                     />
-                    <select
-                      className={`${inputCls} !w-auto`}
+                    <Select density="lg"
+                      className={"!w-auto"}
                       aria-label={translate("Room {v0} meal plan", { v0: String(i + 2) })}
                       value={r.meal_plan}
                       onChange={(e) =>
@@ -2041,7 +2009,7 @@ export function BookingDialog(props: {
                           {translate(mp.label)}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     <button
                       className="rounded p-1.5 text-zinc-400 hover:text-rose-500"
                       aria-label={translate("Remove room {v0}", { v0: String(i + 2) })}
@@ -2146,8 +2114,8 @@ export function BookingDialog(props: {
 
                 <div className="grid gap-3 sm:grid-cols-3">
                   <Field label={translate("Booked via")}>
-                    <select
-                      className={inputCls}
+                    <Select density="lg"
+                      
                       value={via.site}
                       onChange={(e) =>
                         setVia({
@@ -2155,32 +2123,29 @@ export function BookingDialog(props: {
                           site: e.target.value,
                           pct: String(options?.ota_commission?.[e.target.value] ?? ""),
                         })
-                      }
-                    >
+                      }>
                       <option value="">{translate("Direct")}</option>
                       {options?.ota_channels?.map((c) => (
                         <option key={c} value={c}>{c}</option>
                       ))}
                       <option value="other">{translate("Other site…")}</option>
-                    </select>
+                    </Select>
                   </Field>
                   {via.site === "other" && (
                     <Field label={translate("Site name")}>
-                      <input
-                        className={inputCls}
+                      <Input density="lg"
+                        
                         value={via.other}
-                        onChange={(e) => setVia({ ...via, other: e.target.value })}
-                      />
+                        onChange={(e) => setVia({ ...via, other: e.target.value })}/>
                     </Field>
                   )}
                   {via.site && (
                     <>
                       <Field label={translate("OTA booking ref")}>
-                        <input
-                          className={inputCls}
+                        <Input density="lg"
+                          
                           value={via.ref}
-                          onChange={(e) => setVia({ ...via, ref: e.target.value })}
-                        />
+                          onChange={(e) => setVia({ ...via, ref: e.target.value })}/>
                       </Field>
                       <Field
                         label={
@@ -2189,21 +2154,19 @@ export function BookingDialog(props: {
                             : translate("Sold for (incl. tax)")
                         }
                       >
-                        <input
-                          className={inputCls}
+                        <Input density="lg"
+                          
                           inputMode="decimal"
                           placeholder={translate("Rate card price")}
                           value={via.total}
-                          onChange={(e) => setVia({ ...via, total: e.target.value })}
-                        />
+                          onChange={(e) => setVia({ ...via, total: e.target.value })}/>
                       </Field>
                       <Field label={translate("Commission %")}>
-                        <input
-                          className={inputCls}
+                        <Input density="lg"
+                          
                           inputMode="decimal"
                           value={via.pct}
-                          onChange={(e) => setVia({ ...via, pct: e.target.value })}
-                        />
+                          onChange={(e) => setVia({ ...via, pct: e.target.value })}/>
                       </Field>
                     </>
                   )}
@@ -2230,46 +2193,43 @@ export function BookingDialog(props: {
                     <div className="space-y-5 pb-2 pt-1">
                       <div className="grid gap-3 sm:grid-cols-2">
                         <Field label={translate("Company (bill corporate)")}>
-                          <select
-                            className={inputCls}
+                          <Select density="lg"
+                            
                             value={form.company}
-                            onChange={(e) => set("company", e.target.value)}
-                          >
+                            onChange={(e) => set("company", e.target.value)}>
                             <option value="">-</option>
                             {options?.companies.map((c) => (
                               <option key={c.name} value={c.name}>
                                 {c.company_name}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         </Field>
                         <Field label={translate("Travel agent")}>
-                          <select
-                            className={inputCls}
+                          <Select density="lg"
+                            
                             value={form.travel_agent}
                             onChange={(e) =>
                               set("travel_agent", e.target.value)
-                            }
-                          >
+                            }>
                             <option value="">-</option>
                             {options?.travel_agents.map((t) => (
                               <option key={t.name} value={t.name}>
                                 {t.agent_name} ({t.commission_pct}%)
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         </Field>
                         <Field label={translate("Market segment")}>
-                          <select
-                            className={inputCls}
+                          <Select density="lg"
+                            
                             value={form.market_segment}
-                            onChange={(e) => set("market_segment", e.target.value)}
-                          >
+                            onChange={(e) => set("market_segment", e.target.value)}>
                             <option value="">{form.company ? translate("Corporate") : "-"}</option>
                             {MARKET_SEGMENTS.map((m) => (
                               <option key={m} value={m}>{translate(m)}</option>
                             ))}
-                          </select>
+                          </Select>
                         </Field>
                       </div>
 
@@ -2330,14 +2290,13 @@ export function BookingDialog(props: {
                             <div className="space-y-3">
                               <div className="grid gap-3 sm:grid-cols-2">
                                 <Field label={translate("Booker name")}>
-                                  <input
-                                    className={inputCls}
+                                  <Input density="lg"
+                                    
                                     value={form.booked_by_name}
                                     onChange={(e) =>
                                       set("booked_by_name", e.target.value)
                                     }
-                                    placeholder={translate("Who arranged this stay")}
-                                  />
+                                    placeholder={translate("Who arranged this stay")}/>
                                 </Field>
                                 <Field label={translate("Booker phone")}>
                                   <PhoneInput
@@ -2351,13 +2310,12 @@ export function BookingDialog(props: {
                               </div>
                               <div className="grid gap-3 sm:grid-cols-2">
                                 <Field label={translate("Relation")}>
-                                  <select
-                                    className={inputCls}
+                                  <Select density="lg"
+                                    
                                     value={form.booker_relation}
                                     onChange={(e) =>
                                       set("booker_relation", e.target.value)
-                                    }
-                                  >
+                                    }>
                                     <option value="">-</option>
                                     {[
                                       "Assistant",
@@ -2367,35 +2325,33 @@ export function BookingDialog(props: {
                                     ].map((r) => (
                                       <option key={r} value={r}>{translate(r)}</option>
                                     ))}
-                                  </select>
+                                  </Select>
                                 </Field>
                                 <Field label={translate("Send links & updates to")}>
-                                  <select
-                                    className={inputCls}
+                                  <Select density="lg"
+                                    
                                     value={form.contact_preference}
                                     onChange={(e) =>
                                       set("contact_preference", e.target.value)
-                                    }
-                                  >
+                                    }>
                                     <option value="Booker">{translate("Booker")}</option>
                                     <option value="Guest">{translate("Guest")}</option>
                                     <option value="Both">{translate("Both")}</option>
-                                  </select>
+                                  </Select>
                                 </Field>
                               </div>
                             </div>
                           )}
 
                           <Field label={translate("Special requests")}>
-                            <textarea
-                              className={inputCls}
+                            <Textarea density="lg"
+                              
                               rows={2}
                               placeholder={translate("e.g. prayer mat, high floor, allergy notes")}
                               value={extra.special_requests}
                               onChange={(e) =>
                                 setX("special_requests", e.target.value)
-                              }
-                            />
+                              }/>
                           </Field>
                           <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
                             {(
@@ -2427,62 +2383,57 @@ export function BookingDialog(props: {
                           {extra.pickup_required && (
                             <div className="grid gap-3 sm:grid-cols-2">
                               <Field label={translate("Arrival mode")}>
-                                <select
-                                  className={inputCls}
+                                <Select density="lg"
+                                  
                                   value={extra.arrival_mode}
                                   onChange={(e) =>
                                     setX("arrival_mode", e.target.value)
-                                  }
-                                >
+                                  }>
                                   <option value=""> - </option>
                                   <option value={"Air"}>{translate("Air")}</option>
                                   <option value={"Road"}>{translate("Road")}</option>
                                   <option value={"Rail"}>{translate("Rail")}</option>
                                   <option value={"Sea"}>{translate("Sea")}</option>
                                   <option value={"Own vehicle"}>{translate("Own vehicle")}</option>
-                                </select>
+                                </Select>
                               </Field>
                               <Field label={translate("Flight / train no.")}>
-                                <input
-                                  className={inputCls}
+                                <Input density="lg"
+                                  
                                   value={extra.arrival_ref}
                                   onChange={(e) =>
                                     setX("arrival_ref", e.target.value)
-                                  }
-                                />
+                                  }/>
                               </Field>
                               <Field label={translate("Arrival time")}>
-                                <input
+                                <Input density="lg"
                                   type="datetime-local"
-                                  className={inputCls}
+                                  
                                   value={extra.arrival_datetime}
                                   onChange={(e) =>
                                     setX("arrival_datetime", e.target.value)
-                                  }
-                                />
+                                  }/>
                               </Field>
                               <Field label={translate("Extra beds")}>
-                                <input
+                                <Input density="lg"
                                   type="number"
                                   min={0}
-                                  className={inputCls}
+                                  
                                   value={extra.extra_beds}
                                   onChange={(e) =>
                                     setX("extra_beds", Number(e.target.value))
-                                  }
-                                />
+                                  }/>
                               </Field>
                             </div>
                           )}
                           <div className="grid gap-3 sm:grid-cols-2">
                             <Field label={translate("Purpose of visit")}>
-                              <select
-                                className={inputCls}
+                              <Select density="lg"
+                                
                                 value={extra.purpose}
                                 onChange={(e) =>
                                   setX("purpose", e.target.value)
-                                }
-                              >
+                                }>
                                 <option value=""> - </option>
                                 <option value={"Leisure"}>{translate("Leisure")}</option>
                                 <option value={"Business"}>{translate("Business")}</option>
@@ -2491,22 +2442,21 @@ export function BookingDialog(props: {
                                 <option value={"Pilgrimage"}>{translate("Pilgrimage")}</option>
                                 <option value={"Crew"}>{translate("Crew")}</option>
                                 <option value={"Other"}>{translate("Other")}</option>
-                              </select>
+                              </Select>
                             </Field>
                             <Field label={translate("Guest category")}>
-                              <select
-                                className={inputCls}
+                              <Select density="lg"
+                                
                                 value={extra.guest_category}
                                 onChange={(e) =>
                                   setX("guest_category", e.target.value)
-                                }
-                              >
+                                }>
                                 <option value="">{translate("Standard")}</option>
                                 <option value={"VIP"}>{translate("VIP")}</option>
                                 <option value={"Corporate"}>{translate("Corporate")}</option>
                                 <option value={"Complimentary"}>{translate("Complimentary")}</option>
                                 <option value={"Crew"}>{translate("Crew")}</option>
-                              </select>
+                              </Select>
                             </Field>
                           </div>
                         </>

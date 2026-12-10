@@ -36,6 +36,7 @@ import {
   useStepFlow,
   type FlowStep,
 } from "./StepFlow"
+import { Input, Select, Textarea } from "./ui/input"
 
 
 /* Guided check-in: one decision per screen, in the property's order
@@ -274,10 +275,6 @@ const hkTone: Record<string, string> = {
   Inspected: "border-accent-400 bg-accent-50 text-brand-800",
   Dirty: "border-accent-500 bg-accent-100 text-brand-900",
 }
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-base sm:text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 const who = (u?: string | null) => (u ?? "").split("@")[0]
 const when = (d?: string | null) => (d ? d.replace("T", " ").slice(0, 16) : "")
@@ -835,8 +832,8 @@ export default function CheckInDialog(props: {
                 ).map(([k, label, type]) => (
                   <label key={k} className="block">
                     <span className="mb-1 block text-sm font-medium text-zinc-500">{translateUI(label)}</span>
-                    <input
-                      className={inputCls}
+                    <Input density="lg"
+                      
                       type={type}
                       value={details[k]}
                       onChange={(e) => {
@@ -852,40 +849,37 @@ export default function CheckInDialog(props: {
                           const tidy = normalizeNationality(e.target.value)
                           if (tidy !== e.target.value) setDetails((d) => ({ ...d, nationality: tidy }))
                         },
-                      })}
-                    />
+                      })}/>
                   </label>
                 ))}
                 <NationalityList id="checkin-nationalities" />
                 <label className="block">
                   <span className="mb-1 block text-sm font-medium text-zinc-500">{t("ID type")}</span>
-                  <select
-                    className={inputCls}
+                  <Select density="lg"
+                    
                     value={details.id_type}
                     onChange={(e) => {
                       setDetails((d) => ({ ...d, id_type: e.target.value }))
                       setDetailsDirty(true)
-                    }}
-                  >
+                    }}>
                     <option value="">{t("Choose…")}</option>
                     {flow.vocabulary.id_types.map((x) => (
                       <option key={x} value={x}>{t(x)}</option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label className="block sm:col-span-2">
                   <span className="mb-1 block text-sm font-medium text-zinc-500">
                     {flow.guest.id_number ? t("New ID number (leave empty to keep)") : t("ID number")}
                   </span>
-                  <input
-                    className={inputCls}
+                  <Input density="lg"
+                    
                     value={details.id_number}
                     autoComplete="off"
                     onChange={(e) => {
                       setDetails((d) => ({ ...d, id_number: e.target.value }))
                       setDetailsDirty(true)
-                    }}
-                  />
+                    }}/>
                 </label>
               </div>
               <IdDocumentField
@@ -923,19 +917,18 @@ export default function CheckInDialog(props: {
                   <div className="grid gap-3 sm:grid-cols-3">
                     <label className="block">
                       <span className="mb-1 block text-sm font-medium text-zinc-500">{t("Visa type")}</span>
-                      <select
-                        className={inputCls}
+                      <Select density="lg"
+                        
                         value={details.visa_type}
                         onChange={(e) => {
                           setDetails((d) => ({ ...d, visa_type: e.target.value }))
                           setDetailsDirty(true)
-                        }}
-                      >
+                        }}>
                         <option value="">{t("Choose…")}</option>
                         {(flow.vocabulary.visa_types ?? []).map((v) => (
                           <option key={v} value={v}>{t(v)}</option>
                         ))}
-                      </select>
+                      </Select>
                     </label>
                     <label className="block">
                       <span className="mb-1 block text-sm font-medium text-zinc-500">
@@ -943,27 +936,25 @@ export default function CheckInDialog(props: {
                           ? t("New visa number (leave empty to keep)")
                           : t(flow.vocabulary.visa_number_label)}
                       </span>
-                      <input
-                        className={inputCls}
+                      <Input density="lg"
+                        
                         value={details.visa_number}
                         autoComplete="off"
                         onChange={(e) => {
                           setDetails((d) => ({ ...d, visa_number: e.target.value }))
                           setDetailsDirty(true)
-                        }}
-                      />
+                        }}/>
                     </label>
                     <label className="block">
                       <span className="mb-1 block text-sm font-medium text-zinc-500">{t("Valid until")}</span>
-                      <input
-                        className={inputCls}
+                      <Input density="lg"
+                        
                         type="date"
                         value={details.visa_expiry_date}
                         onChange={(e) => {
                           setDetails((d) => ({ ...d, visa_expiry_date: e.target.value }))
                           setDetailsDirty(true)
-                        }}
-                      />
+                        }}/>
                     </label>
                   </div>
                   {flow.guest.name && flow.guest.keeps_id_images && (
@@ -1238,7 +1229,7 @@ export default function CheckInDialog(props: {
                   <span className="mb-1 block text-sm font-medium text-zinc-500">
                     {t("Key card numbers (optional)")}
                   </span>
-                  <input className={inputCls} value={keyCards} onChange={(e) => setKeyCards(e.target.value)} />
+                  <Input density="lg" value={keyCards} onChange={(e) => setKeyCards(e.target.value)}/>
                 </label>
               )}
               {keyMessage && (
@@ -1282,14 +1273,14 @@ export default function CheckInDialog(props: {
               {flow.request_presets.filter((p) => p.priced && requests.includes(p.key)).map((p) => (
                 <label key={p.key} className="flex items-center gap-2 text-sm">
                   <span className="w-40 text-zinc-600">{t("Price for {what}", { what: t(REQUEST_LABEL[p.key] ?? p.label) })}</span>
-                  <input className={cn(inputCls, "w-36")} inputMode="decimal" placeholder={t("Free")}
+                  <Input density="lg" className={"w-36"} inputMode="decimal" placeholder={t("Free")}
                     value={prices[p.key] ?? ""}
                     onChange={(e) => setPrices((x) => ({ ...x, [p.key]: e.target.value.replace(/[^0-9.]/g, "") }))} />
                 </label>
               ))}
               <label className="block">
                 <span className="mb-1 block text-sm font-medium text-zinc-500">{t("Anything else (optional)")}</span>
-                <textarea className={inputCls} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+                <Textarea density="lg" rows={3} value={note} onChange={(e) => setNote(e.target.value)}/>
               </label>
               <p className="text-sm text-zinc-400">
                 {t("Each request becomes a task for the right team. A price goes on the guest's bill.")}
@@ -1319,7 +1310,7 @@ export default function CheckInDialog(props: {
               {allowCharges === false && (
                 <label className="block">
                   <span className="mb-1 block text-sm font-medium text-zinc-500">{t("Why (optional)")}</span>
-                  <input className={inputCls} value={chargesReason} onChange={(e) => setChargesReason(e.target.value)} />
+                  <Input density="lg" value={chargesReason} onChange={(e) => setChargesReason(e.target.value)}/>
                 </label>
               )}
             </div>

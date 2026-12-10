@@ -25,6 +25,7 @@ import {
 } from "../components/ui/card"
 import { CardNetworkPicker } from "../components/CardNetworkPicker"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
+import { Input, Select } from "../components/ui/input"
 
 
 const inr = (n: unknown) =>
@@ -186,10 +187,6 @@ const CHARGE_TYPES = [
   "Food & Beverage", "Minibar", "Laundry", "Spa", "Taxi",
   "Early Check-in", "Late Checkout", "Pet Charge", "Stolen / Damaged Items", "Misc",
 ]
-
-const inputCls =
-  "rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 interface SiblingFolio {
   name: string
@@ -777,7 +774,7 @@ export default function FolioView() {
                 {bills.map((b) => (
                   <label key={b.name} className="flex items-center gap-2">
                     <span className="w-40 truncate">{b.bill_to_name}</span>
-                    <input className={`${inputCls} w-20`} type="number" min={0} max={100}
+                    <Input density="sm" fluid className={"w-20"} type="number" min={0} max={100}
                       value={pct(b.name)} onChange={(e) => setShares({ ...shares, [b.name]: e.target.value })} />
                     <span className="text-zinc-500">%</span>
                   </label>
@@ -1054,8 +1051,7 @@ export default function FolioView() {
                         {one && (
                           <span className="inline-flex items-center gap-1.5 text-xs text-zinc-600">
                             <span>· {t("move only")}</span>
-                            <input
-                              className="w-24 rounded-md border border-zinc-300 bg-white px-2 py-1 text-sm"
+                            <Input density="sm" fluid className="w-24"
                               aria-label={t("Part to move (percent, or {cur} before {tax})", { cur: cur(), tax: taxLabel() })}
                               placeholder={t("30% or 1500")}
                               value={partVal}
@@ -1203,8 +1199,8 @@ export default function FolioView() {
                               {c.charge_type !== "Allowance" && !voided &&
                                 (voidFor === c.name ? (
                                   <span className="mr-1.5 inline-flex items-center gap-1">
-                                    <input
-                                      className={`${inputCls} w-52`}
+                                    <Input density="sm" fluid
+                                      className={"w-52"}
                                       placeholder={t("Reason (required - goes on the record)")}
                                       value={voidReason}
                                       onChange={(e) => setVoidReason(e.target.value)}
@@ -1357,11 +1353,11 @@ export default function FolioView() {
               {fxRates.length > 0 && (
                 <label className="flex items-center justify-end gap-2 text-xs text-zinc-500 print:hidden">
                   {t("Show in")}
-                  <select className="rounded border border-zinc-200 px-1.5 py-0.5"
+                  <Select density="sm" fluid
                     value={showIn} onChange={(e) => setShowIn(e.target.value)}>
                     <option value="">{t("Hotel currency only")}</option>
                     {fxRates.map((r) => <option key={r.currency}>{r.currency}</option>)}
-                  </select>
+                  </Select>
                 </label>
               )}
               {shown && (
@@ -1433,13 +1429,13 @@ export default function FolioView() {
               </ul>
               {refund ? (
                 <div className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-rose-200 bg-rose-50 p-2">
-                  <input className={`${inputCls} w-24`} type="number" placeholder={translate(cur())}
+                  <Input density="sm" fluid className={"w-24"} type="number" placeholder={translate(cur())}
                     value={refund.amount} onChange={(e) => setRefund({ ...refund, amount: e.target.value })} />
-                  <select className={inputCls} value={refund.mode}
+                  <Select density="sm" fluid  value={refund.mode}
                     onChange={(e) => setRefund({ ...refund, mode: e.target.value })}>
                     {PAY_MODES.map((m) => <option key={m} value={m}>{translate(m)}</option>)}
-                  </select>
-                  <input className={`${inputCls} flex-1`} placeholder={t("Reason (required - e.g. deposit returned)")}
+                  </Select>
+                  <Input density="sm" fluid className={"flex-1"} placeholder={t("Reason (required - e.g. deposit returned)")}
                     value={refund.reason} onChange={(e) => setRefund({ ...refund, reason: e.target.value })} />
                   <Button variant="outline" className="text-rose-600" disabled={busy || !refund.amount || !refund.reason.trim()}
                     onClick={() => act(async () => {
@@ -1500,27 +1496,26 @@ export default function FolioView() {
               <CardTitle>{t("Post a charge")}</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-wrap items-end gap-2">
-              <select
-                className={inputCls}
+              <Select density="sm" fluid
+                
                 value={charge.charge_type}
                 onChange={(e) =>
                   setCharge({ ...charge, charge_type: e.target.value })
-                }
-              >
+                }>
                 {CHARGE_TYPES.map((ct) => (
                   <option key={ct} value={ct}>{t(ct)}</option>
                 ))}
-              </select>
-              <input
-                className={`${inputCls} flex-1`}
+              </Select>
+              <Input density="sm" fluid
+                className={"flex-1"}
                 placeholder={t("Description")}
                 value={charge.description}
                 onChange={(e) =>
                   setCharge({ ...charge, description: e.target.value })
                 }
               />
-              <input
-                className={`${inputCls} w-24`}
+              <Input density="sm" fluid
+                className={"w-24"}
                 type="number"
                 placeholder={translate(`${cur()}`)}
                 value={charge.amount}
@@ -1538,14 +1533,13 @@ export default function FolioView() {
                   <span className="ml-1 text-xs text-zinc-400">{t("(F&B rate)")}</span>
                 </span>
               ) : (
-                <select
-                  className={inputCls}
+                <Select density="sm" fluid
+                  
                   aria-label={t("{tax} rate", { tax: taxLabel() })}
                   value={shownRate}
                   onChange={(e) =>
                     setCharge({ ...charge, gst_rate: e.target.value })
-                  }
-                >
+                  }>
                   {shownRate === "" && (
                     <option value="" disabled>{t("Pick {tax} rate", { tax: taxLabel() })}</option>
                   )}
@@ -1554,7 +1548,7 @@ export default function FolioView() {
                       {t("{tax} {rate}%", { tax: taxLabel(), rate: r })}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
               {sellsAlcohol() && (
               <label className="flex items-center gap-1.5 text-sm text-zinc-600">
@@ -1615,8 +1609,8 @@ export default function FolioView() {
                   </span>
                 </div>
                 <div className="flex flex-wrap items-end gap-2">
-                  <input
-                    className={`${inputCls} w-24`}
+                  <Input density="sm" fluid
+                    className={"w-24"}
                     type="number"
                     placeholder={translate(`${cur()}`)}
                     value={allowance.amount}
@@ -1625,35 +1619,33 @@ export default function FolioView() {
                     }
                   />
                   {!noTax && (
-                  <select
-                    className={inputCls}
+                  <Select density="sm" fluid
+                    
                     value={allowance.gst_rate}
                     onChange={(e) =>
                       setAllowance({ ...allowance, gst_rate: e.target.value })
-                    }
-                  >
+                    }>
                     {rates.map((n) => String(n)).map((r) => (
                       <option key={r} value={r}>
                         {t("{tax} {rate}%", { tax: taxLabel(), rate: r })}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   )}
                   {adjustCodes.length > 0 && (
-                    <select
-                      className={inputCls}
+                    <Select density="sm" fluid
+                      
                       aria-label={t("Allowance reason")}
                       value={allowance.reason_code}
-                      onChange={(e) => setAllowance({ ...allowance, reason_code: e.target.value })}
-                    >
+                      onChange={(e) => setAllowance({ ...allowance, reason_code: e.target.value })}>
                       <option value="">{t("Reason…")}</option>
                       {adjustCodes.map((c) => (
                         <option key={c.name} value={c.name}>{translate(c.description)}</option>
                       ))}
-                    </select>
+                    </Select>
                   )}
-                  <input
-                    className={`${inputCls} min-w-40 flex-1`}
+                  <Input density="sm" fluid
+                    className={"min-w-40 flex-1"}
                     placeholder={allowance.reason_code ? t("Details (optional)") : t("Reason (required)")}
                     value={allowance.reason}
                     onChange={(e) =>
@@ -1661,8 +1653,8 @@ export default function FolioView() {
                     }
                   />
                   {allowancePin !== null && (
-                    <input
-                      className={`${inputCls} w-24`}
+                    <Input density="sm" fluid
+                      className={"w-24"}
                       type="password" inputMode="numeric" autoComplete="off" autoFocus
                       value={allowancePin}
                       onChange={(e) => setAllowancePin(e.target.value.replace(/\D/g, "").slice(0, 8))}
@@ -1730,14 +1722,14 @@ export default function FolioView() {
                     ))}
                   </ul>
                   <div className="flex flex-wrap items-end gap-2">
-                    <input
-                      className={`${inputCls} min-w-40 flex-1`}
+                    <Input density="sm" fluid
+                      className={"min-w-40 flex-1"}
                       placeholder={t("Reason (required)")}
                       value={correction.reason}
                       onChange={(e) => setCorrection({ ...correction, reason: e.target.value })}
                     />
-                    <input
-                      className={`${inputCls} w-28`}
+                    <Input density="sm" fluid
+                      className={"w-28"}
                       type="password"
                       inputMode="numeric"
                       autoComplete="off"
@@ -1772,33 +1764,31 @@ export default function FolioView() {
               <CardTitle>{t("Record a payment")}</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-wrap items-end gap-2">
-              <select
-                className={inputCls}
+              <Select density="sm" fluid
+                
                 value={payment.kind}
                 title={t("What this money is: against the bill, an advance, or a refundable deposit")}
-                onChange={(e) => setPayment({ ...payment, kind: e.target.value })}
-              >
+                onChange={(e) => setPayment({ ...payment, kind: e.target.value })}>
                 {["Payment", "Advance", ...(fxRate ? [] : ["Security Deposit"])].map((k) => (
                   <option key={k} value={k}>{t(k)}</option>
                 ))}
-              </select>
-              <select
-                className={inputCls}
+              </Select>
+              <Select density="sm" fluid
+                
                 value={payment.mode}
-                onChange={(e) => setPayment({ ...payment, mode: e.target.value })}
-              >
+                onChange={(e) => setPayment({ ...payment, mode: e.target.value })}>
                 {payModes.map((m) => (
                   <option key={m} value={m}>{t(m)}</option>
                 ))}
-              </select>
+              </Select>
               {isCard(payment.mode) && (
                 <div className="basis-full">
                   <CardNetworkPicker network={payment.network} last4={payment.last4} onChange={(patch) => setPayment({ ...payment, ...patch })} />
                 </div>
               )}
               {fxRates.length > 0 && (
-                <select
-                  className={inputCls}
+                <Select density="sm" fluid
+                  
                   value={payment.currency}
                   title={t("Currency the guest pays in")}
                   onChange={(e) => {
@@ -1807,14 +1797,13 @@ export default function FolioView() {
                     const mode = currency && !["Cash", "Bank Transfer"].includes(payment.mode) ? "Cash" : payment.mode
                     setPayment({ ...payment, currency, mode, amount: "",
                       kind: currency && payment.kind === "Security Deposit" ? "Payment" : payment.kind })
-                  }}
-                >
+                  }}>
                   <option value="">{locale().currency}</option>
                   {fxRates.map((r) => <option key={r.currency}>{r.currency}</option>)}
-                </select>
+                </Select>
               )}
-              <input
-                className={`${inputCls} w-28`}
+              <Input density="sm" fluid
+                className={"w-28"}
                 type="number"
                 placeholder={fxRate ? payment.currency : translate(`${cur()}`)}
                 value={payment.amount}
@@ -1822,8 +1811,8 @@ export default function FolioView() {
                   setPayment({ ...payment, amount: e.target.value })
                 }
               />
-              <input
-                className={`${inputCls} flex-1`}
+              <Input density="sm" fluid
+                className={"flex-1"}
                 placeholder={t("Reference (optional)")}
                 value={payment.reference}
                 onChange={(e) =>

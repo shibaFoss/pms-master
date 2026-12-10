@@ -364,7 +364,7 @@ export default function RoomAssets() {
                           <span className={cn("font-semibold tabular-nums", Object.keys(short).length > 0 && "text-rose-700")}>
                             {r.room_number}
                           </span>
-                          <span className={cn("whitespace-nowrap text-[10px] font-normal", leaving.has(r.name) ? "text-violet-700" : "text-zinc-400")}>
+                          <span className={cn("whitespace-nowrap text-xs font-normal", leaving.has(r.name) ? "text-violet-700" : "text-zinc-400")}>
                             {leaving.has(r.name)
                               ? t("leaving today")
                               : last

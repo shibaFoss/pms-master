@@ -9,6 +9,7 @@ import { asset } from "./lib/asset"
 import { AuthProvider } from "./lib/auth"
 import { CashierAuthProvider } from "./lib/cashierAuth"
 import { ROUTER_BASENAME } from "./lib/routing"
+import { ToastProvider } from "./components/ui/toast"
 
 initTheme()
 
@@ -46,7 +47,9 @@ function mount() {
       <BrowserRouter basename={ROUTER_BASENAME}>
         <AuthProvider>
           <CashierAuthProvider>
+            <ToastProvider>
             <App />
+          </ToastProvider>
           </CashierAuthProvider>
         </AuthProvider>
       </BrowserRouter>

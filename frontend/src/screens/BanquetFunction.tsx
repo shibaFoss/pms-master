@@ -1260,7 +1260,7 @@ function ItemsTab({
                             }}
                           />
                           <label
-                            className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-zinc-500"
+                            className="mt-0.5 flex items-center justify-end gap-1 text-xs text-zinc-500"
                             title={translate("Agreed rate already includes tax")}
                           >
                             <input

@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react"
 import { useSearchParams } from "react-router-dom"
-import { Columns3, Download, Plus, Search, Trash2 } from "lucide-react"
+import { Columns3, Download, Plus, Trash2 } from "lucide-react"
 import { Sheet } from "./ui/sheet"
 import { call, getCurrentProperty } from "../lib/api"
 import {
@@ -34,6 +34,7 @@ import { formPayload, isLocked } from "../lib/formPayload"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
 import { useAuth } from "../lib/auth"
 import { downloadCsv } from "../lib/csv"
+import { Input, Select, SearchInput } from "./ui/input"
 
 const BACKDATE_ROLES = ["Finance", "Hotel Admin", "System Manager", "Administrator"]
 
@@ -183,11 +184,6 @@ export interface ScreenConfig {
   }>
 }
 
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600 " +
-  "disabled:bg-zinc-50 disabled:text-zinc-400"
-
 function parseTags(value: unknown): string[] {
   if (Array.isArray(value))
     return value.map((x) => String(x).trim()).filter(Boolean)
@@ -240,13 +236,12 @@ function SourceSelect(props: {
   if (adding)
     return (
       <div className="flex gap-2">
-        <input
+        <Input density="sm"
           autoFocus
-          className={inputCls}
+          
           value={cur}
           placeholder={t(spec.allowNew ?? "")}
-          onChange={(e) => onChange(e.target.value)}
-        />
+          onChange={(e) => onChange(e.target.value)}/>
         <button
           type="button"
           className="text-xs text-zinc-500 hover:text-zinc-700"
@@ -257,16 +252,15 @@ function SourceSelect(props: {
       </div>
     )
   return (
-    <select
-      className={inputCls}
+    <Select density="sm"
+      
       value={cur}
       onChange={(e) => {
         if (e.target.value === NEW) {
           onChange("")
           setAdding(true)
         } else onChange(e.target.value)
-      }}
-    >
+      }}>
       <option value="">-</option>
       {cur && !opts.some((o) => o.value === cur) && <option value={cur}>{cur}</option>}
       {opts.map((o) => (
@@ -275,7 +269,7 @@ function SourceSelect(props: {
         </option>
       ))}
       {spec.allowNew && <option value={NEW}>{t(spec.allowNew)}</option>}
-    </select>
+    </Select>
   )
 }
 const NEW = "__new__"
@@ -321,33 +315,31 @@ function FieldInput(props: {
           <SourceSelect spec={spec} value={value} onChange={onChange} t={t} />
         )
       return (
-        <select
-          className={inputCls}
+        <Select density="sm"
+          
           value={String(value ?? "")}
-          onChange={(e) => onChange(e.target.value)}
-        >
+          onChange={(e) => onChange(e.target.value)}>
           <option value="">-</option>
           {masterOpts.map((o) => (
             <option key={o} value={o}>
               {t(o)}
             </option>
           ))}
-        </select>
+        </Select>
       )
     case "link":
       return (
-        <select
-          className={inputCls}
+        <Select density="sm"
+          
           value={String(value ?? "")}
-          onChange={(e) => onChange(e.target.value)}
-        >
+          onChange={(e) => onChange(e.target.value)}>
           <option value="">-</option>
           {(props.linkOptions[spec.linkDoctype ?? ""] ?? []).map((o) => (
             <option key={o} value={o}>
               {o}
             </option>
           ))}
-        </select>
+        </Select>
       )
     case "check":
       return (
@@ -368,41 +360,38 @@ function FieldInput(props: {
       )
     case "date":
       return (
-        <input
+        <Input density="sm"
           type="date"
-          className={inputCls}
+          
           value={String(value ?? "")}
           min={spec.notPast && !canBackdate ? isoToday() : undefined}
-          onChange={(e) => onChange(e.target.value)}
-        />
+          onChange={(e) => onChange(e.target.value)}/>
       )
     case "int":
     case "float":
     case "currency":
       return (
-        <input
+        <Input density="sm"
           type="number"
-          className={inputCls}
+          
           value={value === null || value === undefined ? "" : Number(value)}
           onChange={(e) =>
             onChange(e.target.value === "" ? null : Number(e.target.value))
-          }
-        />
+          }/>
       )
     case "readonly":
       return (
-        <input className={inputCls} disabled value={String(value ?? "")} />
+        <Input density="sm" disabled value={String(value ?? "")}/>
       )
     case "password":
       // a stored secret is never shown nor sent back: always empty on open
       return (
-        <input
+        <Input density="sm"
           type="password"
           autoComplete="new-password"
-          className={inputCls}
+          
           value={String(value ?? "")}
-          onChange={(e) => onChange(e.target.value)}
-        />
+          onChange={(e) => onChange(e.target.value)}/>
       )
     case "image":
       return (
@@ -431,8 +420,8 @@ function FieldInput(props: {
       const suggests = !!spec.optionsFrom || (spec.type === "data" && !!spec.options)
       return (
         <>
-          <input
-            className={inputCls}
+          <Input density="sm"
+            
             disabled={props.locked}
             list={suggests ? `masters-${spec.field}` : undefined}
             value={selected?.label ?? rawValue}
@@ -441,8 +430,7 @@ function FieldInput(props: {
               const suggestion = suggestions.find((option) => option.label === entered)
               // Store the master value; free text remains available for new categories.
               onChange(suggestion?.value ?? entered)
-            }}
-          />
+            }}/>
           {suggests && suggestions.length > 0 && (
             <datalist id={`masters-${spec.field}`}>
               {suggestions.map((option) => (
@@ -759,24 +747,19 @@ export function ResourceScreen({
         )}
         <div className="mb-4 flex flex-wrap items-center gap-2">
             {config.searchFields?.length ? (
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-2 size-4 text-zinc-400" />
-                <input
+              <SearchInput density="sm" className="w-56"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={t("Search…")}
-                  className="w-56 rounded-lg border border-zinc-300 bg-white py-1.5 pl-8 pr-3 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
                 />
-              </div>
             ) : null}
             {config.filters?.map((f) => (
-              <select
+              <Select density="sm" fluid
                 key={f.field}
                 value={filterVals[f.field] ?? ""}
                 onChange={(e) =>
                   setFilterVals((v) => ({ ...v, [f.field]: e.target.value }))
                 }
-                className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
               >
                 <option value="">{t("{label}: all", { label: t(f.label) })}</option>
                 {f.options
@@ -790,23 +773,23 @@ export function ResourceScreen({
                         {o.label}
                       </option>
                     ))}
-              </select>
+              </Select>
             ))}
             {config.dateFilter && (
               <div className="flex items-center gap-1.5 text-sm text-zinc-500">
                 <span className="text-xs">{t(config.dateFilter.label)}</span>
-                <input
+                <Input density="sm" fluid
                   type="date"
                   aria-label={(`${t(config.dateFilter.label)} ${t("from")}`)}
-                  className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
+                  
                   value={dateFrom}
                   onChange={(e) => setDateFrom(e.target.value)}
                 />
                 <span className="text-xs">{t("to")}</span>
-                <input
+                <Input density="sm" fluid
                   type="date"
                   aria-label={(`${t(config.dateFilter.label)} ${t("to")}`)}
-                  className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
+                  
                   value={dateTo}
                   onChange={(e) => setDateTo(e.target.value)}
                 />

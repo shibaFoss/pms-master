@@ -18,6 +18,7 @@ import FolioDiscount from "./FolioDiscount"
 import { CardNetworkPicker } from "./CardNetworkPicker"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
 import { RoomItemsCheck } from "./RoomItemsCheck"
+import { Input, Select, Textarea } from "./ui/input"
 
 
 /* Guided check-out, one stay at a time:
@@ -249,10 +250,6 @@ type StepKey = "early" | "review" | "late" | "company" | "settle" | "guest" | "c
 
 const GROUP_ORDER = ["Room", "Restaurant", "Laundry", "Spa", "Damages", "Discounts", "Extras"]
 const EPS = 0.009
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 function Section(props: { title: string; tone?: "warn" | "info" | "ok"; children: ReactNode }) {
   useUILanguage()
@@ -1006,14 +1003,13 @@ export default function CheckOutDialog(props: {
                             )}
                             {b.pay_modes.length > 0 && (
                               <>
-                                <select
+                                <Select density="sm" fluid
                                   aria-label={t("Payment mode")}
-                                  className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
                                   value={outletModes[b.name] || b.pay_modes[0]}
                                   onChange={(e) => setOutletModes((m) => ({ ...m, [b.name]: e.target.value }))}
                                 >
                                   {b.pay_modes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
-                                </select>
+                                </Select>
                                 {isCard(outletModes[b.name] || b.pay_modes[0]) && (
                                   <CardNetworkPicker network={outletCards[b.name]?.network} last4={outletCards[b.name]?.last4}
                                     onChange={(patch) => setOutletCards((c) => ({ ...c, [b.name]: { ...c[b.name], ...patch } }))} />
@@ -1130,7 +1126,7 @@ export default function CheckOutDialog(props: {
                       {t("Charge for the unused nights")}
                       {!early.can_override && ` · ${t("property policy")}`}
                     </span>
-                    <select className={inputCls} value={earlyFee || early.policy}
+                    <Select density="md"  value={earlyFee || early.policy}
                       disabled={!early.can_override}
                       onChange={(e) => setEarlyFee(e.target.value as EarlyFee)}>
                       {EARLY_FEES.map((f) => (
@@ -1140,7 +1136,7 @@ export default function CheckOutDialog(props: {
                           {f === early.policy ? ` · ${t("policy")}` : ""}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     {early.can_override && earlyFee && earlyFee !== early.policy && (
                       <span className="mt-1 block text-amber-700">
                         {t("Differs from the property policy: the reason below is logged.")}
@@ -1149,9 +1145,9 @@ export default function CheckOutDialog(props: {
                   </label>
                   <label className="block text-xs">
                     <span className="mb-1 block text-zinc-500">{t("Reason")}</span>
-                    <input className={inputCls} value={earlyReason}
+                    <Input density="md"  value={earlyReason}
                       placeholder={t("Flight changed, family emergency…")}
-                      onChange={(e) => setEarlyReason(e.target.value)} />
+                      onChange={(e) => setEarlyReason(e.target.value)}/>
                   </label>
                   <Button disabled={busy || !earlyReason.trim()} onClick={() => void shortenStay()}>
                     {t("Shorten the stay")}
@@ -1181,20 +1177,20 @@ export default function CheckOutDialog(props: {
                   <div className="mt-3 grid gap-2 sm:grid-cols-3">
                     <label className="block text-xs">
                       <span className="mb-1 block text-zinc-500">{t("Amount")}</span>
-                      <input className={inputCls} type="number" min="0" inputMode="decimal"
-                        value={lateAmt} onChange={(e) => setLateAmt(e.target.value)} />
+                      <Input density="md"  type="number" min="0" inputMode="decimal"
+                        value={lateAmt} onChange={(e) => setLateAmt(e.target.value)}/>
                     </label>
                     <label className="block text-xs">
                       <span className="mb-1 block text-zinc-500">{t("Tax rate")}</span>
-                      <select className={inputCls} value={lateRate} onChange={(e) => setLateRate(e.target.value)}>
+                      <Select density="md" value={lateRate} onChange={(e) => setLateRate(e.target.value)}>
                         {Array.from(new Set([...(loc.tax_rates ?? []), ctx.late_checkout.tax_rate])).map((n) => (
                           <option key={n} value={String(n)}>{n}%</option>
                         ))}
-                      </select>
+                      </Select>
                     </label>
                     <label className="block text-xs">
                       <span className="mb-1 block text-zinc-500">{t("Description")}</span>
-                      <input className={inputCls} value={lateDesc} onChange={(e) => setLateDesc(e.target.value)} />
+                      <Input density="md" value={lateDesc} onChange={(e) => setLateDesc(e.target.value)}/>
                     </label>
                     {ctx.late_checkout.levy && (
                       <label className="flex items-center gap-1.5 text-xs text-zinc-600 sm:col-span-3">
@@ -1258,8 +1254,8 @@ export default function CheckOutDialog(props: {
                       <span className="mb-1 block text-sm text-zinc-600">
                         {t("Reason for the override (logged with your name)")}
                       </span>
-                      <textarea className={inputCls} rows={3} maxLength={500} value={override}
-                        onChange={(e) => setOverride(e.target.value)} />
+                      <Textarea density="md"  rows={3} maxLength={500} value={override}
+                        onChange={(e) => setOverride(e.target.value)}/>
                     </label>
                   )}
                   {creditBlocked && !credit.can_override && (
@@ -1325,8 +1321,8 @@ export default function CheckOutDialog(props: {
                       <span className="mb-1 block text-sm text-zinc-600">
                         {t("Or let the group leave without paying: the reason (logged with your name)")}
                       </span>
-                      <textarea className={inputCls} rows={3} maxLength={500} value={groupReason}
-                        onChange={(e) => setGroupReason(e.target.value)} />
+                      <Textarea density="md"  rows={3} maxLength={500} value={groupReason}
+                        onChange={(e) => setGroupReason(e.target.value)}/>
                     </label>
                   ) : (
                     <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">
@@ -1370,21 +1366,21 @@ export default function CheckOutDialog(props: {
                       <div key={l.id} className="grid grid-cols-[1fr_7rem_auto] items-end gap-2 sm:grid-cols-[10rem_8rem_1fr_auto]">
                         <label className="block text-xs">
                           <span className="mb-1 block text-zinc-500">{t("Payment mode")}</span>
-                          <select className={inputCls} value={l.mode} onChange={(e) => updateLine(l.id, { mode: e.target.value })}>
+                          <Select density="md" value={l.mode} onChange={(e) => updateLine(l.id, { mode: e.target.value })}>
                             {ctx.payment_modes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
-                          </select>
+                          </Select>
                         </label>
                         <label className="block text-xs">
                           <span className="mb-1 block text-zinc-500">{t("Amount")}</span>
-                          <input className={cn(inputCls, "tabular-nums")} type="number" min="0" inputMode="decimal"
+                          <Input density="md" className={"tabular-nums"} type="number" min="0" inputMode="decimal"
                             value={l.amount} onChange={(e) => updateLine(l.id, { amount: e.target.value })} />
                         </label>
                         <label className="col-span-2 block text-xs sm:col-span-1">
                           <span className="mb-1 block text-zinc-500">
                             {isCash(l.mode) ? t("Reference (optional)") : t("Reference (required)")}
                           </span>
-                          <input className={inputCls} value={l.reference}
-                            onChange={(e) => updateLine(l.id, { reference: e.target.value })} />
+                          <Input density="md"  value={l.reference}
+                            onChange={(e) => updateLine(l.id, { reference: e.target.value })}/>
                         </label>
                         <button type="button" aria-label={t("Remove payment line")}
                           className="mb-1 rounded-md px-2 py-1 text-sm text-zinc-500 hover:bg-zinc-100 disabled:opacity-30"
@@ -1428,20 +1424,19 @@ export default function CheckOutDialog(props: {
                             : t("Paid more than the bill")}
                           <span className="ms-2 font-medium tabular-nums">{fmt(rf.amount)}</span>
                         </span>
-                        <select
+                        <Select density="sm" fluid
                           aria-label={t("Refund by")}
-                          className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
                           value={refundModes[rf.kind + rf.folio] || rf.mode}
                           onChange={(e) => setRefundModes((m) => ({ ...m, [rf.kind + rf.folio]: e.target.value }))}
                         >
                           {ctx.payment_modes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
-                        </select>
+                        </Select>
                       </li>
                     ))}
                   </ul>
                   <label className="block text-xs">
                     <span className="mb-1 block text-zinc-500">{t("Reason (required, goes on the record)")}</span>
-                    <input className={inputCls} value={refundReason} onChange={(e) => setRefundReason(e.target.value)} />
+                    <Input density="md" value={refundReason} onChange={(e) => setRefundReason(e.target.value)}/>
                   </label>
                   <Button className="mt-3 w-full sm:w-auto" disabled={busy || !ctx.till_open || !refundReason.trim()}
                     onClick={() => void refund()}>
@@ -1458,10 +1453,10 @@ export default function CheckOutDialog(props: {
                     })}
                   </p>
                   <div className="grid gap-2 sm:grid-cols-3">
-                    <input className={inputCls} type="number" min="0" inputMode="decimal"
+                    <Input density="md"  type="number" min="0" inputMode="decimal"
                       placeholder={t("Amount")} value={withholdAmt}
-                      onChange={(e) => setWithholdAmt(e.target.value)} />
-                    <input className={cn(inputCls, "sm:col-span-2")} placeholder={t("What was damaged")}
+                      onChange={(e) => setWithholdAmt(e.target.value)}/>
+                    <Input density="md" className={"sm:col-span-2"} placeholder={t("What was damaged")}
                       value={withholdReason} onChange={(e) => setWithholdReason(e.target.value)} />
                   </div>
                   <Button className="mt-2" variant="outline"

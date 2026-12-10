@@ -8,11 +8,8 @@ import { asset } from "../lib/asset"
 import { useAuth } from "../lib/auth"
 import { useT, t as translate } from "../lib/i18n"
 import { Button } from "../components/ui/button"
-
-const inputCls =
-  "w-full rounded border border-brand-100 bg-white px-3 py-2 text-sm " +
-  "text-brand-600 placeholder:text-brand-500 " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+import { Input } from "../components/ui/input"
+import { Banner } from "../components/ui/toast"
 
 export default function UpdatePassword() {
   const { t } = useT()
@@ -111,50 +108,47 @@ export default function UpdatePassword() {
             <span className="mb-1 block text-xs font-medium text-brand-500">
               {t("Current password")}
             </span>
-            <input
-              className={inputCls}
+            <Input density="md"
+              
               type="password"
               autoComplete="current-password"
               value={oldPwd}
               onChange={(e) => setOldPwd(e.target.value)}
-              required
-            />
+              required/>
           </label>
         )}
         <label className="block">
           <span className="mb-1 block text-xs font-medium text-brand-500">
             {t("New password")}
           </span>
-          <input
-            className={inputCls}
+          <Input density="md"
+            
             type="password"
             autoComplete="new-password"
             value={pwd}
             onChange={(e) => setPwd(e.target.value)}
-            required
-          />
+            required/>
         </label>
         <label className="block">
           <span className="mb-1 block text-xs font-medium text-brand-500">
             {t("Confirm new password")}
           </span>
-          <input
-            className={inputCls}
+          <Input density="md"
+            
             type="password"
             autoComplete="new-password"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
-            required
-          />
+            required/>
         </label>
 
         {mismatch && (
-          <p className="text-sm text-[#93000a]">{t("The new passwords do not match.")}</p>
+          <p className="text-sm text-danger">{t("The new passwords do not match.")}</p>
         )}
         {error && (
-          <div className="rounded border border-[#ffdad6] bg-[#fff8f7] px-3 py-2 text-sm text-[#93000a]">
+          <Banner kind="error">
             {translate(error)}
-          </div>
+          </Banner>
         )}
         {done && (
           <p className="text-sm text-brand-600">{t("Password updated. Signing you in…")}</p>
@@ -198,8 +192,8 @@ function Shell(props: { children: ReactNode }) {
         <div className="mb-6 flex flex-col items-center gap-2">
           <img src={asset("pms-master.svg")} alt="PMS Master" className="size-16" />
           <span
-            className="text-2xl font-semibold tracking-[0.02em] text-brand-600"
-            style={{ fontFamily: "Outfit Variable, ui-sans-serif, system-ui, sans-serif" }}
+            className="font-display text-2xl font-semibold tracking-[0.02em] text-brand-600"
+            
           >
             PMS Master
           </span>

@@ -48,6 +48,7 @@ import ChangeGuestDialog from "../components/ChangeGuestDialog"
 import { useAuth } from "../lib/auth"
 import { cur, fmtAmount } from "../lib/money"
 import { t as translate, tn, useUILanguage } from "../lib/i18n"
+import { Input, Textarea } from "../components/ui/input"
 
 const inr = (n: number) =>
   `${cur()}` + fmtAmount(n || 0)
@@ -424,7 +425,7 @@ export default function ReservationDetail({
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
               <span className="text-xs text-zinc-400">{translate("Check-in")}</span>
-              <input
+              <Input density="sm" className="mt-0.5"
                 type="date"
                 value={ci}
                 min={
@@ -436,17 +437,17 @@ export default function ReservationDetail({
                 }
                 disabled={!d.actions.can_amend}
                 onChange={(e) => setCi(e.target.value)}
-                className="mt-0.5 w-full rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm disabled:bg-zinc-50 disabled:text-zinc-400"
+                
               />
             </label>
             <label className="block">
               <span className="text-xs text-zinc-400">{translate("Check-out")}</span>
-              <input
+              <Input density="sm" className="mt-0.5"
                 type="date"
                 value={co}
                 disabled={!d.actions.can_amend}
                 onChange={(e) => setCo(e.target.value)}
-                className="mt-0.5 w-full rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm disabled:bg-zinc-50 disabled:text-zinc-400"
+                
               />
             </label>
           </div>
@@ -473,7 +474,7 @@ export default function ReservationDetail({
             <label className="mt-3 flex items-start gap-2 text-sm text-zinc-700">
               <input
                 type="checkbox"
-                className="mt-0.5"
+                className="mt-0.5 accent-brand-600"
                 checked={Boolean(d.late_arrival)}
                 disabled={busy}
                 onChange={(e) => act(() => setLateArrival(name, e.target.checked))}
@@ -637,14 +638,14 @@ export default function ReservationDetail({
 
       {/* special requests - editable */}
       <Card icon={<FileText className="size-4" />} title={translate("Special requests")}>
-        <textarea
+        <Textarea density="md"
           value={req}
           onChange={(e) => {
             setReq(e.target.value)
             setReqDirty(true)
           }}
           placeholder={translate("Late check-in, high floor, allergies…")}
-          className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+          
           rows={2}
         />
         {reqDirty && (
@@ -697,11 +698,11 @@ export default function ReservationDetail({
           <p className="mt-0.5 text-xs">{translate("A request holds no room. Accepting checks availability again and takes a room; declining cancels it with no fee and tells the guest.")}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Button disabled={busy} onClick={() => act(() => acceptBookingRequest(name))}>{translate("Accept")}</Button>
-            <input
+            <Input density="sm" fluid className="flex-1"
               value={declineReason}
               onChange={(e) => setDeclineReason(e.target.value)}
               placeholder={translate("Reason for declining")}
-              className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+              
             />
             <Button
               variant="outline"
