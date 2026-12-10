@@ -170,8 +170,8 @@ function OccupancyForecast({ days }: { days: ForecastDay[] }) {
             </tr>
           </thead>
           <tbody>
-            {weeks.map((w) => (
-              <tr key={w[0].date} className="text-zinc-700">
+            {weeks.map((w, i) => (
+              <tr key={w[0].date} className={cn("text-zinc-700", i % 2 === 0 && "bg-zinc-100/60")}>
                 <td className="py-0.5">{fmt(w[0].date, { day: "numeric", month: "short" })}</td>
                 <td className="py-0.5 text-end">{w.reduce((a, x) => a + x.booked, 0)}</td>
                 <td className="py-0.5 text-end">{w.reduce((a, x) => a + x.held, 0)}</td>
