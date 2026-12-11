@@ -100,6 +100,24 @@ class RecreationTest(RecreationBase):
 		self.assertEqual(day["membership"], 500)
 		self.assertEqual(day["folio"], 0)
 
+	def test_guest_can_collect_payment_now_instead_of_the_folio(self):
+		with self.assertRaisesRegex(frappe.ValidationError, "last 4 digits"):
+			recreation.check_in(self.gym.name, reservation=self.stay.name, collect=1,
+			                    mode="Card", card_network="Visa", card_last4="12")
+		self.assertEqual(frappe.db.count("Recreation Visit", {"reservation": self.stay.name}), 0)
+		visit = recreation.check_in(self.gym.name, reservation=self.stay.name, collect=1,
+		                            mode="Card", card_network="visa", card_last4="4242",
+		                            payment_reference="slip-7")
+		self.assertEqual((visit["payment_mode"], visit["amount"]), ("Cash", 200.0))
+		self.assertEqual(charges(self.stay.name, "Misc"), [])  # nothing on the folio
+		self.assertEqual(frappe.db.get_value("Recreation Visit", visit["name"], "paid_by"), "Card")
+		self.assertEqual(recreation.receipt(visit["name"])["paid_by"], "Card")
+		recreation.check_out(visit["name"])
+		# without collect, the same visit charges the folio as before
+		visit = recreation.check_in(self.gym.name, reservation=self.stay.name)
+		self.assertEqual(visit["payment_mode"], "Folio")
+		self.assertEqual(len(charges(self.stay.name, "Misc")), 1)
+
 	def test_a_desk_limited_to_one_property_cannot_check_in_the_other(self):
 		desk = ensure_user("ut.rec.desk@example.com", ["Front Desk"])
 		frappe.get_doc({
@@ -395,6 +413,55 @@ class RecreationPhaseTwoTest(RecreationBase):
 		desk_rows = [m for m in recreation.desk(PROP_A)["memberships"] if m["customer"] == who]
 		self.assertEqual(len(desk_rows), 1)
 		self.assertEqual(recreation.report(PROP_A, TODAY, TODAY)["memberships"]["active"], before)
+
+	def test_exhausted_monthly_allows_day_pass_but_not_another_long_pack(self):
+		who = self.customer("UT Ov")
+		month = recreation.save_plan(PROP_A, "UT Ov Month", "Month", 800, visit_limit=1,
+		                             facilities=[self.gym.name])["name"]
+		day = recreation.save_plan(PROP_A, "UT Ov Day", "Day", 100, visit_limit=1,
+		                           facilities=[self.gym.name])["name"]
+		month2 = recreation.save_plan(PROP_A, "UT Ov Month2", "Month", 900,
+		                              facilities=[self.gym.name])["name"]
+		sold = recreation.sell_membership(who, month, starts_on=TODAY)
+		visit = recreation.check_in(self.gym.name, customer=who)  # uses the only visit
+		recreation.check_out(visit["name"])
+		# exhausted: a day top-up is allowed, another long pack is not
+		day_sold = recreation.sell_membership(who, day, starts_on=TODAY)
+		with self.assertRaises(frappe.ValidationError):
+			recreation.sell_membership(who, month2, starts_on=TODAY)
+		# cancel both (no refund), then the long pack sells again
+		recreation.cancel_membership(sold["name"])
+		recreation.cancel_membership(day_sold["name"])
+		self.assertTrue(recreation.sell_membership(who, month2, starts_on=TODAY)["name"])
+
+	def test_covering_monthly_blocks_day_pass_for_same_facility(self):
+		room, _massage, _ana = self.spa()
+		who = self.customer("UT Cov")
+		month = recreation.save_plan(PROP_A, "UT Cov Gym Month", "Month", 800,
+		                             facilities=[self.gym.name])["name"]
+		day = recreation.save_plan(PROP_A, "UT Cov Gym Day", "Day", 100,
+		                           facilities=[self.gym.name])["name"]
+		spa_month = recreation.save_plan(PROP_A, "UT Cov Spa Month", "Month", 2000,
+		                                 facilities=[room.name])["name"]
+		recreation.sell_membership(who, month, starts_on=TODAY)
+		with self.assertRaisesRegex(frappe.ValidationError, "already has an active"):
+			recreation.sell_membership(who, day, starts_on=TODAY)
+		self.assertTrue(recreation.sell_membership(who, spa_month, starts_on=TODAY)["name"])
+
+	def test_sell_and_check_in_rolls_back_when_facility_full(self):
+		room, _massage, _ana = self.spa()  # capacity 1
+		plan = recreation.save_plan(PROP_A, "UT BuyIn Spa", "Month", 500,
+		                            facilities=[room.name])["name"]
+		buyer = self.customer("UT BuyIn")
+		guest_visit = recreation.check_in(room.name, reservation=self.stay.name)
+		with self.assertRaisesRegex(frappe.ValidationError, "capacity"):
+			recreation.sell_and_check_in(buyer, plan, room.name)
+		self.assertEqual(frappe.db.count("Recreation Membership", {"customer": buyer}), 0)
+		recreation.check_out(guest_visit["name"])
+		out = recreation.sell_and_check_in(buyer, plan, room.name)
+		self.assertEqual(out["visit"]["payment_mode"], "Membership")
+		self.assertEqual(frappe.db.get_value("Recreation Visit", out["visit"]["name"],
+		                                     "membership"), out["name"])
 
 	def test_treatment_and_therapist_edit_and_disable(self):
 		room, massage, ana = self.spa()

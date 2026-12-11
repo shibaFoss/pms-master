@@ -224,6 +224,20 @@ def _revenue(property: str, start, end) -> dict:
 		   WHERE property = %(p)s AND event_date BETWEEN %(s)s AND %(e)s
 		     AND {BANQUET_HELD}""",
 		{"p": property, "s": start, "e": end, "t": nowdate()})[0][0])
+	# recreation cash sales that never touch a folio: memberships sold
+	# (non-cancelled, at sale price) and walk-in cash visits. Covered
+	# member visits are amount 0, and guest recreation charges already
+	# arrived above as folio charges, so nothing double-counts.
+	rev["other"] += flt(frappe.db.sql(
+		"""SELECT COALESCE(SUM(amount), 0) FROM `tabRecreation Membership`
+		   WHERE property = %(p)s AND paid = 1 AND status != 'Cancelled'
+		     AND starts_on BETWEEN %(s)s AND %(e)s""",
+		{"p": property, "s": start, "e": end})[0][0])
+	rev["other"] += flt(frappe.db.sql(
+		"""SELECT COALESCE(SUM(amount), 0) FROM `tabRecreation Visit`
+		   WHERE property = %(p)s AND IFNULL(customer, '') != ''
+		     AND payment_mode = 'Cash' AND DATE(started_at) BETWEEN %(s)s AND %(e)s""",
+		{"p": property, "s": start, "e": end})[0][0])
 	# a credit note on a closed bill writes no charge line (on an open one
 	# it is an Allowance line, already counted above)
 	rev["allowances"] -= flt(frappe.db.sql(
@@ -292,7 +306,10 @@ def profit_and_loss(property: str, from_date: str, to_date: str):
 	(rooms, food and beverage, banquets, other, less allowances) and
 	expenses (approved supplier bills by category on their bill date, petty
 	cash by category, cash paid out from the tills). Credit notes on
-	closed bills count under allowances. Not statutory accounts: payroll, depreciation and anything
+	closed bills count under allowances. Recreation membership sales
+	(non-cancelled) and walk-in cash visits count under other, at the
+	amount taken (no tax split is recorded for them). Not statutory
+	accounts: payroll, depreciation and anything
 	paid outside PMS Master are not in it."""
 	start, end = _dates(from_date, to_date)
 	rev = _revenue(property, start, end)

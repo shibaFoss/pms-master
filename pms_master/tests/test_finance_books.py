@@ -227,6 +227,28 @@ class TestFinanceBooks(AuditTestCase):
 		self.assertEqual(p["expense_total"], 80)
 		self.assertEqual(books.payables_at(PROP_A, d(0)), 0)
 
+	def test_pnl_includes_recreation_cash_sales(self):
+		from pms_master import recreation
+		cust = recreation.register_customer(PROP_A, "UT Books Member", "+91 90000 60606")["name"]
+		plan = recreation.save_plan(PROP_A, "UT Books Plan", "Month", 1000)["name"]
+		recreation.sell_membership(cust, plan, starts_on=d(0))
+		# a cancelled sale is kept money, but not revenue
+		cust2 = recreation.register_customer(PROP_A, "UT Books Cancelled", "+91 90000 60607")["name"]
+		gone = recreation.sell_membership(cust2, plan, starts_on=d(0))
+		recreation.cancel_membership(gone["name"])
+		# a walk-in cash visit by a customer with no membership
+		fac = frappe.get_doc({
+			"doctype": "Recreation Facility", "property": PROP_A,
+			"facility_name": "UT Books Gym", "category": "Gym", "capacity": 5,
+			"access": "Both", "price": 300, "status": "Open",
+		}).insert(ignore_permissions=True)
+		walkin = recreation.register_customer(PROP_A, "UT Books Walkin", "+91 90000 60608")["name"]
+		visit = recreation.check_in(fac.name, customer=walkin)
+		frappe.db.set_value("Recreation Visit", visit["name"], "started_at", f"{d(0)} 10:00:00")
+		p = books.profit_and_loss(PROP_A, d(0), d(0))
+		rev = {r["key"]: r["amount"] for r in p["revenue"]}
+		self.assertEqual(rev["other"], 1000 + 300)
+
 	def test_forecast_deposit_and_departure_count_once(self):
 		from pms_master.tests.audit_fixtures import make_reservation, make_room_type
 		frappe.db.set_value("Property", PROP_A, "deposit_pct", 30)

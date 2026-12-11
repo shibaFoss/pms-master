@@ -349,6 +349,37 @@ def cancel_membership(membership: str) -> dict:
 	return {"name": doc.name, "status": doc.status}
 
 
+LONG_PERIODS = ("Week", "Month", "Year")
+
+
+def _blocking_membership(customer, plan_doc, start, end):
+	"""An existing membership that stops this sale: same customer, paid and
+	Active, dates overlap, a facility in common, and either it still covers
+	(visits left) or both packs are long (Week/Month/Year) - an exhausted
+	long pack blocks another long pack until it is cancelled, but never a
+	day top-up. Returns (membership, "covering" | "exhausted") or None."""
+	new_facs = set(plan_facilities(plan_doc.name))
+	for other in frappe.get_all(
+			"Recreation Membership",
+			filters={"customer": customer, "status": "Active", "paid": 1},
+			fields=["name", "plan", "plan_name", "starts_on", "ends_on", "visits_used"]):
+		if not (getdate(other.starts_on) <= end and getdate(other.ends_on) >= start):
+			continue
+		cand = frappe.db.get_value("Recreation Plan", other.plan,
+		                           ["period", "visit_limit", "property"], as_dict=True)
+		if not cand or cand.property != plan_doc.property:
+			continue
+		cand_facs = set(plan_facilities(other.plan))
+		if new_facs and cand_facs and not (new_facs & cand_facs):
+			continue
+		exhausted = cint(cand.visit_limit) and cint(other.visits_used) >= cint(cand.visit_limit)
+		if not exhausted:
+			return other, "covering"
+		if cand.period in LONG_PERIODS and plan_doc.period in LONG_PERIODS:
+			return other, "exhausted"
+	return None
+
+
 def _sell(customer, plan, starts_on, paid, mode, renewed_from=None,
           payment_reference=None, card_network=None, card_last4=None) -> dict:
 	plan_doc = frappe.get_doc("Recreation Plan", plan)
@@ -359,13 +390,14 @@ def _sell(customer, plan, starts_on, paid, mode, renewed_from=None,
 		frappe.throw(_("That customer is not at this property."))
 	start = getdate(starts_on or nowdate())
 	end = _end(start, plan_doc.period)
-	for other in frappe.get_all(
-			"Recreation Membership", filters={"customer": customer, "plan": plan,
-			                                  "status": "Active"},
-			fields=["starts_on", "ends_on"]):
-		if getdate(other.starts_on) <= end and getdate(other.ends_on) >= start:
-			frappe.throw(_("This customer already has an active {0} membership until {1}.").format(
-				plan_doc.plan_name, other.ends_on))
+	blocking = _blocking_membership(customer, plan_doc, start, end)
+	if blocking:
+		other, reason = blocking
+		if reason == "exhausted":
+			frappe.throw(_("This customer's {0} membership has no visits left. Cancel it (no refund) before selling another long pack for this service.").format(
+				other.plan_name))
+		frappe.throw(_("This customer already has an active {0} membership until {1}.").format(
+			other.plan_name, other.ends_on))
 	network = last4 = None
 	if cint(paid):
 		# validate card details before anything is recorded
@@ -411,16 +443,23 @@ def expire_memberships() -> int:
 @require_perm("Property", "pms_check_in", scope={"facility": "Recreation Facility", "customer": "Recreation Customer"})
 def check_in(facility: str, reservation: str | None = None,
              customer: str | None = None, complimentary: int = 0,
-             mode: str = "Cash") -> dict:
+             mode: str = "Cash", collect: int = 0,
+             card_network: str | None = None, card_last4: str | None = None,
+             payment_reference: str | None = None) -> dict:
 	"""One person into a facility. In-house guests are a reservation that
 	is checked in. External customers are a recreation customer, usually
 	on a membership. Capacity and hours are enforced. A walk-in pays by
-	`mode` (Cash by default) into the till."""
-	return _enter(facility, reservation, customer, complimentary, mode)
+	`mode` (Cash by default) into the till. A guest normally charges the
+	folio; with collect=1 the desk takes the money now instead (Cash,
+	Card or UPI, card slip details recorded like any other payment)."""
+	return _enter(facility, reservation, customer, complimentary, mode,
+	              collect=collect, card_network=card_network,
+	              card_last4=card_last4, payment_reference=payment_reference)
 
 
 def _enter(facility, reservation=None, customer=None, complimentary=0,
-           mode="Cash", booking=None) -> dict:
+           mode="Cash", booking=None, collect=0, card_network=None,
+           card_last4=None, payment_reference=None) -> dict:
 	fac = frappe.get_doc("Recreation Facility", facility)
 	frappe.db.get_value("Recreation Facility", fac.name, "name", for_update=True)
 	price = flt(booking.price) if booking else flt(fac.price)
@@ -465,12 +504,21 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 		reservation and cint(complimentary) and fac.access == "Both"
 	):
 		mode = "Complimentary"
+	elif reservation and cint(collect):
+		# the guest pays at the desk now instead of charging the folio
+		mode = "Cash"
+		amount = price
 	elif reservation:
 		mode = "Folio"
 		amount = price
 	else:
 		mode = "Cash"
 		amount = price
+	network = last4 = None
+	if mode == "Cash" and amount:
+		# validate card details before anything is recorded
+		from pms_master.card_network import clean as clean_card
+		network, last4 = clean_card(pay_by, card_network, card_last4)
 	visit = frappe.get_doc({
 		"doctype": "Recreation Visit",
 		"property": fac.property,
@@ -489,7 +537,11 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 	}).insert()
 	if mode == "Cash":
 		frappe.db.set_value("Recreation Visit", visit.name, "paid_by", pay_by)
-		_take(fac.property, amount, pay_by, f"Recreation {visit.name}")
+		ref = f"Recreation {visit.name}"
+		if payment_reference:
+			ref = f"{ref} · {payment_reference.strip()}"[:140]
+		_take(fac.property, amount, pay_by, ref,
+		      card_network=network, card_last4=last4)
 	if booking:
 		frappe.db.set_value("Recreation Booking", booking.name,
 		                    {"status": "Arrived", "visit": visit.name})
@@ -902,14 +954,45 @@ def entry_pass(customer: str | None = None, reservation: str | None = None) -> d
 
 @frappe.whitelist(methods=["POST"])
 @require_perm("Property", "pms_check_in_by_pass", scope={"facility": "Recreation Facility"})
-def check_in_by_pass(facility: str, code: str, complimentary: int = 0) -> dict:
+def check_in_by_pass(facility: str, code: str, complimentary: int = 0,
+                     collect: int = 0, card_network: str | None = None,
+                     card_last4: str | None = None,
+                     payment_reference: str | None = None) -> dict:
 	kind, name = read_pass(code)
 	if kind == "R":
-		return _enter(facility, reservation=name, complimentary=complimentary)
+		return _enter(facility, reservation=name, complimentary=complimentary,
+		              collect=collect, card_network=card_network,
+		              card_last4=card_last4, payment_reference=payment_reference)
 	fac = frappe.get_doc("Recreation Facility", facility)
 	if flt(fac.price) and fac.access != "Complimentary" and not _covering(name, fac, nowdate()):
 		frappe.throw(_("No active membership covers this facility for this customer. Sell a membership or check in as a walk-in from the Desk."))
-	return _enter(facility, customer=name, complimentary=complimentary)
+	return _enter(facility, customer=name, complimentary=complimentary,
+	              card_network=card_network, card_last4=card_last4,
+	              payment_reference=payment_reference)
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "pms_sell_membership", scope={"customer": "Recreation Customer",
+                                                        "plan": "Recreation Plan",
+                                                        "facility": "Recreation Facility"})
+def sell_and_check_in(customer: str, plan: str, facility: str,
+                      mode: str = "Cash", payment_reference: str | None = None,
+                      card_network: str | None = None,
+                      card_last4: str | None = None) -> dict:
+	"""Sell a membership and use it for entry in one step (the Desk wizard's
+	sell-first path). One request, one transaction: if entry is then refused
+	(full or closed), the sale is rolled back with it."""
+	frappe.db.savepoint("recreation_sell_and_check_in")
+	try:
+		sold = _sell(customer, plan, None, 1, mode,
+		             payment_reference=payment_reference,
+		             card_network=card_network, card_last4=card_last4)
+		visit = _enter(facility, customer=customer)
+	except Exception:
+		frappe.db.rollback(save_point="recreation_sell_and_check_in")
+		raise
+	frappe.db.release_savepoint("recreation_sell_and_check_in")
+	return {**sold, "visit": visit}
 
 
 # ── Receipts, reports and the membership ledger ──────────────────────────────
@@ -973,7 +1056,7 @@ def report(property: str, from_date: str | None = None, to_date: str | None = No
 	sold = frappe.get_all(
 		"Recreation Membership",
 		filters={"property": property, "paid": 1, "starts_on": ["between", [start, end]]},
-		fields=["plan", "amount"])
+		fields=["plan", "amount", "status"])
 	by_facility: dict[str, dict] = {}
 	by_day: dict[str, int] = {}
 	use = {"guest": 0, "external": 0}
@@ -989,7 +1072,15 @@ def report(property: str, from_date: str | None = None, to_date: str | None = No
 		revenue[kind] += flt(v.amount)
 	names = {f.name: f.facility_name for f in frappe.get_all(
 		"Recreation Facility", filters={"property": property}, fields=["name", "facility_name"])}
+	cancelled_amount = 0.0
+	cancelled_count = 0
 	for m in sold:
+		if m.status == "Cancelled":
+			# the money was taken and kept (no refund flow), but it is not
+			# membership revenue; report it separately so the till ties out
+			cancelled_amount += flt(m.amount)
+			cancelled_count += 1
+			continue
 		revenue["membership"] += flt(m.amount)
 		opens = plan_facilities(m.plan)
 		label = names.get(opens[0]) if len(opens) == 1 else _("Memberships (several facilities)")
@@ -1016,7 +1107,9 @@ def report(property: str, from_date: str | None = None, to_date: str | None = No
 		"use": use,
 		"revenue": {**{k: round(v, 2) for k, v in revenue.items()},
 		            "external_total": round(revenue["external"] + revenue["membership"], 2)},
-		"memberships": {"active": active, "expired": expired, "expiring_soon": expiring},
+		"memberships": {"active": active, "expired": expired, "expiring_soon": expiring,
+		                "cancelled_amount": round(cancelled_amount, 2),
+		                "cancelled_count": cancelled_count},
 	}
 
 
