@@ -1944,6 +1944,9 @@ function Members({ customers, property, plans, memberships, facilities, payModes
   const [ledger, setLedger] = useState<Ledger | null>(null)
   const [pass, setPass] = useState<{ code: string; qr: string } | null>(null)
   const [custSheet, setCustSheet] = useState<Customer | "new" | null>(null)
+  const [panelOpen, setPanelOpen] = useState(false)
+  const [memberPage, setMemberPage] = useState(0)
+  const [histPage, setHistPage] = useState(0)
   const [memberQuery, setMemberQuery] = useState("")
   const [confirmCancelM, setConfirmCancelM] = useState<ActiveMembership | null>(null)
   const [acting, setActing] = useState(false)
@@ -1954,6 +1957,8 @@ function Members({ customers, property, plans, memberships, facilities, payModes
     call<Ledger>("pms_master.recreation.membership_ledger", { customer }).then(setLedger).catch((e) => onError(serverError(e)))
   }, [customer, onError])
   useEffect(load, [load])
+  useEffect(() => setMemberPage(0), [memberQuery])
+  useEffect(() => setHistPage(0), [customer])
 
   const selected = customers.find((c) => c.name === customer)
   const memberList = customers.filter((c) => {
@@ -1965,6 +1970,25 @@ function Members({ customers, property, plans, memberships, facilities, payModes
     memberships
       .filter((m) => m.customer === custId && m.status === "Active" && m.starts_on <= todayStr && m.ends_on >= todayStr)
       .map((m) => m.plan_name)
+  const visibleMembers = memberList.slice(memberPage * 10, memberPage * 10 + 10)
+  const visibleEntries = (ledger?.entries ?? []).slice(histPage * 20, histPage * 20 + 20)
+  function pagerRow(page: number, setPage: (n: number) => void, total: number, size: number) {
+    if (page === 0 && total <= size) return null
+    return (
+      <div className="mt-3 flex items-center justify-between text-sm text-zinc-500">
+        <span>{t("Page {n}", { n: page + 1 })}</span>
+        <div className="flex gap-2">
+          <Button variant="outline" disabled={page === 0} onClick={() => setPage(Math.max(0, page - 1))}>
+            {t("Prev")}
+          </Button>
+          <Button variant="outline" disabled={(page + 1) * size >= total} onClick={() => setPage(page + 1)}>
+            {t("Next")}
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
   const renewMembership = (m: ActiveMembership) =>
     call<{ receipt?: string }>("pms_master.recreation.renew_membership", { membership: m.name })
       .then((out) => { if (out.receipt) onReceipt(out.receipt); load(); onChanged?.() })
@@ -2018,8 +2042,8 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
-                {memberList.map((c) => (
-                  <tr key={c.name} onClick={() => onCustomerChange(c.name)}
+                {visibleMembers.map((c) => (
+                  <tr key={c.name} onClick={() => { onCustomerChange(c.name); setPanelOpen(true) }}
                     className={cn("cursor-pointer hover:bg-zinc-50", customer === c.name && "bg-brand-50")}>
                     <td className="py-2.5 pr-4 font-medium">{c.full_name}</td>
                     <td className="py-2.5 pr-4 text-zinc-500">{c.phone || "-"}</td>
@@ -2032,57 +2056,23 @@ function Members({ customers, property, plans, memberships, facilities, payModes
         ) : (
           <p className="text-xs text-zinc-500">{t("No matching customer. Add a new customer or clear the search.")}</p>
         )}
+        {pagerRow(memberPage, setMemberPage, memberList.length, 10)}
         {!customer && (
           <p className="text-sm text-zinc-500">{t("Select a customer from the list.")}</p>
         )}
-        {ledger && (
-          <>
-            {selected && (
-              <div>
-                <div className="font-medium">{selected.full_name}</div>
-                <div className="text-xs text-zinc-500">{t("Phone")} {selected.phone || "-"}</div>
-              </div>
-            )}
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline"
-                onClick={() => call<{ code: string; qr: string }>("pms_master.recreation.entry_pass", { customer })
-                  .then(setPass).catch((e) => onError(serverError(e)))}>
-                <QrCode className="size-4" aria-hidden />
-                {t("Show pass")}
-              </Button>
-              {selected && (
-                <Button variant="outline" onClick={() => setCustSheet(selected)}>
-                  <Pencil className="size-4" aria-hidden />
-                  {t("Edit customer")}
-                </Button>
-              )}
-            </div>
-            <MembershipSummary
-              memberships={memberships}
-              customer={customer}
-              plans={plans}
-              onRenew={renewMembership}
-              onCancel={setConfirmCancelM}
-            />
-            <div className="space-y-2 border-t border-zinc-100 pt-3">
-              <h3 className="text-sm font-semibold">{t("Sell membership")}</h3>
-              <SellMembershipForm
-                customers={customers}
-                plans={plans}
-                memberships={memberships}
-                facilities={facilities}
-                payModes={payModes}
-                customer={customer}
-                onSold={(name, info) => { onSoldReceipt?.(name, info); load() }}
-              />
-            </div>
-            {pass && (
-              <div className="flex items-center gap-3">
-                <img src={pass.qr} alt={t("Recreation pass")} className="size-40" />
-                <code className="break-all text-xs text-zinc-500">{pass.code}</code>
-              </div>
-            )}
-            <h3 className="text-sm font-semibold">{t("History")}</h3>
+      </CardContent>
+    </Card>
+    <Card>
+      <CardHeader className="flex-wrap gap-x-4 gap-y-2">
+        <CardTitle>{t("History")}</CardTitle>
+        {selected && (
+          <span className="text-sm text-zinc-500">{selected.full_name} · {selected.phone || "-"}</span>
+        )}
+      </CardHeader>
+      <CardContent className="space-y-3 text-sm">
+        {customer ? (
+          ledger ? (
+            <>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -2095,7 +2085,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100">
-                  {ledger.entries.map((e) => (
+                  {visibleEntries.map((e) => (
                     <tr key={e.ref} className="hover:bg-zinc-50">
                       <td className="whitespace-nowrap py-2.5 pr-4">{e.at.slice(0, 10)}</td>
                       <td className="py-2.5 pr-4">
@@ -2122,10 +2112,70 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                 v0: String(fmtMoney(ledger.charged)), v1: String(fmtMoney(ledger.paid)), v2: String(fmtMoney(ledger.owed)),
               })}
             </p>
-          </>
+              {pagerRow(histPage, setHistPage, ledger.entries.length, 20)}
+            </>
+          ) : (
+            <p className="text-sm text-zinc-500">{t("Loading…")}</p>
+          )
+        ) : (
+          <p className="text-sm text-zinc-500">{t("Select a customer from the list.")}</p>
         )}
       </CardContent>
     </Card>
+    {panelOpen && selected && (
+      <Sheet
+        title={selected.full_name}
+        description={`${t("Phone")} ${selected.phone || "-"}`}
+        onClose={() => setPanelOpen(false)}
+        footer={(
+          <div className="flex justify-end">
+            <Button variant="outline" onClick={() => setPanelOpen(false)}>{t("Close")}</Button>
+          </div>
+        )}
+      >
+        <div className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline"
+                onClick={() => call<{ code: string; qr: string }>("pms_master.recreation.entry_pass", { customer })
+                  .then(setPass).catch((e) => onError(serverError(e)))}>
+                <QrCode className="size-4" aria-hidden />
+                {t("Show pass")}
+              </Button>
+              {selected && (
+                <Button variant="outline" onClick={() => setCustSheet(selected)}>
+                  <Pencil className="size-4" aria-hidden />
+                  {t("Edit customer")}
+                </Button>
+              )}
+            </div>
+            {pass && (
+              <div className="flex items-center gap-3">
+                <img src={pass.qr} alt={t("Recreation pass")} className="size-40" />
+                <code className="break-all text-xs text-zinc-500">{pass.code}</code>
+              </div>
+            )}
+            <MembershipSummary
+              memberships={memberships}
+              customer={customer}
+              plans={plans}
+              onRenew={renewMembership}
+              onCancel={setConfirmCancelM}
+            />
+          <div className="space-y-2 border-t border-zinc-100 pt-3">
+            <h3 className="text-sm font-semibold">{t("Sell membership")}</h3>
+            <SellMembershipForm
+              customers={customers}
+              plans={plans}
+              memberships={memberships}
+              facilities={facilities}
+              payModes={payModes}
+              customer={customer}
+              onSold={(name, info) => { onSoldReceipt?.(name, info); load() }}
+            />
+          </div>
+        </div>
+      </Sheet>
+    )}
     {custSheet && (
       <CustomerSheet
         key={custSheet === "new" ? "new" : custSheet.name}
@@ -2137,7 +2187,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
           setCustSheet(null)
           load()
           onChanged?.()
-          if (wasNew) onCustomerChange(savedName)
+          if (wasNew) { onCustomerChange(savedName); setPanelOpen(true) }
         }}
         onDeleted={() => { setCustSheet(null); onCustomerChange(""); load(); onChanged?.() }}
       />
