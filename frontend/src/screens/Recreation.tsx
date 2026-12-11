@@ -5,11 +5,10 @@
  *  not a tax invoice. Spa treatments and pool sessions are booked here,
  *  never double-booked; members and guests can show a QR pass. */
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { cur, fmtMoney, locale } from "../lib/money"
 import { todayPlus } from "../lib/stay"
 import { call, getCurrentProperty, serverError } from "../lib/api"
-import { listResource } from "../lib/resource"
 import { useAuth } from "../lib/auth"
 import { useT } from "../lib/i18n"
 import { Input, SearchInput, Select } from "../components/ui/input"
@@ -80,8 +79,13 @@ interface Desk {
   plans: Plan[]
   customers: Customer[]
   memberships?: ActiveMembership[]
+  stays?: Stay[]
 }
-interface Stay { name: string; guest_name: string }
+interface Stay {
+  name: string; guest_name: string; guest?: string | null; phone?: string | null
+  room?: string | null; check_in_date: string; check_out_date: string
+  adults: number; children: number
+}
 
 // dropdown labels that tell similar names apart: stays carry their
 // booking reference, customers their (mandatory) phone number
@@ -492,18 +496,53 @@ export default function Recreation() {
   const [customerSheet, setCustomerSheet] = useState<Customer | "new" | null>(null)
   const [mode, setMode] = useState("Cash")
   const [scan, setScan] = useState("")
+  const scanRef = useRef<HTMLInputElement>(null)
   const [receipt, setReceipt] = useState<string | null>(null)
   const [saleInfo, setSaleInfo] = useState<SaleInfo | null>(null)
   const [tab, setTab] = useState<"desk" | "facilities" | "plans" | "bookings" | "members" | "report">("desk")
   const [personKind, setPersonKind] = useState<"guest" | "customer">("guest")
   const [wizQuery, setWizQuery] = useState("")
   const [collect, setCollect] = useState(false)
+  const [guestPayKind, setGuestPayKind] = useState<"full" | "partial">("full")
+  const [collectAmt, setCollectAmt] = useState("")
   const [payChoice, setPayChoice] = useState<"walkin" | "sell">("walkin")
   const [sellPlan, setSellPlan] = useState("")
   const [payNetwork, setPayNetwork] = useState("")
   const [payLast4, setPayLast4] = useState("")
   const [payReference, setPayReference] = useState("")
   const [wizBusy, setWizBusy] = useState(false)
+  useEffect(() => {
+    if (tab === "desk") scanRef.current?.focus()
+  }, [tab])
+  useEffect(() => {
+    if (tab !== "desk" || facSheet || planSheet || customerSheet) return
+    let buffer = ""
+    let lastAt = 0
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      const target = e.target as HTMLElement | null
+      if (target?.closest?.("input, select, textarea, [contenteditable]")) {
+        buffer = ""
+        return
+      }
+      const now = Date.now()
+      if (now - lastAt > 100) buffer = ""
+      lastAt = now
+      if (e.key === "Enter") {
+        const code = buffer.trim()
+        buffer = ""
+        if (code.length >= 4) {
+          e.preventDefault()
+          void doScan(code)
+        }
+        return
+      }
+      if (e.key.length === 1) buffer += e.key
+    }
+    document.addEventListener("keydown", onKey, true)
+    return () => document.removeEventListener("keydown", onKey, true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, facility, wizBusy, facSheet, planSheet, customerSheet])
   const [wizError, setWizError] = useState("")
   const [result, setResult] = useState<{ who: string; facility: string; outcome: string; receipt?: string | null } | null>(null)
   const payModes = ["Cash", "Card", ...locale().instant_payment_modes]
@@ -512,19 +551,15 @@ export default function Recreation() {
     call<Desk>("pms_master.recreation.desk", { property })
       .then((d) => {
         setDesk(d)
+        setStays(d.stays ?? [])
         setFacility((cur) =>
-          d.facilities.some((f) => f.name === cur && f.status === "Open")
+          d.facilities.some((f) => f.name === cur && f.status === "Open" && f.inside < f.capacity)
             ? cur
-            : d.facilities.find((f) => f.status === "Open")?.name || "")
+            : d.facilities.find((f) => f.status === "Open" && f.inside < f.capacity)?.name
+              || d.facilities.find((f) => f.status === "Open")?.name || "")
         setCustomer((cur) => cur || d.customers[0]?.name || "")
       })
       .catch((e) => setError(serverError(e)))
-    listResource("Reservation", {
-      fields: ["name", "guest_name"],
-      filters: [["property", "=", property], ["status", "=", "Checked In"]],
-      orderBy: "guest_name asc",
-      limit: 100,
-    }).then((rows) => setStays(rows as unknown as Stay[])).catch(() => {})
   }, [property])
   useEffect(() => { load() }, [load])
 
@@ -675,6 +710,8 @@ export default function Recreation() {
     setPersonKind("guest")
     setComp(false)
     setCollect(false)
+    setGuestPayKind("full")
+    setCollectAmt("")
     setPayChoice("walkin")
     setSellPlan("")
     setPayNetwork("")
@@ -705,6 +742,7 @@ export default function Recreation() {
           facility, reservation: who.slice(4),
           complimentary: wizCompEff ? 1 : 0,
           collect: !wizCompEff && collect ? 1 : 0,
+        ...(collect && !wizCompEff && guestPayKind === "partial" ? { collect_amount: Number(collectAmt) || 0 } : {}),
           mode: collect && !wizCompEff ? mode : "Cash",
           ...(!wizCompEff && collect ? wizExtras() : {}),
         })
@@ -713,7 +751,9 @@ export default function Recreation() {
         outcome = out.payment_mode === "Folio"
           ? `${fmtMoney(out.amount)} ${t("added to the folio")}`
           : out.payment_mode === "Cash"
-            ? `${fmtMoney(out.amount)} ${t("paid now by")} ${t(mode)}${wizCardSuffix}`
+            ? guestPayKind === "partial" && collect
+              ? `${fmtMoney(Number(collectAmt) || 0)} ${t("paid now by")} ${t(mode)}${wizCardSuffix} · ${fmtMoney(out.amount - (Number(collectAmt) || 0))} ${t("added to the folio")}`
+              : `${fmtMoney(out.amount)} ${t("paid now by")} ${t(mode)}${wizCardSuffix}`
             : t("Free — complimentary")
       } else if (wizCovering) {
         const out = await call<VisitOut>("pms_master.recreation.check_in", {
@@ -749,13 +789,13 @@ export default function Recreation() {
     }
   }
 
-  async function doScan() {
-    if (!scan.trim()) return
+  async function doScan(codeRaw: string) {
+    const code = codeRaw.trim()
+    if (!code || wizBusy) return
     if (!facility) {
       setWizError(t("Choose a facility first, then scan the pass."))
       return
     }
-    const code = scan.trim()
     setScan("")
     setWizBusy(true)
     setWizError("")
@@ -777,6 +817,7 @@ export default function Recreation() {
       setWizError(serverError(e))
     } finally {
       setWizBusy(false)
+      scanRef.current?.focus()
     }
   }
 
@@ -793,8 +834,17 @@ export default function Recreation() {
   } else if (flow.current === "payment") {
     if (who.startsWith("res:")) {
       wizContinueLabel = !wizCompEff && collect ? t("Collect & check in") : t("Check in")
-      wizContinueDisabled = !wizCompEff && collect && !!cardProblem(mode, payNetwork, payLast4)
-      wizDisabledReason = wizContinueDisabled ? cardProblem(mode, payNetwork, payLast4) : undefined
+      if (!wizCompEff && collect && guestPayKind === "partial") {
+        const amt = Number(collectAmt)
+        const badAmt = !(amt > 0 && wizFac && amt <= wizFac.price)
+        wizContinueDisabled = badAmt || !!cardProblem(mode, payNetwork, payLast4)
+        wizDisabledReason = badAmt
+          ? t("Enter an amount collected now, up to the full price.")
+          : cardProblem(mode, payNetwork, payLast4) || undefined
+      } else {
+        wizContinueDisabled = !wizCompEff && collect && !!cardProblem(mode, payNetwork, payLast4)
+        wizDisabledReason = wizContinueDisabled ? cardProblem(mode, payNetwork, payLast4) : undefined
+      }
     } else if (wizCovering) {
       wizContinueLabel = t("Check in")
     } else if (payChoice === "sell") {
@@ -819,11 +869,21 @@ export default function Recreation() {
     wizOnContinue = resetWizard
   }
 
+  const wizFilteredStays = stays.filter((s) => {
+    const q = wizQuery.trim().toLowerCase()
+    return !q || `${s.guest_name} ${s.phone ?? ""} ${s.room ?? ""} ${s.name}`.toLowerCase().includes(q)
+  })
+  const wizStay = stays.find((s) => s.name === who.slice(4))
+  const wizStayNights = wizStay
+    ? Math.max(0, Math.round((Date.parse(wizStay.check_out_date) - Date.parse(wizStay.check_in_date)) / 86400000))
+    : 0
   const wizChargeText = (() => {
     if (!wizFac) return ""
     if (who.startsWith("res:")) {
       if (wizFac.access === "Complimentary" || !wizFac.price || wizCompEff) return t("Free — complimentary")
-      if (collect) return `${fmtMoney(wizFac.price)} ${t("paid now by")} ${t(mode)}${wizCardSuffix}`
+      if (collect) return guestPayKind === "partial"
+        ? `${fmtMoney(Number(collectAmt) || 0)} ${t("paid now by")} ${t(mode)}${wizCardSuffix} · ${fmtMoney(Math.max(wizFac.price - (Number(collectAmt) || 0), 0))} ${t("added to the folio")}`
+        : `${fmtMoney(wizFac.price)} ${t("paid now by")} ${t(mode)}${wizCardSuffix}`
       return `${fmtMoney(wizFac.price)} ${t("added to {who}'s folio", { who: wizGuestName || t("the guest") })}`
     }
     if (wizCovering) {
@@ -1082,12 +1142,12 @@ export default function Recreation() {
               <QrCode className="size-4" aria-hidden />{t("Have a pass? Scan it below")}
             </span>
             <div className="min-w-44 flex-1">
-              <Input density="md" value={scan} placeholder={t("Scan a pass (or type its code) and press Enter")}
+              <Input ref={scanRef} density="md" value={scan} placeholder={t("Scan a pass (or type its code) and press Enter")}
                 aria-label={t("Scan a pass")}
                 onChange={(e) => setScan(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key !== "Enter") return
-                  void doScan()
+                  void doScan(scan)
                 }}/>
             </div>
           </div>
@@ -1113,12 +1173,15 @@ export default function Recreation() {
                 {(desk?.facilities ?? []).filter((f) => f.status === "Open").map((f) => {
                   const Icon = CATEGORY_ICON[f.category] ?? MapPin
                   return (
-                  <button type="button" key={f.name} onClick={() => setFacility(f.name)}
+                  <button type="button" key={f.name} disabled={f.inside >= f.capacity || f.open_now === false}
+                    onClick={() => setFacility(f.name)}
                     className={cn(
                       "rounded-xl border px-3 py-2 text-start transition-colors",
-                      facility === f.name
-                        ? "border-brand-600 bg-brand-50 text-brand-800"
-                        : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
+                      f.inside >= f.capacity || f.open_now === false
+                        ? "cursor-not-allowed border-zinc-200 bg-white text-zinc-400 opacity-60"
+                        : facility === f.name
+                          ? "border-brand-600 bg-brand-50 text-brand-800"
+                          : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
                     )}>
                     <span className="flex min-w-0 items-center gap-2">
                       <span className="grid size-5 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700">
@@ -1129,7 +1192,7 @@ export default function Recreation() {
                         <span className="block truncate text-xs text-zinc-500">
                           {f.category} · {f.inside}/{f.capacity} · {t(f.access)}
                           {f.price ? ` · ${fmtMoney(f.price)}` : ""}
-                          {f.status !== "Open"
+                          {f.inside >= f.capacity ? ` · ${t("Full")}` : f.status !== "Open"
                             ? ` · ${t(f.status)}`
                             : f.open_now != null
                               ? ` · ${f.open_now ? t("Open now") : t("Closed now")}`
@@ -1149,7 +1212,7 @@ export default function Recreation() {
               <div className="space-y-3">
                 <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t("Who is coming in?")}>
                   <button type="button" role="radio" aria-checked={personKind === "guest"}
-                    onClick={() => { setPersonKind("guest"); setWho("") }}
+                    onClick={() => { setPersonKind("guest"); setWho(""); setWizQuery("") }}
                     className={cn(
                       "rounded-xl border px-3 py-2 text-start transition-colors",
                       personKind === "guest"
@@ -1164,7 +1227,7 @@ export default function Recreation() {
                     </span>
                   </button>
                   <button type="button" role="radio" aria-checked={personKind === "customer"}
-                    onClick={() => { setPersonKind("customer"); setWho("") }}
+                    onClick={() => { setPersonKind("customer"); setWho(""); setWizQuery("") }}
                     className={cn(
                       "rounded-xl border px-3 py-2 text-start transition-colors",
                       personKind === "customer"
@@ -1180,12 +1243,31 @@ export default function Recreation() {
                   </button>
                 </div>
                 {personKind === "guest" ? (
-                  <Select density="md" value={who} onChange={(e) => setWho(e.target.value)}>
-                    <option value="">{t("Who is coming in?")}</option>
-                    {stays.map((s) => (
-                      <option key={s.name} value={`res:${s.name}`}>{stayLabel(s)}</option>
-                    ))}
-                  </Select>
+                  <div className="space-y-2">
+                    <SearchInput density="md" className="w-full"
+                      value={wizQuery}
+                      placeholder={t("Guest, room or reference")}
+                      onChange={(e) => {
+                        setWizQuery(e.target.value)
+                        const needle = e.target.value.trim().toLowerCase()
+                        if (who.startsWith("res:") && !stays.some(
+                          (s) => `res:${s.name}` === who && `${s.guest_name} ${s.phone ?? ""} ${s.room ?? ""} ${s.name}`.toLowerCase().includes(needle))) {
+                          setWho("")
+                        }
+                      }}
+                    />
+                    <Select density="md" value={who} onChange={(e) => setWho(e.target.value)}>
+                      <option value="">{t("Who is coming in?")}</option>
+                      {wizFilteredStays.map((s) => (
+                        <option key={s.name} value={`res:${s.name}`}>{stayLabel(s)}</option>
+                      ))}
+                    </Select>
+                    {wizStay && (
+                      <p className="text-xs text-zinc-500">
+                        {wizStay.phone ? `${t("Phone")} ${wizStay.phone}` : t("No phone on profile")} · {t("Room")} {wizStay.room || "-"} · {wizStay.check_in_date} → {wizStay.check_out_date} ({wizStayNights} {t("nights")}) · {wizStay.adults} {t("adults")}{wizStay.children ? ` · ${wizStay.children} ${t("children")}` : ""}
+                      </p>
+                    )}
+                  </div>
                 ) : (
                   <div className="space-y-2">
                     <SearchInput density="md" className="w-full"
@@ -1206,6 +1288,11 @@ export default function Recreation() {
                         <option key={c.name} value={`cus:${c.name}`}>{customerLabel(c)}{memberIds.has(c.name) ? ` · ${t("member")}` : ""}</option>
                       ))}
                     </Select>
+                    {wizCustName && (
+                      <p className="text-xs text-zinc-500">
+                        {t("Phone")} {wizCustName.phone || "-"} · {wizCovering ? `${t("Covered by")} ${wizCovering.plan_name}` : t("No active membership — will pay per visit")}
+                      </p>
+                    )}
                     <div className="flex flex-wrap items-center gap-2">
                       <Button variant="outline" size="sm" onClick={() => setCustomerSheet("new")}>
                         <Plus className="size-4" aria-hidden />{t("Add customer")}
@@ -1280,7 +1367,47 @@ export default function Recreation() {
                             <span className="block text-xs text-zinc-500">{t("paid now by")} {t(mode)}</span>
                           </button>
                         </div>
-                        {collect && payExtras}
+                        {collect && (
+                          <div className="space-y-3">
+                            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t("How much is collected now?")}>
+                              <button type="button" role="radio" aria-checked={guestPayKind === "full"}
+                                onClick={() => setGuestPayKind("full")}
+                                className={cn(
+                                  "rounded-xl border px-3 py-2 text-start transition-colors",
+                                  guestPayKind === "full"
+                                    ? "border-brand-600 bg-brand-50 text-brand-800"
+                                    : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
+                                )}>
+                                <span className="block text-sm font-medium">{t("Full payment")}</span>
+                                <span className="block text-xs text-zinc-500">{fmtMoney(wizFac.price)}</span>
+                              </button>
+                              <button type="button" role="radio" aria-checked={guestPayKind === "partial"}
+                                onClick={() => setGuestPayKind("partial")}
+                                className={cn(
+                                  "rounded-xl border px-3 py-2 text-start transition-colors",
+                                  guestPayKind === "partial"
+                                    ? "border-brand-600 bg-brand-50 text-brand-800"
+                                    : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
+                                )}>
+                                <span className="block text-sm font-medium">{t("Partial payment")}</span>
+                                <span className="block text-xs text-zinc-500">{t("Rest added to folio")}</span>
+                              </button>
+                            </div>
+                            {guestPayKind === "partial" && (
+                              <>
+                                <Field label={t("Amount collected now")}>
+                                  <Input density="md" type="number" min={0} step="0.01" inputMode="decimal"
+                                    value={collectAmt} onChange={(e) => setCollectAmt(e.target.value)}
+                                    placeholder={String(wizFac.price)} />
+                                </Field>
+                                <p className="text-sm text-zinc-600">
+                                  {t("{collected} now · {remaining} added to the folio", { collected: fmtMoney(Number(collectAmt) || 0), remaining: fmtMoney(Math.max(wizFac.price - (Number(collectAmt) || 0), 0)) })}
+                                </p>
+                              </>
+                            )}
+                            {payExtras}
+                          </div>
+                        )}
                       </>
                     )}
                   </div>
