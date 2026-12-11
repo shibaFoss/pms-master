@@ -26,7 +26,7 @@ import { cn } from "../lib/utils"
 import { downloadCsv } from "../lib/csv"
 import {
   Ban, BarChart3, BedDouble, CalendarCheck, Check, CheckCircle2, CloudFog, Columns3, CreditCard, Download, Dumbbell, Flame,
-  Flower2, LayoutDashboard, LogIn, LogOut, MapPin, PanelRightOpen, Pencil, Plus, Printer, QrCode,
+  Flower2, LayoutDashboard, LogIn, LogOut, MapPin, Minus, PanelRightOpen, Pencil, Plus, Printer, QrCode,
   RefreshCw, Sparkles, Ticket, Trash2, TriangleAlert, Trophy, UserX, Users, Waves, X,
 } from "lucide-react"
 
@@ -58,6 +58,9 @@ interface Visit {
   payment_mode: string
   amount: number
   stale?: boolean
+  reservation?: string | null
+  customer?: string | null
+  started_at?: string
 }
 interface Plan {
   name: string; plan_name: string; period: string; price: number; visit_limit: number
@@ -507,6 +510,7 @@ export default function Recreation() {
   const [personKind, setPersonKind] = useState<"guest" | "customer">("guest")
   const [wizQuery, setWizQuery] = useState("")
   const [collect, setCollect] = useState(false)
+  const [passes, setPasses] = useState(1)
   const [guestPayKind, setGuestPayKind] = useState<"full" | "partial">("full")
   const [collectAmt, setCollectAmt] = useState("")
   const [payChoice, setPayChoice] = useState<"walkin" | "sell">("walkin")
@@ -548,7 +552,7 @@ export default function Recreation() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, facility, wizBusy, facSheet, planSheet, customerSheet])
   const [wizError, setWizError] = useState("")
-  const [result, setResult] = useState<{ who: string; facility: string; outcome: string; receipt?: string | null } | null>(null)
+  const [result, setResult] = useState<{ who: string; facility: string; outcome: string; passes?: number; receipt?: string | null } | null>(null)
   const payModes = ["Cash", "Card", ...locale().instant_payment_modes]
 
   const load = useCallback(() => {
@@ -714,6 +718,7 @@ export default function Recreation() {
     setPersonKind("guest")
     setComp(false)
     setCollect(false)
+    setPasses(1)
     setGuestPayKind("full")
     setCollectAmt("")
     setPayChoice("walkin")
@@ -740,10 +745,10 @@ export default function Recreation() {
       let whoName = ""
       let outcome = ""
       let receiptName: string | null = null
-      type VisitOut = { name: string; payment_mode: string; amount: number; who: string; receipt?: string | null }
+      type VisitOut = { name: string; payment_mode: string; amount: number; who: string; receipt?: string | null; collected_amount?: number; gross_amount?: number; passes?: number }
       if (who.startsWith("res:")) {
-        const out = await call<VisitOut>("pms_master.recreation.check_in", {
-          facility, reservation: who.slice(4),
+        const out = await call<VisitOut>("pms_master.recreation.check_in_party", {
+          facility, passes: passesNow, reservation: who.slice(4),
           complimentary: wizCompEff ? 1 : 0,
           collect: !wizCompEff && collect ? 1 : 0,
         ...(collect && !wizCompEff && guestPayKind === "partial" ? { collect_amount: Number(collectAmt) || 0 } : {}),
@@ -753,37 +758,37 @@ export default function Recreation() {
         whoName = out.who
         receiptName = out.receipt ?? null
         outcome = out.payment_mode === "Folio"
-          ? `${fmtMoney(out.amount)} ${t("added to the folio")}`
+          ? `${fmtMoney(out.amount * passesNow)} ${t("added to the folio")}`
           : out.payment_mode === "Cash"
             ? guestPayKind === "partial" && collect
-              ? `${fmtMoney(Number(collectAmt) || 0)} ${t("paid now by")} ${t(mode)}${wizCardSuffix} · ${fmtMoney(out.amount - (Number(collectAmt) || 0))} ${t("added to the folio")}`
-              : `${fmtMoney(out.amount)} ${t("paid now by")} ${t(mode)}${wizCardSuffix}`
+              ? `${fmtMoney(Number(collectAmt) || 0)} ${t("paid now by")} ${t(mode)}${wizCardSuffix} · ${fmtMoney(Math.max(out.amount * passesNow - (out.collected_amount ?? 0), 0))} ${t("added to the folio")}`
+              : `${fmtMoney(out.gross_amount ?? out.amount * passesNow)} ${t("paid now by")} ${t(mode)}${wizCardSuffix}`
             : t("Free — complimentary")
       } else if (wizCovering) {
-        const out = await call<VisitOut>("pms_master.recreation.check_in", {
-          facility, customer: wizCustId,
+        const out = await call<VisitOut>("pms_master.recreation.check_in_party", {
+          facility, passes: passesNow, customer: wizCustId,
         })
         const pl = (desk?.plans ?? []).find((p) => p.name === wizCovering.plan)
-        const left = pl?.visit_limit ? pl.visit_limit - (wizCovering.visits_used + 1) : null
+        const left = pl?.visit_limit ? pl.visit_limit - (wizCovering.visits_used + passesNow) : null
         whoName = out.who
-        outcome = `${t("Covered by")} ${wizCovering.plan_name}${left != null ? ` · ${left} ${t("visits left")}` : ""}`
+        outcome = `${t("Covered by")} ${wizCovering.plan_name}${passesNow > 1 ? ` · ${passesNow} ${t("passes")}` : ""}${left != null ? ` · ${left} ${t("visits left")}` : ""}`
       } else if (payChoice === "sell") {
         const out = await call<{ name: string; receipt?: string | null; visit: VisitOut }>(
           "pms_master.recreation.sell_and_check_in", {
-            customer: wizCustId, plan: sellPlan, facility, mode, ...wizExtras(),
+            customer: wizCustId, plan: sellPlan, facility, passes: passesNow, mode, ...wizExtras(),
           })
         whoName = out.visit.who
         receiptName = out.receipt ?? null
         outcome = `${t("Membership sold")} · ${wizSellPlanObj?.plan_name ?? sellPlan} · ${t("covered entry")}`
       } else {
-        const out = await call<VisitOut>("pms_master.recreation.check_in", {
-          facility, customer: wizCustId, mode, ...wizExtras(),
+        const out = await call<VisitOut>("pms_master.recreation.check_in_party", {
+          facility, passes: passesNow, customer: wizCustId, mode, ...wizExtras(),
         })
         whoName = out.who
         receiptName = out.receipt ?? null
-        outcome = `${fmtMoney(out.amount)} ${t("paid now by")} ${t(mode)}${wizCardSuffix}`
+        outcome = `${fmtMoney(out.gross_amount ?? out.amount * passesNow)} ${t("paid now by")} ${t(mode)}${wizCardSuffix}`
       }
-      setResult({ who: whoName, facility: wizFac.facility_name, outcome, receipt: receiptName })
+      setResult({ who: whoName, facility: wizFac.facility_name, outcome, passes: passesNow, receipt: receiptName })
       load()
       flow.goTo("done")
     } catch (e) {
@@ -881,24 +886,50 @@ export default function Recreation() {
   const wizStayNights = wizStay
     ? Math.max(0, Math.round((Date.parse(wizStay.check_out_date) - Date.parse(wizStay.check_in_date)) / 86400000))
     : 0
+  const wizPartySize = wizStay ? Math.max((wizStay.adults || 0) + (wizStay.children || 0), 1) : 0
+  const wizInsideCount = who.startsWith("res:")
+    ? (desk?.visits ?? []).filter((v) => v.reservation === who.slice(4)).length
+    : wizCustId ? (desk?.visits ?? []).filter((v) => v.customer === wizCustId).length : 0
+  const wizCapLeft = wizFac ? Math.max(wizFac.capacity - wizFac.inside, 0) : 0
+  const wizCovLeft = (() => {
+    if (!wizCovering) return null
+    const lim = membershipLimit(wizCovering, desk?.plans ?? [])
+    return lim ? Math.max(lim - wizCovering.visits_used, 0) : null
+  })()
+  const wizPassMax = who.startsWith("res:")
+    ? Math.min(Math.max(wizPartySize - wizInsideCount, 0), wizCapLeft)
+    : wizCovering
+      ? Math.min(wizCovLeft ?? wizCapLeft, wizCapLeft)
+      : wizCapLeft
+  const passesNow = Math.min(Math.max(passes, 1), Math.max(wizPassMax, 1))
+  const insideGroups: { key: string; who: string; facility_name: string; payment_mode: string; amount: number; stale: boolean; visits: Visit[] }[] = []
+  for (const v of desk?.visits ?? []) {
+    const key = `${v.who}|${v.facility_name}|${(v.started_at ?? "").slice(0, 16)}`
+    const g = insideGroups.find((x) => x.key === key)
+    if (g) { g.visits.push(v); g.amount += v.amount || 0 }
+    else insideGroups.push({ key, who: v.who, facility_name: v.facility_name, payment_mode: v.payment_mode, amount: v.amount || 0, stale: !!v.stale, visits: [v] })
+  }
+
+  const wizTaxRate = desk?.services_gst_rate ?? 0
+  const wizTaxOn = (net: number) => Math.round(net * wizTaxRate) / 100
   const wizChargeText = (() => {
     if (!wizFac) return ""
     if (who.startsWith("res:")) {
       if (wizFac.access === "Complimentary" || !wizFac.price || wizCompEff) return t("Free — complimentary")
       if (collect) return guestPayKind === "partial"
-        ? `${fmtMoney(Number(collectAmt) || 0)} ${t("paid now by")} ${t(mode)}${wizCardSuffix} · ${fmtMoney(Math.max(wizFac.price - (Number(collectAmt) || 0), 0))} ${t("added to the folio")}`
-        : `${fmtMoney(wizFac.price)} ${t("paid now by")} ${t(mode)}${wizCardSuffix}`
-      return `${fmtMoney(wizFac.price)} ${t("added to {who}'s folio", { who: wizGuestName || t("the guest") })}`
+        ? `${fmtMoney(Number(collectAmt) || 0)} ${t("paid now by")} ${t(mode)}${wizCardSuffix} · ${fmtMoney(Math.max(wizFac.price * passesNow - (wizTaxRate ? Math.round(((Number(collectAmt) || 0) / (1 + wizTaxRate / 100)) * 100) / 100 : Number(collectAmt) || 0), 0))} ${t("added to the folio")}`
+        : `${fmtMoney(wizFac.price * passesNow + wizTaxOn(wizFac.price * passesNow))} ${t("paid now by")} ${t(mode)}${wizCardSuffix}`
+      return `${fmtMoney(wizFac.price * passesNow)} ${t("added to {who}'s folio", { who: wizGuestName || t("the guest") })}`
     }
     if (wizCovering) {
       const pl = (desk?.plans ?? []).find((x) => x.name === wizCovering.plan)
-      const left = pl?.visit_limit ? pl.visit_limit - (wizCovering.visits_used + 1) : null
-      return `${t("Covered by")} ${wizCovering.plan_name}${left != null ? ` · ${left} ${t("visits left")}` : ""}`
+      const left = pl?.visit_limit ? pl.visit_limit - (wizCovering.visits_used + passesNow) : null
+      return `${t("Covered by")} ${wizCovering.plan_name}${passesNow > 1 ? ` · ${passesNow} ${t("passes")}` : ""}${left != null ? ` · ${left} ${t("visits left")}` : ""}`
     }
     if (payChoice === "sell") {
-      return wizSellPlanObj ? `${t("Sell")} ${wizSellPlanObj.plan_name} · ${fmtMoney(wizSellPlanObj.price)}` : t("Choose a plan")
+      return wizSellPlanObj ? `${t("Sell")} ${wizSellPlanObj.plan_name} · ${fmtMoney(wizSellPlanObj.price + wizTaxOn(wizSellPlanObj.price))} ${t("payable")}` : t("Choose a plan")
     }
-    return `${fmtMoney(wizFac.price)} ${t("paid now by")} ${t(mode)}${wizCardSuffix}`
+    return `${fmtMoney(wizFac.price * passesNow + wizTaxOn(wizFac.price * passesNow))} ${t("paid now by")} ${t(mode)}${wizCardSuffix}`
   })()
 
   const payExtras = (
@@ -925,16 +956,14 @@ export default function Recreation() {
   )
 
   const guest = who.startsWith("res:")
-  const wizTaxRate = desk?.services_gst_rate ?? 0
-  const wizTaxOn = (net: number) => Math.round(net * wizTaxRate) / 100
   const wizTaxText = (() => {
     if (!wizFac || !wizTaxRate) return ""
     if (guest) {
       if (wizFac.access === "Complimentary" || !wizFac.price || wizCompEff) return ""
-      return fmtMoney(wizTaxOn(wizFac.price))
+      return fmtMoney(wizTaxOn(wizFac.price * passesNow))
     }
     if (wizCovering) return ""
-    const net = payChoice === "sell" ? (wizSellPlanObj?.price ?? 0) : wizFac.price
+    const net = payChoice === "sell" ? (wizSellPlanObj?.price ?? 0) : wizFac.price * passesNow
     return net ? fmtMoney(wizTaxOn(net)) : ""
   })()
   const TABS = [
@@ -1319,6 +1348,27 @@ export default function Recreation() {
                     </div>
                   </div>
                 )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-medium">{t("How many people?")}</span>
+                  <Button variant="outline" size="sm" disabled={passesNow <= 1}
+                    onClick={() => setPasses((p) => Math.max(1, p - 1))}
+                    aria-label={t("Fewer passes")}>
+                    <Minus className="size-4" aria-hidden />
+                  </Button>
+                  <span className="min-w-8 text-center font-semibold tabular-nums">{passesNow}</span>
+                  <Button variant="outline" size="sm" disabled={passesNow >= wizPassMax}
+                    onClick={() => setPasses((p) => Math.min(p + 1, Math.max(wizPassMax, 1)))}
+                    aria-label={t("More passes")}>
+                    <Plus className="size-4" aria-hidden />
+                  </Button>
+                  <span className="text-xs text-zinc-500">
+                    {personKind === "guest"
+                      ? `${wizPartySize} ${t("people on this booking")} · ${wizInsideCount} ${t("already inside")}`
+                      : wizCovering
+                        ? `${t("Covered by")} ${wizCovering.plan_name}`
+                        : `${fmtMoney(wizFac?.price ?? 0)} ${t("per person")}`}
+                  </span>
+                </div>
               </div>
             )}
             {flow.current === "payment" && wizFac && (
@@ -1333,6 +1383,10 @@ export default function Recreation() {
                     <span className="text-right font-medium">
                       {guest ? (wizGuestName || who.slice(4)) : (wizCustName ? customerLabel(wizCustName) : "")}
                     </span>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-zinc-500">{t("Passes")}</span>
+                    <span className="text-right font-medium">{passesNow}</span>
                   </div>
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="text-zinc-500">{t("Charge")}</span>
@@ -1417,7 +1471,7 @@ export default function Recreation() {
                             </div>
                             {guestPayKind === "partial" && (
                               <>
-                                <Field label={t("Amount collected now")}>
+                                <Field label={t("Cash received now (incl. GST)")}>
                                   <Input density="md" type="number" min={0} step="0.01" inputMode="decimal"
                                     value={collectAmt} onChange={(e) => setCollectAmt(e.target.value)}
                                     placeholder={String(wizFac.price)} />
@@ -1515,6 +1569,12 @@ export default function Recreation() {
                     <span className="text-zinc-500">{t("Facility")}</span>
                     <span className="text-right font-medium">{result.facility}</span>
                   </div>
+                  {(result.passes ?? 1) > 1 && (
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="text-zinc-500">{t("Passes")}</span>
+                      <span className="text-right font-medium">{result.passes}</span>
+                    </div>
+                  )}
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="text-zinc-500">{t("Charge")}</span>
                     <span className="text-right font-medium">{result.outcome}</span>
@@ -1537,20 +1597,32 @@ export default function Recreation() {
           </CardHeader>
           <CardContent>
             <ul className="space-y-2">
-              {desk!.visits.map((v) => (
-                <li key={v.name} className="flex items-center justify-between gap-2 rounded-xl border border-zinc-200 px-3 py-2 text-sm">
+              {insideGroups.map((g) => (
+                <li key={g.key} className="flex items-center justify-between gap-2 rounded-xl border border-zinc-200 px-3 py-2 text-sm">
                   <div className="min-w-0">
-                    <div className="truncate font-medium">{v.who}</div>
+                    <div className="truncate font-medium">{g.who}{g.visits.length > 1 ? ` ×${g.visits.length}` : ""}</div>
                     <div className="text-zinc-500">
-                      {v.facility_name} · {v.payment_mode}{v.amount ? ` · ${fmtMoney(v.amount)}` : ""}
-                      {v.stale && <span className="font-medium text-amber-700"> · {t("Still open")}</span>}
+                      {g.facility_name} · {g.payment_mode}{g.amount ? ` · ${fmtMoney(g.amount)}` : ""}
+                      {g.stale && <span className="font-medium text-amber-700"> · {t("Still open")}</span>}
                     </div>
                   </div>
-                  <Button variant="outline" size="sm" disabled={busy}
-                    onClick={() => act(() => call("pms_master.recreation.check_out", { visit: v.name }))}>
-                    <LogOut className="size-4" aria-hidden />
-                    {t("Check out")}
-                  </Button>
+                  {g.visits.length > 1 ? (
+                    <Button variant="outline" size="sm" disabled={busy}
+                      onClick={() => act(async () => {
+                        for (const gv of g.visits) {
+                          await call("pms_master.recreation.check_out", { visit: gv.name })
+                        }
+                      })}>
+                      <LogOut className="size-4" aria-hidden />
+                      {t("Check out all")}
+                    </Button>
+                  ) : (
+                    <Button variant="outline" size="sm" disabled={busy}
+                      onClick={() => act(() => call("pms_master.recreation.check_out", { visit: g.visits[0].name }))}>
+                      <LogOut className="size-4" aria-hidden />
+                      {t("Check out")}
+                    </Button>
+                  )}
                 </li>
               ))}
             </ul>
