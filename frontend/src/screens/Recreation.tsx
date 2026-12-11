@@ -18,6 +18,7 @@ import { Button } from "../components/ui/button"
 import { PageHeader } from "../components/ui/page-header"
 import { Banner } from "../components/ui/toast"
 import { CardNetworkPicker } from "../components/CardNetworkPicker"
+import { StepFlow, useStepFlow, type FlowStep } from "../components/StepFlow"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
 import { Sheet } from "../components/ui/sheet"
 import { Dialog } from "../components/ui/dialog"
@@ -25,9 +26,9 @@ import { Field } from "../components/ui/field"
 import { cn } from "../lib/utils"
 import { downloadCsv } from "../lib/csv"
 import {
-  Ban, BarChart3, CalendarCheck, Check, CloudFog, Columns3, CreditCard, Download, Dumbbell, Flame,
+  Ban, BarChart3, BedDouble, CalendarCheck, Check, CheckCircle2, CloudFog, Columns3, CreditCard, Download, Dumbbell, Flame,
   Flower2, LayoutDashboard, LogIn, LogOut, MapPin, Pencil, Plus, Printer, QrCode,
-  RefreshCw, Sparkles, Trash2, TriangleAlert, Trophy, UserX, Users, Waves, X,
+  RefreshCw, Sparkles, Ticket, Trash2, TriangleAlert, Trophy, UserX, Users, Waves, X,
 } from "lucide-react"
 
 const ADMIN = ["Hotel Admin", "System Manager", "Administrator"]
@@ -85,6 +86,21 @@ interface Stay { name: string; guest_name: string }
 // dropdown labels that tell similar names apart: stays carry their
 // booking reference, customers their (mandatory) phone number
 const stayLabel = (s: Stay) => `${s.guest_name} · ${s.name}`
+
+/** Last valid day for a sale starting today (mirrors backend _end). */
+function periodEnd(start: string, period: string): string {
+  const d = new Date(`${start}T00:00:00`)
+  const iso = (x: Date) =>
+    `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`
+  if (period === "Week") { d.setDate(d.getDate() + 6); return iso(d) }
+  if (period === "Month" || period === "Year") {
+    const day = d.getDate()
+    d.setMonth(d.getMonth() + (period === "Month" ? 1 : 12))
+    if (d.getDate() === day) d.setDate(d.getDate() - 1)
+    return iso(d)
+  }
+  return start
+}
 const customerLabel = (c: Customer) => (c.phone ? `${c.full_name} · ${c.phone}` : c.full_name)
 
 const FACILITY_COLUMNS = [
@@ -236,7 +252,7 @@ function MembershipSummary({ memberships, customer, plans, onRenew, onCancel }: 
                   <div className="truncate text-sm font-medium">{m.plan_name}</div>
                   <div className="truncate text-xs text-zinc-500">
                     {m.starts_on} – {m.ends_on} · {m.visits_used}{limitOf(m) ? ` / ${limitOf(m)}` : ""} {t("visits used")} · {fmtMoney(m.amount)}{m.paid ? "" : ` · ${t("Unpaid")}`}
-                    {g.key === "past" ? ` · ${m.status === "Active" ? t("Expired") : t(m.status)}` : ""}
+                    {limitOf(m) && m.visits_used >= limitOf(m) ? ` · ${t("Visits used up")}` : ""}{g.key === "past" ? ` · ${m.status === "Active" ? t("Expired") : t(m.status)}` : ""}
                   </div>
                 </div>
                 {(onRenew || onCancel) && (
@@ -300,10 +316,27 @@ function SellMembershipCard({ customers, plans, memberships, facilities, payMode
   const enabledPlans = plans.filter((pl) => !pl.disabled)
   const planNow = planSel
   const today = todayPlus(0)
-  const samePlanActive = memberships.some(
-    (m) => m.customer === customer && m.plan === planNow && m.status === "Active" && m.ends_on >= today)
   const selectedCustomer = customers.find((c) => c.name === customer)
   const selectedPlan = plans.find((pl) => pl.name === planNow)
+  const blockers: { m: ActiveMembership; reason: "covering" | "exhausted" }[] = []
+  if (customer && selectedPlan) {
+    const newEnd = periodEnd(today, selectedPlan.period)
+    const isLong = (per?: string) => ["Week", "Month", "Year"].includes(per ?? "")
+    const newFacs = new Set(selectedPlan.facilities ?? [])
+    for (const m of memberships) {
+      if (m.customer !== customer || m.status !== "Active" || !m.paid) continue
+      if (m.starts_on > newEnd || m.ends_on < today) continue
+      const cand = plans.find((pl) => pl.name === m.plan)
+      if (!cand) continue
+      const candFacs = new Set(cand.facilities ?? [])
+      if (newFacs.size && candFacs.size && ![...newFacs].some((f) => candFacs.has(f))) continue
+      const exhausted = !!cand.visit_limit && m.visits_used >= cand.visit_limit
+      if (!exhausted) blockers.push({ m, reason: "covering" })
+      else if (isLong(cand.period) && isLong(selectedPlan.period)) blockers.push({ m, reason: "exhausted" })
+    }
+  }
+  const coveringBlocker = blockers.find((b) => b.reason === "covering")
+  const exhaustedBlocker = blockers.find((b) => b.reason === "exhausted")
   const cardBad = cardProblem(mode, network, last4)
 
   async function sell() {
@@ -374,10 +407,16 @@ function SellMembershipCard({ customers, plans, memberships, facilities, payMode
         {customer && !memberships.some((m) => m.customer === customer) && (
           <p className="text-xs text-zinc-500">{t("No membership yet for this customer.")}</p>
         )}
-        {samePlanActive && (
+        {coveringBlocker && (
           <p className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
             <TriangleAlert className="size-4 shrink-0" aria-hidden />
-            {t("This plan is already active — selling it again would overlap.")}
+            {t("Already covered by {plan} until {date}.", { plan: coveringBlocker.m.plan_name, date: coveringBlocker.m.ends_on })}
+          </p>
+        )}
+        {exhaustedBlocker && (
+          <p className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
+            <TriangleAlert className="size-4 shrink-0" aria-hidden />
+            {t("{plan} has no visits left. Cancel it (no refund) before selling another long pack for this service.", { plan: exhaustedBlocker.m.plan_name })}
           </p>
         )}
         <div className="grid gap-2 sm:grid-cols-2">
@@ -414,7 +453,7 @@ function SellMembershipCard({ customers, plans, memberships, facilities, payMode
               placeholder={t("Card slip / transfer ref (optional)")} />
           </Field>
         )}
-        <Button variant="solid" disabled={busy || !customer || !planNow || samePlanActive || !!cardBad}
+        <Button variant="solid" disabled={busy || !customer || !planNow || blockers.length > 0 || !!cardBad}
           onClick={sell}>
           <CreditCard className="size-4" aria-hidden />
           {t("Sell membership")}
@@ -455,7 +494,18 @@ export default function Recreation() {
   const [scan, setScan] = useState("")
   const [receipt, setReceipt] = useState<string | null>(null)
   const [saleInfo, setSaleInfo] = useState<SaleInfo | null>(null)
-  const [tab, setTab] = useState<"desk" | "bookings" | "members" | "report">("desk")
+  const [tab, setTab] = useState<"desk" | "facilities" | "plans" | "bookings" | "members" | "report">("desk")
+  const [personKind, setPersonKind] = useState<"guest" | "customer">("guest")
+  const [wizQuery, setWizQuery] = useState("")
+  const [collect, setCollect] = useState(false)
+  const [payChoice, setPayChoice] = useState<"walkin" | "sell">("walkin")
+  const [sellPlan, setSellPlan] = useState("")
+  const [payNetwork, setPayNetwork] = useState("")
+  const [payLast4, setPayLast4] = useState("")
+  const [payReference, setPayReference] = useState("")
+  const [wizBusy, setWizBusy] = useState(false)
+  const [wizError, setWizError] = useState("")
+  const [result, setResult] = useState<{ who: string; facility: string; outcome: string; receipt?: string | null } | null>(null)
   const payModes = ["Cash", "Card", ...locale().instant_payment_modes]
 
   const load = useCallback(() => {
@@ -558,9 +608,263 @@ export default function Recreation() {
     .filter((m) => m.status === "Active" && m.starts_on <= todayPlus(0) && m.ends_on >= todayPlus(0))
     .map((m) => m.customer))
 
+  const wizFac = (desk?.facilities ?? []).find((f) => f.name === facility)
+  const wizCustId = who.startsWith("cus:") ? who.slice(4) : ""
+  const wizGuestName = stays.find((s) => s.name === who.slice(4))?.guest_name ?? ""
+  const wizCustName = (desk?.customers ?? []).find((c) => c.name === wizCustId)
+  const wizFilteredCustomers = (desk?.customers ?? []).filter((c) => {
+    const q = wizQuery.trim().toLowerCase()
+    return !q || `${c.full_name} ${c.phone ?? ""}`.toLowerCase().includes(q)
+  })
+  const wizCovering = (() => {
+    if (!wizCustId || !wizFac) return null
+    const today = todayPlus(0)
+    const cand = (desk?.memberships ?? []).filter((m) => {
+      if (m.customer !== wizCustId || m.status !== "Active" || !m.paid) return false
+      if (!(m.starts_on <= today && m.ends_on >= today)) return false
+      const pl = (desk?.plans ?? []).find((x) => x.name === m.plan)
+      if (!pl) return false
+      if (pl.visit_limit && m.visits_used >= pl.visit_limit) return false
+      const facs = pl.facilities ?? []
+      return !facs.length || facs.includes(wizFac.name)
+    })
+    cand.sort((a, b) => {
+      const aSpec = ((desk?.plans ?? []).find((p) => p.name === a.plan)?.facilities?.length) ? 0 : 1
+      const bSpec = ((desk?.plans ?? []).find((p) => p.name === b.plan)?.facilities?.length) ? 0 : 1
+      return aSpec - bSpec || a.ends_on.localeCompare(b.ends_on)
+    })
+    return cand[0] ?? null
+  })()
+  const wizSellBlockers: { m: ActiveMembership; reason: "covering" | "exhausted" }[] = []
+  if (wizCustId && sellPlan) {
+    const sel = (desk?.plans ?? []).find((p) => p.name === sellPlan)
+    if (sel) {
+      const today = todayPlus(0)
+      const newEnd = periodEnd(today, sel.period)
+      const isLong = (per?: string) => ["Week", "Month", "Year"].includes(per ?? "")
+      const newFacs = new Set(sel.facilities ?? [])
+      for (const m of desk?.memberships ?? []) {
+        if (m.customer !== wizCustId || m.status !== "Active" || !m.paid) continue
+        if (m.starts_on > newEnd || m.ends_on < today) continue
+        const cand = (desk?.plans ?? []).find((p) => p.name === m.plan)
+        if (!cand) continue
+        const candFacs = new Set(cand.facilities ?? [])
+        if (newFacs.size && candFacs.size && ![...newFacs].some((f) => candFacs.has(f))) continue
+        const exhausted = !!cand.visit_limit && m.visits_used >= cand.visit_limit
+        if (!exhausted) wizSellBlockers.push({ m, reason: "covering" })
+        else if (isLong(cand.period) && isLong(sel.period)) wizSellBlockers.push({ m, reason: "exhausted" })
+      }
+    }
+  }
+
+  const wizSellPlanObj = (desk?.plans ?? []).find((p) => p.name === sellPlan)
+  const wizCompEff = !!wizFac && who.startsWith("res:") && comp && wizFac.access === "Both"
+  const wizCardSuffix = isCard(mode) && payNetwork
+    ? ` · ${payNetwork}${payLast4 ? ` ····${payLast4}` : ""}` : ""
+
+  const wizSteps: FlowStep[] = [
+    { key: "facility", label: t("Facility"), status: facility ? "done" : undefined },
+    { key: "person", label: t("Who is coming in"), status: who ? "done" : undefined },
+    { key: "payment", label: t("Payment") },
+    { key: "done", label: t("Done"), hidden: !result },
+  ]
+  const flow = useStepFlow(wizSteps)
+
+  function resetWizard() {
+    setWho("")
+    setPersonKind("guest")
+    setComp(false)
+    setCollect(false)
+    setPayChoice("walkin")
+    setSellPlan("")
+    setPayNetwork("")
+    setPayLast4("")
+    setPayReference("")
+    setWizQuery("")
+    setWizError("")
+    setResult(null)
+    flow.goTo("facility")
+  }
+
+  const wizExtras = () => ({
+    ...cardArgs(mode, payNetwork, payLast4),
+    ...(payReference.trim() ? { payment_reference: payReference.trim() } : {}),
+  })
+
+  async function doWizardCheckIn() {
+    if (!wizFac) return
+    setWizBusy(true)
+    setWizError("")
+    try {
+      let whoName = ""
+      let outcome = ""
+      let receiptName: string | null = null
+      type VisitOut = { name: string; payment_mode: string; amount: number; who: string; receipt?: string | null }
+      if (who.startsWith("res:")) {
+        const out = await call<VisitOut>("pms_master.recreation.check_in", {
+          facility, reservation: who.slice(4),
+          complimentary: wizCompEff ? 1 : 0,
+          collect: !wizCompEff && collect ? 1 : 0,
+          mode: collect && !wizCompEff ? mode : "Cash",
+          ...(!wizCompEff && collect ? wizExtras() : {}),
+        })
+        whoName = out.who
+        receiptName = out.receipt ?? null
+        outcome = out.payment_mode === "Folio"
+          ? `${fmtMoney(out.amount)} ${t("added to the folio")}`
+          : out.payment_mode === "Cash"
+            ? `${fmtMoney(out.amount)} ${t("paid now by")} ${t(mode)}${wizCardSuffix}`
+            : t("Free — complimentary")
+      } else if (wizCovering) {
+        const out = await call<VisitOut>("pms_master.recreation.check_in", {
+          facility, customer: wizCustId,
+        })
+        const pl = (desk?.plans ?? []).find((p) => p.name === wizCovering.plan)
+        const left = pl?.visit_limit ? pl.visit_limit - (wizCovering.visits_used + 1) : null
+        whoName = out.who
+        outcome = `${t("Covered by")} ${wizCovering.plan_name}${left != null ? ` · ${left} ${t("visits left")}` : ""}`
+      } else if (payChoice === "sell") {
+        const out = await call<{ name: string; receipt?: string | null; visit: VisitOut }>(
+          "pms_master.recreation.sell_and_check_in", {
+            customer: wizCustId, plan: sellPlan, facility, mode, ...wizExtras(),
+          })
+        whoName = out.visit.who
+        receiptName = out.receipt ?? null
+        outcome = `${t("Membership sold")} · ${wizSellPlanObj?.plan_name ?? sellPlan} · ${t("covered entry")}`
+      } else {
+        const out = await call<VisitOut>("pms_master.recreation.check_in", {
+          facility, customer: wizCustId, mode, ...wizExtras(),
+        })
+        whoName = out.who
+        receiptName = out.receipt ?? null
+        outcome = `${fmtMoney(out.amount)} ${t("paid now by")} ${t(mode)}${wizCardSuffix}`
+      }
+      setResult({ who: whoName, facility: wizFac.facility_name, outcome, receipt: receiptName })
+      load()
+      flow.goTo("done")
+    } catch (e) {
+      setWizError(serverError(e))
+    } finally {
+      setWizBusy(false)
+    }
+  }
+
+  async function doScan() {
+    if (!scan.trim()) return
+    if (!facility) {
+      setWizError(t("Choose a facility first, then scan the pass."))
+      return
+    }
+    const code = scan.trim()
+    setScan("")
+    setWizBusy(true)
+    setWizError("")
+    try {
+      const out = await call<{ name: string; payment_mode: string; amount: number; who: string; receipt?: string | null }>(
+        "pms_master.recreation.check_in_by_pass", { facility, code })
+      const facName = (desk?.facilities ?? []).find((f) => f.name === facility)?.facility_name ?? facility
+      const outcome = out.payment_mode === "Folio"
+        ? `${fmtMoney(out.amount)} ${t("added to the folio")}`
+        : out.payment_mode === "Cash"
+          ? `${fmtMoney(out.amount)} ${t("paid now by")} ${t(mode)}`
+          : out.payment_mode === "Membership"
+            ? t("Covered by membership")
+            : t("Free — complimentary")
+      setResult({ who: out.who, facility: facName, outcome, receipt: out.receipt ?? null })
+      load()
+      flow.goTo("done")
+    } catch (e) {
+      setWizError(serverError(e))
+    } finally {
+      setWizBusy(false)
+    }
+  }
+
+  let wizContinueLabel: string | undefined
+  let wizContinueDisabled = false
+  let wizDisabledReason: string | undefined
+  let wizOnContinue: (() => void) | undefined = flow.next
+  if (flow.current === "facility") {
+    wizContinueDisabled = !facility
+    wizDisabledReason = facility ? undefined : t("Choose a facility to continue.")
+  } else if (flow.current === "person") {
+    wizContinueDisabled = !who
+    wizDisabledReason = who ? undefined : t("Choose who is coming in.")
+  } else if (flow.current === "payment") {
+    if (who.startsWith("res:")) {
+      wizContinueLabel = !wizCompEff && collect ? t("Collect & check in") : t("Check in")
+      wizContinueDisabled = !wizCompEff && collect && !!cardProblem(mode, payNetwork, payLast4)
+      wizDisabledReason = wizContinueDisabled ? cardProblem(mode, payNetwork, payLast4) : undefined
+    } else if (wizCovering) {
+      wizContinueLabel = t("Check in")
+    } else if (payChoice === "sell") {
+      wizContinueLabel = t("Sell membership & check in")
+      const blocker = wizSellBlockers[0]
+      wizContinueDisabled = !sellPlan || !!blocker || !!cardProblem(mode, payNetwork, payLast4)
+      wizDisabledReason = !sellPlan
+        ? t("Choose a plan to continue.")
+        : blocker?.reason === "exhausted"
+          ? t("{plan} has no visits left. Cancel it (no refund) before selling another long pack for this service.", { plan: blocker.m.plan_name })
+          : blocker
+            ? t("Already covered by {plan} until {date}.", { plan: blocker.m.plan_name, date: blocker.m.ends_on })
+            : cardProblem(mode, payNetwork, payLast4) || undefined
+    } else {
+      wizContinueLabel = t("Check in")
+      wizContinueDisabled = !!cardProblem(mode, payNetwork, payLast4)
+      wizDisabledReason = wizContinueDisabled ? cardProblem(mode, payNetwork, payLast4) : undefined
+    }
+    wizOnContinue = () => void doWizardCheckIn()
+  } else if (flow.current === "done") {
+    wizContinueLabel = t("Check in another")
+    wizOnContinue = resetWizard
+  }
+
+  const wizChargeText = (() => {
+    if (!wizFac) return ""
+    if (who.startsWith("res:")) {
+      if (wizFac.access === "Complimentary" || !wizFac.price || wizCompEff) return t("Free — complimentary")
+      if (collect) return `${fmtMoney(wizFac.price)} ${t("paid now by")} ${t(mode)}${wizCardSuffix}`
+      return `${fmtMoney(wizFac.price)} ${t("added to {who}'s folio", { who: wizGuestName || t("the guest") })}`
+    }
+    if (wizCovering) {
+      const pl = (desk?.plans ?? []).find((x) => x.name === wizCovering.plan)
+      const left = pl?.visit_limit ? pl.visit_limit - (wizCovering.visits_used + 1) : null
+      return `${t("Covered by")} ${wizCovering.plan_name}${left != null ? ` · ${left} ${t("visits left")}` : ""}`
+    }
+    if (payChoice === "sell") {
+      return wizSellPlanObj ? `${t("Sell")} ${wizSellPlanObj.plan_name} · ${fmtMoney(wizSellPlanObj.price)}` : t("Choose a plan")
+    }
+    return `${fmtMoney(wizFac.price)} ${t("paid now by")} ${t(mode)}${wizCardSuffix}`
+  })()
+
+  const payExtras = (
+    <div className="space-y-3">
+      <Select density="md" value={mode} onChange={(e) => setMode(e.target.value)}
+        aria-label={t("Paid by")}>
+        {payModes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
+      </Select>
+      {isCard(mode) && (
+        <CardNetworkPicker size="md" network={payNetwork} last4={payLast4}
+          onChange={(patch) => {
+            if (patch.network !== undefined) setPayNetwork(patch.network)
+            if (patch.last4 !== undefined) setPayLast4(patch.last4)
+          }} />
+      )}
+      {mode !== "Cash" && (
+        <Field label={t("Reference")}>
+          <Input density="md" value={payReference}
+            onChange={(e) => setPayReference(e.target.value)}
+            placeholder={t("Card slip / transfer ref (optional)")} />
+        </Field>
+      )}
+    </div>
+  )
+
   const guest = who.startsWith("res:")
   const TABS = [
     { id: "desk", label: "Desk", icon: LayoutDashboard },
+    { id: "facilities", label: "Facilities", icon: BedDouble },
+    { id: "plans", label: "Plans", icon: Ticket },
     { id: "bookings", label: "Spa and sessions", icon: CalendarCheck },
     { id: "members", label: "Members", icon: Users },
     { id: "report", label: "Report", icon: BarChart3 },
@@ -579,8 +883,8 @@ export default function Recreation() {
           onClose={() => { setReceipt(null); setSaleInfo(null) }} />
       )}
       {error && <Banner kind="error">{error}</Banner>}
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" role="tablist">
-        {TABS.map((x) => (
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" role="tablist">
+        {TABS.filter((x) => admin || (x.id !== "facilities" && x.id !== "plans")).map((x) => (
           <button
             key={x.id}
             type="button"
@@ -616,127 +920,7 @@ export default function Recreation() {
           onSoldReceipt={(name, info) => { setReceipt(name); setSaleInfo(info); load() }} />
       )}
       {tab === "report" && <Report property={property} onError={setError} />}
-      {tab === "desk" && <>
-      <div className="grid gap-2 sm:grid-cols-2">
-        {(desk?.facilities ?? []).filter((f) => f.status === "Open").map((f) => {
-          const Icon = CATEGORY_ICON[f.category] ?? MapPin
-          return (
-          <button type="button" key={f.name} onClick={() => setFacility(f.name)}
-            className={cn(
-              "rounded-xl border px-3 py-2 text-start transition-colors",
-              facility === f.name
-                ? "border-brand-600 bg-brand-50 text-brand-800"
-                : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
-            )}>
-            <span className="flex min-w-0 items-center gap-2">
-              <span className="grid size-5 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700">
-                <Icon className="size-3.5" aria-hidden />
-              </span>
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-medium text-zinc-900">{f.facility_name}</span>
-                <span className="block truncate text-xs text-zinc-500">
-                  {f.category} · {f.inside}/{f.capacity} · {t(f.access)}
-                  {f.price ? ` · ${fmtMoney(f.price)}` : ""}
-                  {f.status !== "Open"
-                    ? ` · ${t(f.status)}`
-                    : f.open_now != null
-                      ? ` · ${f.open_now ? t("Open now") : t("Closed now")}`
-                      : ""}
-                </span>
-              </span>
-            </span>
-          </button>
-          )
-        })}
-      </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("Check in")}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Select density="md" value={who} onChange={(e) => setWho(e.target.value)}>
-            <option value="">{t("Who is coming in?")}</option>
-            {stays.map((s) => (
-              <option key={s.name} value={`res:${s.name}`}>{stayLabel(s)}</option>
-            ))}
-            {(desk?.customers ?? []).map((c) => (
-              <option key={c.name} value={`cus:${c.name}`}>{customerLabel(c)}{memberIds.has(c.name) ? ` · ${t("member")}` : ""}</option>
-            ))}
-          </Select>
-          {guest ? (
-            <label className="flex items-center gap-2 text-sm text-zinc-700">
-              <input type="checkbox" checked={comp} onChange={(e) => setComp(e.target.checked)} />
-              {t("Complimentary")}
-            </label>
-          ) : (
-            <Select density="md" value={mode} onChange={(e) => setMode(e.target.value)}
-              aria-label={t("A walk-in pays by")}>
-              {payModes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
-            </Select>
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="solid" disabled={busy || !facility || !who}
-              onClick={() => act(() => call("pms_master.recreation.check_in", {
-                facility,
-                reservation: guest ? who.slice(4) : undefined,
-                customer: guest ? undefined : who.slice(4),
-                complimentary: comp ? 1 : 0,
-                mode,
-              }))}>
-              <LogIn className="size-4" aria-hidden />
-              {t("Check in")}
-            </Button>
-            <div className="min-w-44 flex-1">
-              <Input density="md" value={scan} placeholder={t("Scan a pass (or type its code) and press Enter")}
-                aria-label={t("Scan a pass")}
-                onChange={(e) => setScan(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key !== "Enter" || !scan.trim() || !facility) return
-                  const code = scan.trim()
-                  setScan("")
-                  void act(() => call("pms_master.recreation.check_in_by_pass", { facility, code }))
-                }}/>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-      {(desk?.visits?.length ?? 0) > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{`${t("Inside now")} (${desk!.visits.length})`}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="space-y-2">
-              {desk!.visits.map((v) => (
-                <li key={v.name} className="flex items-center justify-between gap-2 rounded-xl border border-zinc-200 px-3 py-2 text-sm">
-                  <div className="min-w-0">
-                    <div className="truncate font-medium">{v.who}</div>
-                    <div className="text-zinc-500">{v.facility_name} · {v.payment_mode}{v.amount ? ` · ${fmtMoney(v.amount)}` : ""}</div>
-                  </div>
-                  <Button variant="outline" size="sm" disabled={busy}
-                    onClick={() => act(() => call("pms_master.recreation.check_out", { visit: v.name }))}>
-                    <LogOut className="size-4" aria-hidden />
-                    {t("Check out")}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-      )}
-      <SellMembershipCard
-        customers={desk?.customers ?? []}
-        plans={desk?.plans ?? []}
-        memberships={desk?.memberships ?? []}
-        facilities={desk?.facilities ?? []}
-        payModes={payModes}
-        customer={customer}
-        onCustomerChange={setCustomer}
-        onNewCustomer={() => setCustomerSheet("new")}
-        onSold={(name, info) => { setReceipt(name); setSaleInfo(info); load() }}
-      />
-      {admin && (
-        <>
+      {tab === "facilities" && admin && (
         <Card>
           <CardHeader className="flex-wrap gap-x-4 gap-y-2">
             <CardTitle>{t("Facilities")}</CardTitle>
@@ -816,6 +1000,8 @@ export default function Recreation() {
             {pager(facPage, setFacPage, filteredFacs.length)}
           </CardContent>
         </Card>
+      )}
+      {tab === "plans" && admin && (
         <Card>
           <CardHeader className="flex-wrap gap-x-4 gap-y-2">
             <CardTitle>{t("Membership plans")}</CardTitle>
@@ -887,8 +1073,339 @@ export default function Recreation() {
             {pager(planPage, setPlanPage, filteredPlans.length)}
           </CardContent>
         </Card>
-        </>
       )}
+      {tab === "desk" && <>
+      <Card>
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="flex items-center gap-1.5 text-sm font-medium">
+              <QrCode className="size-4" aria-hidden />{t("Have a pass? Scan it below")}
+            </span>
+            <div className="min-w-44 flex-1">
+              <Input density="md" value={scan} placeholder={t("Scan a pass (or type its code) and press Enter")}
+                aria-label={t("Scan a pass")}
+                onChange={(e) => setScan(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter") return
+                  void doScan()
+                }}/>
+            </div>
+          </div>
+          <StepFlow
+            steps={wizSteps}
+            current={flow.current}
+            onSelect={(k) => { if (wizSteps.findIndex((s) => s.key === k) < flow.index) flow.goTo(k) }}
+            start={(
+              <Button variant="ghost" onClick={resetWizard}>
+                <X className="size-4" aria-hidden />{t("Cancel")}
+              </Button>
+            )}
+            error={wizError || undefined}
+            busy={wizBusy}
+            onBack={!flow.isFirst && flow.current !== "done" ? flow.back : undefined}
+            onContinue={wizOnContinue}
+            continueLabel={wizContinueLabel}
+            continueDisabled={wizContinueDisabled}
+            disabledReason={wizDisabledReason}
+          >
+            {flow.current === "facility" && (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {(desk?.facilities ?? []).filter((f) => f.status === "Open").map((f) => {
+                  const Icon = CATEGORY_ICON[f.category] ?? MapPin
+                  return (
+                  <button type="button" key={f.name} onClick={() => setFacility(f.name)}
+                    className={cn(
+                      "rounded-xl border px-3 py-2 text-start transition-colors",
+                      facility === f.name
+                        ? "border-brand-600 bg-brand-50 text-brand-800"
+                        : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
+                    )}>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="grid size-5 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700">
+                        <Icon className="size-3.5" aria-hidden />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium text-zinc-900">{f.facility_name}</span>
+                        <span className="block truncate text-xs text-zinc-500">
+                          {f.category} · {f.inside}/{f.capacity} · {t(f.access)}
+                          {f.price ? ` · ${fmtMoney(f.price)}` : ""}
+                          {f.status !== "Open"
+                            ? ` · ${t(f.status)}`
+                            : f.open_now != null
+                              ? ` · ${f.open_now ? t("Open now") : t("Closed now")}`
+                              : ""}
+                        </span>
+                      </span>
+                    </span>
+                  </button>
+                  )
+                })}
+                {(desk?.facilities ?? []).filter((f) => f.status === "Open").length === 0 && (
+                  <p className="text-sm text-zinc-500">{t("Nothing to show.")}</p>
+                )}
+              </div>
+            )}
+            {flow.current === "person" && (
+              <div className="space-y-3">
+                <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t("Who is coming in?")}>
+                  <button type="button" role="radio" aria-checked={personKind === "guest"}
+                    onClick={() => { setPersonKind("guest"); setWho("") }}
+                    className={cn(
+                      "rounded-xl border px-3 py-2 text-start transition-colors",
+                      personKind === "guest"
+                        ? "border-brand-600 bg-brand-50 text-brand-800"
+                        : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
+                    )}>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="grid size-5 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700">
+                        <BedDouble className="size-3.5" aria-hidden />
+                      </span>
+                      <span className="truncate text-sm font-medium">{t("Hotel guest")}</span>
+                    </span>
+                  </button>
+                  <button type="button" role="radio" aria-checked={personKind === "customer"}
+                    onClick={() => { setPersonKind("customer"); setWho("") }}
+                    className={cn(
+                      "rounded-xl border px-3 py-2 text-start transition-colors",
+                      personKind === "customer"
+                        ? "border-brand-600 bg-brand-50 text-brand-800"
+                        : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
+                    )}>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="grid size-5 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700">
+                        <Users className="size-3.5" aria-hidden />
+                      </span>
+                      <span className="truncate text-sm font-medium">{t("Outside customer")}</span>
+                    </span>
+                  </button>
+                </div>
+                {personKind === "guest" ? (
+                  <Select density="md" value={who} onChange={(e) => setWho(e.target.value)}>
+                    <option value="">{t("Who is coming in?")}</option>
+                    {stays.map((s) => (
+                      <option key={s.name} value={`res:${s.name}`}>{stayLabel(s)}</option>
+                    ))}
+                  </Select>
+                ) : (
+                  <div className="space-y-2">
+                    <SearchInput density="md" className="w-full"
+                      value={wizQuery}
+                      placeholder={t("Name or phone…")}
+                      onChange={(e) => {
+                        setWizQuery(e.target.value)
+                        const needle = e.target.value.trim().toLowerCase()
+                        if (who.startsWith("cus:") && !(desk?.customers ?? []).some(
+                          (c) => `cus:${c.name}` === who && `${c.full_name} ${c.phone ?? ""}`.toLowerCase().includes(needle))) {
+                          setWho("")
+                        }
+                      }}
+                    />
+                    <Select density="md" value={who} onChange={(e) => setWho(e.target.value)}>
+                      <option value="">{t("Who is coming in?")}</option>
+                      {wizFilteredCustomers.map((c) => (
+                        <option key={c.name} value={`cus:${c.name}`}>{customerLabel(c)}{memberIds.has(c.name) ? ` · ${t("member")}` : ""}</option>
+                      ))}
+                    </Select>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button variant="outline" size="sm" onClick={() => setCustomerSheet("new")}>
+                        <Plus className="size-4" aria-hidden />{t("Add customer")}
+                      </Button>
+                      <span className="text-xs text-zinc-500">
+                        {t("New here? Add the customer first — name and phone are required.")}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+            {flow.current === "payment" && wizFac && (
+              <div className="space-y-3">
+                <div className="space-y-1 rounded-xl border border-zinc-200 px-3 py-2 text-sm">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-zinc-500">{t("Facility")}</span>
+                    <span className="font-medium">{wizFac.facility_name}</span>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-zinc-500">{t("Person")}</span>
+                    <span className="text-right font-medium">
+                      {guest ? (wizGuestName || who.slice(4)) : (wizCustName ? customerLabel(wizCustName) : "")}
+                    </span>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-zinc-500">{t("Charge")}</span>
+                    <span className="text-right font-medium">{wizChargeText}</span>
+                  </div>
+                </div>
+                {guest && (
+                  <div className="space-y-3">
+                    {wizFac.access === "Complimentary" ? (
+                      <p className="text-sm text-zinc-600">{t("Free for guests at this facility.")}</p>
+                    ) : wizFac.access === "Paid" ? (
+                      <>
+                        <label className="flex items-center gap-2 text-sm text-zinc-400">
+                          <input type="checkbox" checked={false} disabled />
+                          {t("Complimentary")}
+                        </label>
+                        <p className="text-xs text-zinc-500">{t("Paid facility — complimentary is not available.")}</p>
+                      </>
+                    ) : (
+                      <label className="flex items-center gap-2 text-sm text-zinc-700">
+                        <input type="checkbox" checked={comp} onChange={(e) => setComp(e.target.checked)} />
+                        {t("Complimentary")}
+                      </label>
+                    )}
+                    {!wizCompEff && !!wizFac.price && (
+                      <>
+                        <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t("How does the guest pay?")}>
+                          <button type="button" role="radio" aria-checked={!collect}
+                            onClick={() => setCollect(false)}
+                            className={cn(
+                              "rounded-xl border px-3 py-2 text-start transition-colors",
+                              !collect
+                                ? "border-brand-600 bg-brand-50 text-brand-800"
+                                : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
+                            )}>
+                            <span className="block text-sm font-medium">{t("Charge to folio")}</span>
+                            <span className="block text-xs text-zinc-500">{fmtMoney(wizFac.price)}</span>
+                          </button>
+                          <button type="button" role="radio" aria-checked={collect}
+                            onClick={() => setCollect(true)}
+                            className={cn(
+                              "rounded-xl border px-3 py-2 text-start transition-colors",
+                              collect
+                                ? "border-brand-600 bg-brand-50 text-brand-800"
+                                : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
+                            )}>
+                            <span className="block text-sm font-medium">{t("Collect payment now")}</span>
+                            <span className="block text-xs text-zinc-500">{t("paid now by")} {t(mode)}</span>
+                          </button>
+                        </div>
+                        {collect && payExtras}
+                      </>
+                    )}
+                  </div>
+                )}
+                {!guest && wizCovering && (
+                  <p className="text-xs text-zinc-500">
+                    {t("Memberships cover facility entry. Treatments are paid separately.")}
+                  </p>
+                )}
+                {!guest && !wizCovering && (
+                  <div className="space-y-3">
+                    <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t("Pay now or sell a membership?")}>
+                      <button type="button" role="radio" aria-checked={payChoice === "walkin"}
+                        onClick={() => setPayChoice("walkin")}
+                        className={cn(
+                          "rounded-xl border px-3 py-2 text-start transition-colors",
+                          payChoice === "walkin"
+                            ? "border-brand-600 bg-brand-50 text-brand-800"
+                            : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
+                        )}>
+                        <span className="block text-sm font-medium">{t("Pay for this visit")}</span>
+                        <span className="block text-xs text-zinc-500">{fmtMoney(wizFac.price)}</span>
+                      </button>
+                      <button type="button" role="radio" aria-checked={payChoice === "sell"}
+                        onClick={() => setPayChoice("sell")}
+                        className={cn(
+                          "rounded-xl border px-3 py-2 text-start transition-colors",
+                          payChoice === "sell"
+                            ? "border-brand-600 bg-brand-50 text-brand-800"
+                            : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
+                        )}>
+                        <span className="block text-sm font-medium">{t("Sell a membership first")}</span>
+                        <span className="block text-xs text-zinc-500">{t("Plan paid now, entry covered")}</span>
+                      </button>
+                    </div>
+                    {payChoice === "sell" && (
+                      <div className="space-y-2">
+                        <Select density="md" value={sellPlan} onChange={(e) => setSellPlan(e.target.value)}>
+                          <option value="">{t("Plan")}</option>
+                          {(desk?.plans ?? []).filter((pl) => !pl.disabled).map((pl) => (
+                            <option key={pl.name} value={pl.name}>{pl.plan_name} · {pl.period} · {fmtMoney(pl.price)}</option>
+                          ))}
+                        </Select>
+                        {wizSellPlanObj && (
+                          <p className="text-sm text-zinc-600">
+                            {fmtMoney(wizSellPlanObj.price)} · {t(wizSellPlanObj.period)} · {wizSellPlanObj.visit_limit ? `${wizSellPlanObj.visit_limit} ${t("visits")}` : t("Unlimited")}
+                            {wizSellPlanObj.facilities?.length
+                              ? ` · ${wizSellPlanObj.facilities.map((fname) => (desk?.facilities ?? []).find((x) => x.name === fname)?.facility_name ?? fname).join(", ")}`
+                              : ` · ${t("Every facility")}`}
+                          </p>
+                        )}
+                        {wizSellBlockers[0]?.reason === "covering" && (
+                          <p className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
+                            <TriangleAlert className="size-4 shrink-0" aria-hidden />
+                            {t("Already covered by {plan} until {date}.", { plan: wizSellBlockers[0].m.plan_name, date: wizSellBlockers[0].m.ends_on })}
+                          </p>
+                        )}
+                        {wizSellBlockers[0]?.reason === "exhausted" && (
+                          <p className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
+                            <TriangleAlert className="size-4 shrink-0" aria-hidden />
+                            {t("{plan} has no visits left. Cancel it (no refund) before selling another long pack for this service.", { plan: wizSellBlockers[0].m.plan_name })}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                    {payExtras}
+                  </div>
+                )}
+              </div>
+            )}
+            {flow.current === "done" && result && (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-base font-semibold">
+                  <CheckCircle2 className="size-5 text-emerald-600" aria-hidden />
+                  {t("Checked in")}
+                </div>
+                <div className="space-y-1 rounded-xl border border-zinc-200 px-3 py-2 text-sm">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-zinc-500">{t("Person")}</span>
+                    <span className="text-right font-medium">{result.who}</span>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-zinc-500">{t("Facility")}</span>
+                    <span className="text-right font-medium">{result.facility}</span>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-zinc-500">{t("Charge")}</span>
+                    <span className="text-right font-medium">{result.outcome}</span>
+                  </div>
+                </div>
+                {result.receipt && (
+                  <Button variant="outline" onClick={() => setReceipt(result.receipt!)}>
+                    <Printer className="size-4" aria-hidden />{t("Receipt")}
+                  </Button>
+                )}
+              </div>
+            )}
+          </StepFlow>
+        </CardContent>
+      </Card>
+      {(desk?.visits?.length ?? 0) > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{`${t("Inside now")} (${desk!.visits.length})`}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="space-y-2">
+              {desk!.visits.map((v) => (
+                <li key={v.name} className="flex items-center justify-between gap-2 rounded-xl border border-zinc-200 px-3 py-2 text-sm">
+                  <div className="min-w-0">
+                    <div className="truncate font-medium">{v.who}</div>
+                    <div className="text-zinc-500">{v.facility_name} · {v.payment_mode}{v.amount ? ` · ${fmtMoney(v.amount)}` : ""}</div>
+                  </div>
+                  <Button variant="outline" size="sm" disabled={busy}
+                    onClick={() => act(() => call("pms_master.recreation.check_out", { visit: v.name }))}>
+                    <LogOut className="size-4" aria-hidden />
+                    {t("Check out")}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+      </>}
       {facSheet && (
         <FacilitySheet
           key={facSheet === "new" ? "new" : facSheet.name}
@@ -922,7 +1439,6 @@ export default function Recreation() {
           }}
         />
       )}
-      </>}
       </div>
     </>
   )
@@ -1502,7 +2018,7 @@ interface ReportData {
   by_facility: Record<string, { visits: number; revenue: number }>
   use: { guest: number; external: number }
   revenue: { guest: number; external: number; membership: number; external_total: number }
-  memberships: { active: number; expired: number; expiring_soon: { name: string; customer_name: string; plan_name: string; ends_on: string }[] }
+  memberships: { active: number; expired: number; cancelled_amount: number; cancelled_count: number; expiring_soon: { name: string; customer_name: string; plan_name: string; ends_on: string }[] }
 }
 
 function Report({ property, onError }: { property: string; onError: (e: string) => void }) {
@@ -1569,7 +2085,12 @@ function Report({ property, onError }: { property: string; onError: (e: string) 
                 </tbody>
               </table>
             </div>
-            {data.memberships.expiring_soon.length > 0 && (
+            {(data.memberships.cancelled_amount ?? 0) > 0 && (
+            <p className="text-sm text-zinc-600">
+              {t("Cancelled membership sales (kept, no refund)")} ({data.memberships.cancelled_count}): {fmtMoney(data.memberships.cancelled_amount)}
+            </p>
+          )}
+          {data.memberships.expiring_soon.length > 0 && (
               <div>
                 <p className="mb-1 text-xs font-medium uppercase tracking-wider text-zinc-400">{t("Ending in the next 7 days")}</p>
                 <ul className="space-y-0.5">
