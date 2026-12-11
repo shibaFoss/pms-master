@@ -20,7 +20,11 @@
   "renewed_from",
   "visit_limit",
   "facilities",
-  "facilities_snapshot"
+  "facilities_snapshot",
+  "cancelled_on",
+  "refunded",
+  "refunded_on",
+  "frozen_until"
  ],
  "fields": [
   {
@@ -135,6 +139,31 @@
    "label": "Tax Amount",
    "default": "0",
    "description": "GST charged on top of the net price at sale (snapshot)."
+  },
+  {
+   "fieldname": "cancelled_on",
+   "fieldtype": "Datetime",
+   "label": "Cancelled On",
+   "description": "When the membership was cancelled (or refunded)."
+  },
+  {
+   "fieldname": "refunded",
+   "fieldtype": "Check",
+   "label": "Refunded",
+   "description": "Money was refunded through the till; revenue and tax reverse in the refund period.",
+   "default": "0"
+  },
+  {
+   "fieldname": "refunded_on",
+   "fieldtype": "Datetime",
+   "label": "Refunded On",
+   "description": "When the membership was refunded."
+  },
+  {
+   "fieldname": "frozen_until",
+   "fieldtype": "Date",
+   "label": "Frozen Until",
+   "description": "Membership paused until this date (end date extended by the frozen days)."
   }
  ],
  "links": [],

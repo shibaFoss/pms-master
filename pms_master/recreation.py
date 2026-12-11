@@ -161,9 +161,12 @@ def _covering(customer: str, facility, today: str, passes: int = 1):
 			"starts_on": ["<=", today],
 			"ends_on": [">=", today],
 		},
-		fields=["name", "plan", "visits_used", "ends_on", "visit_limit", "facilities_snapshot"])
+		fields=["name", "plan", "visits_used", "ends_on", "visit_limit", "facilities_snapshot",
+		        "frozen_until"])
 	best = []
 	for row in rows:
+		if row.get("frozen_until") and today <= str(row.frozen_until)[:10]:
+			continue
 		plan = frappe.db.get_value(
 			"Recreation Plan", row.plan, ["visit_limit", "property"], as_dict=True)
 		if not plan or plan.property != facility.property:
@@ -210,7 +213,7 @@ def desk(property: str) -> dict:
 	customers = frappe.get_all(
 		"Recreation Customer", filters={"property": property},
 		fields=["name", "full_name", "phone", "creation"],
-		order_by="modified desc", limit=200)
+		order_by="modified desc", limit=1000)
 	memberships = [
 		{**m, "starts_on": str(m.starts_on), "ends_on": str(m.ends_on),
 		 "facilities": _membership_facilities(m.name, m.plan)}
@@ -218,14 +221,14 @@ def desk(property: str) -> dict:
 			"Recreation Membership", filters={"property": property},
 			fields=["name", "customer", "plan", "plan_name", "starts_on", "ends_on",
 			        "visits_used", "status", "paid", "amount", "visit_limit",
-			        "facilities_snapshot"],
+			        "facilities_snapshot", "frozen_until", "refunded"],
 			order_by="ends_on desc")
 	]
 	stay_rows = frappe.get_all(
 		"Reservation", filters={"property": property, "status": "Checked In"},
 		fields=["name", "guest_name", "guest", "room", "check_in_date",
 		        "check_out_date", "adults", "children"],
-		order_by="guest_name asc", limit_page_length=100)
+		order_by="guest_name asc", limit_page_length=500)
 	phones = {}
 	if any(s.guest for s in stay_rows):
 		phones = {g.name: g.phone for g in frappe.get_all(
@@ -418,6 +421,7 @@ def cancel_membership(membership: str) -> dict:
 	if doc.status == "Expired":
 		frappe.throw(_("This membership has already expired."))
 	doc.status = "Cancelled"
+	doc.cancelled_on = _property_now(doc.property)
 	doc.save()
 	return {"name": doc.name, "status": doc.status}
 
@@ -436,8 +440,15 @@ def _blocking_membership(customer, plan_doc, start, end):
 			"Recreation Membership",
 			filters={"customer": customer, "status": "Active", "paid": 1},
 			fields=["name", "plan", "plan_name", "starts_on", "ends_on", "visits_used",
-			        "visit_limit", "facilities_snapshot"]):
-		if not (getdate(other.starts_on) <= end and getdate(other.ends_on) >= start):
+			        "visit_limit", "facilities_snapshot", "frozen_until"]):
+		cand_start, cand_end = getdate(other.starts_on), getdate(other.ends_on)
+		segments = [(cand_start, cand_end)]
+		if other.get("frozen_until") and getdate(other.frozen_until) >= cand_start:
+			frozen_end = min(cand_end, getdate(other.frozen_until))
+			segments = [(s, e) for s, e in [
+				(cand_start, frozen_end),
+				(getdate(other.frozen_until) + timedelta(days=1), cand_end)] if s <= e]
+		if not any(s <= end and e >= start for s, e in segments):
 			continue
 		cand = frappe.db.get_value("Recreation Plan", other.plan,
 		                           ["period", "visit_limit", "property"], as_dict=True)
@@ -455,8 +466,146 @@ def _blocking_membership(customer, plan_doc, start, end):
 	return None
 
 
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "pms_sell_membership", scope={"membership": "Recreation Membership"})
+def refund_membership(membership: str, mode: str = "Cash",
+                      payment_reference: str | None = None,
+                      card_network: str | None = None,
+                      card_last4: str | None = None) -> dict:
+	"""Refund a paid membership in full (net + tax taken at sale) through
+	the till and stop it covering entry. The reversal lands in the refund
+	period's reports, not the sale period's. Cancelling alone keeps the
+	money; refunding is the explicit give-back path."""
+	doc = frappe.get_doc("Recreation Membership", membership, for_update=True)
+	if not cint(doc.paid):
+		frappe.throw(_("This membership is not paid yet."))
+	if cint(doc.get("refunded")):
+		frappe.throw(_("This membership was already refunded."))
+	from pms_master.card_network import clean as clean_card
+	network, last4 = clean_card(mode or "Cash", card_network, card_last4)
+	gross = round(flt(doc.amount) + flt(doc.tax_amount), 2)
+	doc.refunded = 1
+	doc.refunded_on = _property_now(doc.property)
+	if doc.status == "Active":
+		doc.status = "Cancelled"
+	if not doc.get("cancelled_on"):
+		doc.cancelled_on = doc.refunded_on
+	doc.save()
+	if gross:
+		from pms_master.cashier import record_cashier_txn, tills_required
+		if tills_required(doc.property):
+			ref = f"Membership refund {doc.name}"
+			if payment_reference:
+				ref = f"{ref} · {payment_reference.strip()}"[:140]
+			record_cashier_txn(doc.property, "Refund", mode or "Cash", -gross,
+			                   reference=ref, card_network=network, card_last4=last4)
+	return {"name": doc.name, "refunded_amount": gross,
+	        "tax_amount": flt(doc.tax_amount), "receipt": doc.name}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "pms_sell_membership", scope={"membership": "Recreation Membership"})
+def freeze_membership(membership: str, until: str) -> dict:
+	"""Pause an active membership until a date. The end date extends by
+	the frozen days so no validity is lost; entry is refused while frozen."""
+	doc = frappe.get_doc("Recreation Membership", membership, for_update=True)
+	if doc.status != "Active":
+		frappe.throw(_("Only an active membership can be frozen."))
+	today = getdate(_property_today(doc.property))
+	until_d = getdate(until)
+	if until_d <= today:
+		frappe.throw(_("Choose a future date to freeze until."))
+	if doc.get("frozen_until") and getdate(doc.frozen_until) >= today:
+		frappe.throw(_("This membership is already frozen until {0}.").format(doc.frozen_until))
+	doc.frozen_until = until_d
+	doc.ends_on = getdate(doc.ends_on) + timedelta(days=(until_d - today).days + 1)
+	doc.save()
+	return {"name": doc.name, "frozen_until": str(until_d), "ends_on": str(doc.ends_on)}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "pms_sell_membership", scope={"membership": "Recreation Membership"})
+def unfreeze_membership(membership: str) -> dict:
+	"""End a freeze early: the remaining frozen days come back off the
+	end date. Entry works again from today."""
+	doc = frappe.get_doc("Recreation Membership", membership, for_update=True)
+	today = getdate(_property_today(doc.property))
+	if not doc.get("frozen_until") or getdate(doc.frozen_until) < today:
+		frappe.throw(_("This membership is not frozen."))
+	remaining = (getdate(doc.frozen_until) - today).days + 1
+	doc.ends_on = getdate(doc.ends_on) - timedelta(days=remaining)
+	doc.frozen_until = None
+	doc.save()
+	return {"name": doc.name, "ends_on": str(doc.ends_on)}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "pms_sell_membership", scope={"membership": "Recreation Membership",
+                                                        "customer": "Recreation Customer"})
+def transfer_membership(membership: str, customer: str) -> dict:
+	"""Hand an active membership to another customer at the same property.
+	Usage history stays with the original customer; the new holder starts
+	with the visits already used carried over on the membership record,
+	reset here so counters stay honest for the new holder."""
+	doc = frappe.get_doc("Recreation Membership", membership, for_update=True)
+	if doc.status == "Cancelled":
+		frappe.throw(_("A cancelled membership can't be transferred."))
+	new_cust = frappe.get_doc("Recreation Customer", customer)
+	if new_cust.property != doc.property:
+		frappe.throw(_("That customer belongs to another property."), frappe.PermissionError)
+	doc.customer = customer
+	doc.customer_name = new_cust.full_name
+	doc.visits_used = 0
+	doc.save()
+	return {"name": doc.name, "customer": customer, "customer_name": new_cust.full_name}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "pms_sell_membership", scope={"membership": "Recreation Membership",
+                                                        "plan": "Recreation Plan"})
+def upgrade_membership(membership: str, new_plan: str, mode: str = "Cash",
+                       payment_reference: str | None = None,
+                       card_network: str | None = None,
+                       card_last4: str | None = None) -> dict:
+	"""Move an active membership onto a different plan today: credit for the
+	unused remainder of the old pack (net, pro-rata by days) comes off the
+	new plan's price, tax applies to the amount due, and the old pack is
+	cancelled. One transaction - a refused entry-side check rolls both back."""
+	frappe.db.savepoint("recreation_upgrade")
+	try:
+		old = frappe.get_doc("Recreation Membership", membership, for_update=True)
+		if old.status != "Active":
+			frappe.throw(_("Only an active membership can be upgraded."))
+		new_doc = frappe.get_doc("Recreation Plan", new_plan)
+		if cint(new_doc.get("disabled")):
+			frappe.throw(_("That plan is not available."))
+		if new_plan == old.plan:
+			frappe.throw(_("This customer is already on this plan. Use Renew instead."))
+		today = getdate(_property_today(old.property))
+		if not (getdate(old.starts_on) <= today <= getdate(old.ends_on)):
+			frappe.throw(_("Only a membership in date today can be upgraded."))
+		total_days = (getdate(old.ends_on) - getdate(old.starts_on)).days + 1
+		remaining = (getdate(old.ends_on) - today).days + 1
+		credit = round(flt(old.amount) * remaining / total_days, 2) if total_days else 0.0
+		due_net = max(flt(new_doc.price) - credit, 0.0)
+		old.status = "Cancelled"
+		old.cancelled_on = _property_now(old.property)
+		old.save()
+		sold = _sell(old.customer, new_plan, str(today), 1, mode,
+		             renewed_from=old.name, payment_reference=payment_reference,
+		             card_network=card_network, card_last4=card_last4,
+		             amount_override=due_net)
+	except Exception:
+		frappe.db.rollback(save_point="recreation_upgrade")
+		raise
+	frappe.db.release_savepoint("recreation_upgrade")
+	return {**sold, "credit_amount": credit, "due_amount": due_net,
+	        "previous_membership": old.name}
+
+
 def _sell(customer, plan, starts_on, paid, mode, renewed_from=None,
-          payment_reference=None, card_network=None, card_last4=None) -> dict:
+          payment_reference=None, card_network=None, card_last4=None,
+          amount_override=None) -> dict:
 	plan_doc = frappe.get_doc("Recreation Plan", plan)
 	if cint(plan_doc.get("disabled")):
 		frappe.throw(_("That plan is not available."))
@@ -467,6 +616,8 @@ def _sell(customer, plan, starts_on, paid, mode, renewed_from=None,
 	# check below cannot be raced by two desks
 	frappe.db.get_value("Recreation Customer", customer, "name", for_update=True)
 	start = getdate(starts_on or nowdate())
+	if start < getdate(_property_today(plan_doc.property)):
+		frappe.throw(_("Memberships cannot start in the past."))
 	end = _end(start, plan_doc.period)
 	blocking = _blocking_membership(customer, plan_doc, start, end)
 	if blocking:
@@ -478,11 +629,12 @@ def _sell(customer, plan, starts_on, paid, mode, renewed_from=None,
 			other.plan_name, other.ends_on))
 	network = last4 = None
 	tax_amount = 0.0
+	sale_price = flt(amount_override) if amount_override is not None else flt(plan_doc.price)
 	if cint(paid):
 		# validate card details before anything is recorded
 		from pms_master.card_network import clean as clean_card
 		network, last4 = clean_card(mode or "Cash", card_network, card_last4)
-		tax_amount = _tax_on(flt(plan_doc.price), _recreation_tax_rate(plan_doc.property))
+		tax_amount = _tax_on(sale_price, _recreation_tax_rate(plan_doc.property))
 	doc = frappe.get_doc({
 		"doctype": "Recreation Membership",
 		"property": plan_doc.property,
@@ -494,7 +646,7 @@ def _sell(customer, plan, starts_on, paid, mode, renewed_from=None,
 		"ends_on": end,
 		"status": "Active",
 		"visits_used": 0,
-		"amount": flt(plan_doc.price),
+		"amount": sale_price,
 		"paid": 1 if cint(paid) else 0,
 		"payment_mode": (mode or "Cash") if cint(paid) else None,
 		"renewed_from": renewed_from,
@@ -1101,26 +1253,37 @@ def delete_customer(name: str) -> dict:
 # with the site's secret so it can't be made up from a name. The desk scans
 # it (a scanner types into the box) instead of picking the person.
 
-def _sig(kind: str, name: str) -> str:
+def _sig(kind: str, name: str, exp: str | None = None) -> str:
 	from frappe.utils.password import get_encryption_key
 	key = get_encryption_key().encode()
-	return hmac.new(key, f"{kind}:{name}".encode(), hashlib.sha256).hexdigest()[:16]
+	return hmac.new(key, f"{kind}:{name}:{exp or ''}".encode(), hashlib.sha256).hexdigest()[:16]
 
 
-def pass_code(kind: str, name: str) -> str:
+def pass_code(kind: str, name: str, exp: str | None = None) -> str:
+	"""Signed pass code; `exp` (YYYYMMDD) is embedded when given so member
+	passes stop working once the last membership they could use ends."""
+	if exp:
+		return f"KRP-{kind}-{name}-{exp}-{_sig(kind, name, exp)}"
 	return f"KRP-{kind}-{name}-{_sig(kind, name)}"
 
 
 def read_pass(code: str) -> tuple[str, str]:
-	"""('R', reservation) or ('C', customer); refuses anything not signed here."""
+	"""('R', reservation) or ('C', customer); refuses anything not signed here,
+	and passes whose embedded expiry has passed. Legacy codes without an
+	expiry segment still verify."""
 	code = (code or "").strip()
 	try:
 		head, kind, rest = code.split("-", 2)
 		name, sig = rest.rsplit("-", 1)
 	except ValueError:
 		frappe.throw(_("That is not a recreation pass."))
-	if head != "KRP" or kind not in ("R", "C") or not hmac.compare_digest(sig, _sig(kind, name)):
+	exp = None
+	if len(name) >= 9 and name[-9] == "-" and name[-8:].isdigit():
+		exp, name = name[-8:], name[:-9]
+	if head != "KRP" or kind not in ("R", "C") or not hmac.compare_digest(sig, _sig(kind, name, exp)):
 		frappe.throw(_("That is not a recreation pass."))
+	if exp and exp < nowdate().replace("-", ""):
+		frappe.throw(_("This pass has expired."))
 	return kind, name
 
 
@@ -1130,7 +1293,14 @@ def entry_pass(customer: str | None = None, reservation: str | None = None) -> d
 	"""A member's or an in-house guest's pass: the code and its QR (data URI)."""
 	if bool(customer) == bool(reservation):
 		frappe.throw(_("Pick a customer or a stay."))
-	code = pass_code("C", customer) if customer else pass_code("R", reservation)
+	if customer:
+		ends = frappe.get_all(
+			"Recreation Membership", filters={"customer": customer, "status": "Active", "paid": 1},
+			pluck="ends_on")
+		exp = max((str(e)[:10].replace("-", "") for e in ends), default=None)
+		code = pass_code("C", customer, exp)
+	else:
+		code = pass_code("R", reservation)
 	from pms_master.zatca import qr_svg_data_uri
 	return {"code": code, "qr": qr_svg_data_uri(code)}
 
@@ -1248,7 +1418,7 @@ def report(property: str, from_date: str | None = None, to_date: str | None = No
 	sold = frappe.get_all(
 		"Recreation Membership",
 		filters={"property": property, "paid": 1, "starts_on": ["between", [start, end]]},
-		fields=["name", "plan", "amount", "status"])
+		fields=["name", "plan", "amount", "status", "cancelled_on"])
 	by_facility: dict[str, dict] = {}
 	by_day: dict[str, int] = {}
 	use = {"guest": 0, "external": 0}
@@ -1269,15 +1439,25 @@ def report(property: str, from_date: str | None = None, to_date: str | None = No
 	for m in sold:
 		if m.status == "Cancelled":
 			# the money was taken and kept (no refund flow), but it is not
-			# membership revenue; report it separately so the till ties out
-			cancelled_amount += flt(m.amount)
-			cancelled_count += 1
+			# membership revenue; report it separately so the till ties out.
+			# Dated cancellations are attributed by the separate query below;
+			# legacy rows without cancelled_on fall back to the sale period.
+			if not m.get("cancelled_on"):
+				cancelled_amount += flt(m.amount)
+				cancelled_count += 1
 			continue
 		revenue["membership"] += flt(m.amount)
 		opens = _membership_facilities(m.name, m.plan)
 		label = names.get(opens[0]) if len(opens) == 1 else _("Memberships (several facilities)")
 		f = by_facility.setdefault(label, {"visits": 0, "revenue": 0.0})
 		f["revenue"] += flt(m.amount)
+	cancelled_rows = frappe.get_all(
+		"Recreation Membership",
+		filters={"property": property, "paid": 1, "status": "Cancelled",
+		         "cancelled_on": ["between", [f"{start} 00:00:00", f"{end} 23:59:59"]]},
+		fields=["amount"])
+	cancelled_amount += sum(flt(r.amount) for r in cancelled_rows)
+	cancelled_count += len(cancelled_rows)
 	today = nowdate()
 	active = frappe.db.count("Recreation Membership", {
 		"property": property, "status": "Active", "starts_on": ["<=", today],

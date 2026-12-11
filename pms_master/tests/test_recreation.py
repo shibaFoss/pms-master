@@ -325,9 +325,18 @@ class RecreationPhaseTwoTest(RecreationBase):
 	def test_expiry_marks_lapsed_memberships(self):
 		who = self.customer()
 		plan = recreation.save_plan(PROP_A, "UT Day", "Day", 100)["name"]
-		sold = recreation.sell_membership(who, plan, starts_on=d(-3))
+		# backdated sales are refused at the desk; seed the lapsed row directly
+		with self.assertRaisesRegex(frappe.ValidationError, "cannot start in the past"):
+			recreation.sell_membership(who, plan, starts_on=d(-3))
+		sold = frappe.get_doc({
+			"doctype": "Recreation Membership", "property": PROP_A, "customer": who,
+			"customer_name": "UT Member", "plan": plan, "plan_name": "UT Day",
+			"starts_on": d(-3), "ends_on": d(-3), "status": "Active", "visits_used": 0,
+			"amount": 100, "paid": 1, "payment_mode": "Cash", "visit_limit": 0,
+			"facilities_snapshot": 1,
+		}).insert(ignore_permissions=True)
 		recreation.expire_memberships()
-		self.assertEqual(frappe.db.get_value("Recreation Membership", sold["name"],
+		self.assertEqual(frappe.db.get_value("Recreation Membership", sold.name,
 		                                     "status"), "Expired")
 
 	def test_a_signed_pass_checks_in_and_a_forged_one_is_refused(self):
@@ -627,6 +636,78 @@ class RecreationPhaseTwoTest(RecreationBase):
 		self.assertEqual(frappe.db.count("Recreation Membership", {"customer": buyer}), 0)
 		out = recreation.sell_and_check_in(buyer, plan, self.gym.name, passes=1)
 		self.assertEqual(out["visit"]["payment_mode"], "Membership")
+
+	def test_refund_membership_stops_covering_and_marks_refunded(self):
+		who = self.customer("UT Refund")
+		plan = recreation.save_plan(PROP_A, "UT Refund Plan", "Month", 800,
+		                            facilities=[self.gym.name])["name"]
+		sold = recreation.sell_membership(who, plan, starts_on=TODAY)
+		out = recreation.refund_membership(sold["name"])
+		self.assertEqual(out["receipt"], sold["name"])
+		row = frappe.db.get_value("Recreation Membership", sold["name"],
+		                          ["status", "refunded", "refunded_on", "cancelled_on"],
+		                          as_dict=True)
+		self.assertEqual((row.status, int(row.refunded or 0)), ("Cancelled", 1))
+		self.assertTrue(row.refunded_on and row.cancelled_on)
+		with self.assertRaisesRegex(frappe.ValidationError, "already refunded"):
+			recreation.refund_membership(sold["name"])
+		visit = recreation.check_in(self.gym.name, customer=who)
+		self.assertEqual(visit["payment_mode"], "Cash")  # no longer covered
+
+	def test_freeze_unfreeze_and_transfer(self):
+		plan = recreation.save_plan(PROP_A, "UT Freeze Plan", "Month", 800,
+		                            facilities=[self.gym.name])["name"]
+		who = self.customer("UT Freeze")
+		sold = recreation.sell_membership(who, plan, starts_on=TODAY)
+		orig_end = frappe.db.get_value("Recreation Membership", sold["name"], "ends_on")
+		frozen = recreation.freeze_membership(sold["name"], d(2))
+		self.assertEqual(frozen["frozen_until"], d(2))
+		self.assertEqual(frozen["ends_on"],
+		                 str(frappe.utils.add_days(orig_end, 3)))
+		visit = recreation.check_in(self.gym.name, customer=who)
+		self.assertEqual(visit["payment_mode"], "Cash")  # frozen: not covered
+		recreation.check_out(visit["name"])
+		recreation.unfreeze_membership(sold["name"])
+		self.assertEqual(str(frappe.db.get_value("Recreation Membership", sold["name"],
+		                                         "ends_on")), str(orig_end))
+		other = self.customer("UT Freeze2")
+		recreation.transfer_membership(sold["name"], other)
+		self.assertEqual(frappe.db.get_value("Recreation Membership", sold["name"],
+		                                     "customer"), other)
+		visit = recreation.check_in(self.gym.name, customer=other)
+		self.assertEqual(visit["payment_mode"], "Membership")
+
+	def test_upgrade_credits_unused_days(self):
+		who = self.customer("UT Up")
+		old_plan = recreation.save_plan(PROP_A, "UT Up Old", "Month", 800,
+		                                facilities=[self.gym.name])["name"]
+		new_plan = recreation.save_plan(PROP_A, "UT Up New", "Month", 1000,
+		                                facilities=[self.gym.name])["name"]
+		sold = recreation.sell_membership(who, old_plan, starts_on=TODAY)
+		out = recreation.upgrade_membership(sold["name"], new_plan)
+		self.assertEqual(float(out["credit_amount"]), 800.0)  # upgraded on day one
+		self.assertEqual(float(out["due_amount"]), 200.0)
+		self.assertEqual(frappe.db.get_value("Recreation Membership", sold["name"],
+		                                     "status"), "Cancelled")
+		self.assertEqual(float(frappe.db.get_value("Recreation Membership", out["name"],
+		                                           "amount")), 200.0)
+		visit = recreation.check_in(self.gym.name, customer=who)
+		self.assertEqual(visit["payment_mode"], "Membership")
+
+	def test_expired_pass_code_is_refused(self):
+		code = recreation.pass_code("C", "RC-UT", "20000101")
+		with self.assertRaisesRegex(frappe.ValidationError, "expired"):
+			recreation.read_pass(code)
+		fresh = recreation.pass_code("C", "RC-UT", "29990101")
+		self.assertEqual(recreation.read_pass(fresh), ("C", "RC-UT"))
+
+	def test_stale_visit_flagged_on_desk(self):
+		who = self.customer("UT Stale")
+		visit = recreation.check_in(self.gym.name, customer=who)
+		frappe.db.set_value("Recreation Visit", visit["name"], "started_at", f"{d(-1)} 10:00:00")
+		row = [v for v in recreation.desk(PROP_A)["visits"] if v["name"] == visit["name"]][0]
+		self.assertTrue(row["stale"])
+		recreation.check_out(visit["name"])
 
 	def test_treatment_and_therapist_edit_and_disable(self):
 		room, massage, ana = self.spa()

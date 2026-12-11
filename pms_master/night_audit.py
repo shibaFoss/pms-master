@@ -1467,6 +1467,21 @@ def _movement(property: str, field: str, bd: str) -> list[dict]:
 	} for r in rows]
 
 
+def _stale_recreation_visits(property: str, bd: str) -> dict:
+	"""Recreation visits still open from before today: forgotten check-outs
+	holding capacity and blocking the same person elsewhere. A warning
+	for the auditor, never a blocker."""
+	rows = frappe.get_all(
+		"Recreation Visit",
+		filters={"property": property, "status": "In", "started_at": ["<", bd]},
+		fields=["name", "who", "facility_name", "started_at"],
+		order_by="started_at asc", limit_page_length=100)
+	return {"count": len(rows),
+	        "visits": [{"name": r.name, "who": r.who,
+	                    "facility_name": r.facility_name,
+	                    "started_at": _iso(r.started_at)} for r in rows]}
+
+
 def _cashier_sessions(property: str, bd: str) -> list[dict]:
 	rows = frappe.db.sql(
 		"""
@@ -1556,6 +1571,8 @@ def build_pack(property: str, bd: str, *, checks: list[dict],
 	_section(pack, "overdue_ar", lambda: check_overdue_ar(property))
 	_section(pack, "pos_room_postings", lambda: check_pos_room_postings(property, bd))
 	_section(pack, "rate_variance", lambda: check_rate_variance(property, bd))
+	_section(pack, "stale_recreation_visits",
+	         lambda: _stale_recreation_visits(property, bd))
 	_section(pack, "cashier_sessions", lambda: _cashier_sessions(property, bd))
 	_section(pack, "journal", lambda: journal_by_cashier(property, bd))
 	_section(pack, "deposit_ledger", lambda: _deposit_ledger(property, bd))
@@ -1582,6 +1599,7 @@ REPORTS = (
 	("occupancy", "Occupancy & revenue"),
 	("no_shows", "No-shows and cancellations"),
 	("rate_variance", "Rate variance"),
+	("stale_recreation_visits", "Stale recreation visits"),
 	("exceptions", "Pre-checks and exceptions"),
 )
 
