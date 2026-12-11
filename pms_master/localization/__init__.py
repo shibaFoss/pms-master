@@ -76,9 +76,14 @@ def pack_for_country(country: str):
 
 
 def services_tax_rate(pack, property: str | None) -> float:
-	"""The tax rate on a guest service such as laundry. A pack can say so
+	"""The tax rate on a guest service such as laundry. A property's own
+	services rate (Settings) wins over the pack; a pack can say so
 	(India: 18% GST on services); otherwise the pack's standard rate - the
 	one its F&B rate already resolves to in every flat-VAT country."""
+	if property:
+		override = frappe.db.get_value("Property", property, "services_gst_rate")
+		if override not in (None, ""):
+			return float(override)
 	fn = getattr(pack, "services_tax_rate", None)
 	if fn:
 		return float(fn(property))

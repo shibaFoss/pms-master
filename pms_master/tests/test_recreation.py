@@ -139,6 +139,26 @@ class RecreationTest(RecreationBase):
 		self.assertIn("guest folio", r["note"])
 		recreation.check_out(visit["name"])
 
+	def test_tax_split_at_sale_and_guest_folio_match(self):
+		rate = recreation._recreation_tax_rate(PROP_A)
+		plan = recreation.save_plan(PROP_A, "UT Tax Plan", "Month", 1000,
+		                            facilities=[self.gym.name])["name"]
+		cust = recreation.register_customer(PROP_A, "UT Tax", "+91 90000 42424")["name"]
+		sold = recreation.sell_membership(cust, plan, starts_on=TODAY)
+		self.assertEqual(float(sold["tax_amount"]), round(1000 * rate / 100, 2))
+		self.assertEqual(float(sold["gross_amount"]),
+		                 round(1000 + round(1000 * rate / 100, 2), 2))
+		self.assertEqual(float(frappe.db.get_value("Recreation Membership", sold["name"],
+		                                           "tax_amount")), round(1000 * rate / 100, 2))
+		# the same gym visit: folio guest and walk-in cash carry the same tax
+		guest_visit = recreation.check_in(self.gym.name, reservation=self.stay.name)
+		recreation.check_out(guest_visit["name"])
+		charged = charges(self.stay.name, "Misc")
+		self.assertEqual(float(charged[0].gst_amount or 0), round(200 * rate / 100, 2))
+		walkin = recreation.check_in(self.gym.name, customer=cust)
+		self.assertEqual(float(frappe.db.get_value("Recreation Visit", walkin["name"],
+		                                           "tax_amount")), round(200 * rate / 100, 2))
+
 	def test_a_desk_limited_to_one_property_cannot_check_in_the_other(self):
 		desk = ensure_user("ut.rec.desk@example.com", ["Front Desk"])
 		frappe.get_doc({
@@ -440,7 +460,7 @@ class RecreationPhaseTwoTest(RecreationBase):
 		room, _massage, _ana = self.spa()
 		who = self.customer("UT OneVisit")
 		plan = recreation.save_plan(PROP_A, "UT OneVisit Plan", "Month", 100,
-		                            facilities=[self.gym.name])["name"]
+		                            facilities=[self.gym.name, room.name])["name"]
 		recreation.sell_membership(who, plan, starts_on=TODAY)
 		v1 = recreation.check_in(self.gym.name, customer=who)
 		with self.assertRaisesRegex(frappe.ValidationError, "already inside"):
@@ -451,6 +471,7 @@ class RecreationPhaseTwoTest(RecreationBase):
 		recreation.check_out(v1["name"])
 		v2 = recreation.check_in(room.name, customer=who)
 		recreation.check_out(v2["name"])
+		frappe.db.set_value("Reservation", self.stay.name, {"adults": 1, "children": 0})
 		gv = recreation.check_in(room.name, reservation=self.stay.name)
 		with self.assertRaisesRegex(frappe.ValidationError, "already inside"):
 			recreation.check_in(self.gym.name, reservation=self.stay.name)
@@ -492,6 +513,23 @@ class RecreationPhaseTwoTest(RecreationBase):
 		# but a second monthly starting tomorrow overlaps the future one
 		with self.assertRaisesRegex(frappe.ValidationError, "already has an active"):
 			recreation.sell_membership(who, month, starts_on=d(1))
+
+	def test_guest_party_may_check_in_up_to_party_size(self):
+		pool = frappe.get_doc({
+			"doctype": "Recreation Facility", "property": PROP_A,
+			"facility_name": "UT Party Pool", "category": "Pool", "capacity": 5,
+			"access": "Both", "price": 100, "status": "Open",
+		}).insert(ignore_permissions=True)
+		frappe.db.set_value("Reservation", self.stay.name, {"adults": 2, "children": 1})
+		v1 = recreation.check_in(pool.name, reservation=self.stay.name)
+		v2 = recreation.check_in(pool.name, reservation=self.stay.name)
+		v3 = recreation.check_in(pool.name, reservation=self.stay.name)
+		with self.assertRaisesRegex(frappe.ValidationError, "already inside"):
+			recreation.check_in(pool.name, reservation=self.stay.name)
+		recreation.check_out(v1["name"])
+		self.assertTrue(recreation.check_in(pool.name, reservation=self.stay.name)["name"])
+		recreation.check_out(v2["name"])
+		recreation.check_out(v3["name"])
 
 	def test_exhausted_monthly_allows_day_pass_but_not_another_long_pack(self):
 		who = self.customer("UT Ov")

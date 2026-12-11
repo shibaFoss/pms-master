@@ -248,6 +248,11 @@ class TestFinanceBooks(AuditTestCase):
 		p = books.profit_and_loss(PROP_A, d(0), d(0))
 		rev = {r["key"]: r["amount"] for r in p["revenue"]}
 		self.assertEqual(rev["other"], 1000 + 300)
+		# tax collected at payment: both membership sales (incl. the
+		# cancelled-but-kept one) plus the walk-in visit, at the services rate
+		rate = recreation._recreation_tax_rate(PROP_A)
+		expected_tax = round(1000 * rate / 100, 2) * 2 + round(300 * rate / 100, 2)
+		self.assertAlmostEqual(books.tax_collected(PROP_A, d(0), d(0)), expected_tax, places=2)
 
 	def test_forecast_deposit_and_departure_count_once(self):
 		from pms_master.tests.audit_fixtures import make_reservation, make_room_type

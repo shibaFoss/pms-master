@@ -14,6 +14,7 @@
   "status",
   "visits_used",
   "amount",
+  "tax_amount",
   "paid",
   "payment_mode",
   "renewed_from",
@@ -127,6 +128,13 @@
    "label": "Facilities Snapshot",
    "description": "1 once facilities/visit_limit were snapshotted at sale (or backfilled).",
    "default": "0"
+  },
+  {
+   "fieldname": "tax_amount",
+   "fieldtype": "Currency",
+   "label": "Tax Amount",
+   "default": "0",
+   "description": "GST charged on top of the net price at sale (snapshot)."
   }
  ],
  "links": [],

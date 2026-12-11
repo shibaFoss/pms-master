@@ -478,12 +478,15 @@ MODULES: tuple[Module, ...] = (
 		related=(("Currency desk", "/cashier/fx"), ("Ledgers", "/ledgers"),
 		         ("Transaction codes", "/transaction-codes"), ("Reason codes", "/reason-codes")),
 		sections=(
-			Section("tax", "Room tax", "Tax on the room rate. Outlet and service rates come from the country pack.", (
+			Section("tax", "Room tax", "Tax on the room rate and guest services. Outlet rates live on the outlet; banquet items carry their own.", (
 				S("gst_mode", "Tax mode", "select", "Slab", P, options=("Slab", "Fixed"),
 				  hint="Slab: the rate switches at the threshold per night."),
 				S("gst_slab_threshold", "Slab threshold per night", "number", 7500, P, min=0),
 				S("gst_rate_low", "Rate below threshold", "number", 5, P, min=0, max=100, unit="%"),
-				S("gst_rate_high", "Rate above threshold", "number", 18, P, min=0, max=100, unit="%"),
+				S("gst_rate_high", "Rate above threshold", "number", 18, P, min=0, max=100, unit="%",
+				  hint="Guest services (laundry, taxi, recreation) use the rate below."),
+				S("services_gst_rate", "Guest services GST", "number", None, P, min=0, max=100, unit="%",
+				  hint="Blank uses the country-pack services rate."),
 				S("rates_include_tax", "Displayed rates include tax", "check", 0, P),
 			)),
 			Section("rounding", "Bill rounding",

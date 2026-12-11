@@ -64,6 +64,7 @@
   "gst_slab_threshold",
   "gst_rate_low",
   "gst_rate_high",
+  "services_gst_rate",
   "rates_include_tax",
   "sb_showcase",
   "sb_modules",
@@ -843,6 +844,12 @@
    "fieldname": "mcp_blocked_tools",
    "fieldtype": "Small Text",
    "label": "Blocked MCP tools"
+  },
+  {
+   "fieldname": "services_gst_rate",
+   "fieldtype": "Percent",
+   "label": "Guest Services GST",
+   "description": "GST % on guest services (laundry, taxi, recreation). Blank = country-pack default rate."
   }
  ],
  "grid_page_length": 50,

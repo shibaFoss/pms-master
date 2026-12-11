@@ -233,10 +233,16 @@ def _revenue(property: str, start, end) -> dict:
 		   WHERE property = %(p)s AND paid = 1 AND status != 'Cancelled'
 		     AND starts_on BETWEEN %(s)s AND %(e)s""",
 		{"p": property, "s": start, "e": end})[0][0])
+	# cash taken at the desk: walk-ins pay the full net amount; a guest
+	# collecting now pays only the collected part (the remainder is a
+	# folio charge counted above), so sum collected_amount with a
+	# fallback to amount for visits recorded before that field existed
 	rev["other"] += flt(frappe.db.sql(
-		"""SELECT COALESCE(SUM(amount), 0) FROM `tabRecreation Visit`
-		   WHERE property = %(p)s AND IFNULL(customer, '') != ''
-		     AND payment_mode = 'Cash' AND DATE(started_at) BETWEEN %(s)s AND %(e)s""",
+		"""SELECT COALESCE(SUM(COALESCE(NULLIF(collected_amount, 0), amount)), 0)
+		   FROM `tabRecreation Visit`
+		   WHERE property = %(p)s AND payment_mode = 'Cash'
+		     AND (IFNULL(customer, '') != '' OR IFNULL(reservation, '') != '')
+		     AND DATE(started_at) BETWEEN %(s)s AND %(e)s""",
 		{"p": property, "s": start, "e": end})[0][0])
 	# a credit note on a closed bill writes no charge line (on an open one
 	# it is an Allowance line, already counted above)
@@ -265,7 +271,20 @@ def tax_collected(property: str, start, end) -> float:
 		   WHERE property = %(p)s AND event_date BETWEEN %(s)s AND %(e)s
 		     AND {BANQUET_HELD} AND IFNULL(posted_to_folio, 0) = 0""",
 		{"p": property, "s": start, "e": end, "t": nowdate()})[0][0]
-	return _r(flt(folio) + flt(banquet))
+	# recreation tax is collected at payment: memberships by creation
+	# (including cancelled-but-kept sales), cash visits by start time.
+	# A guest's folio remainder tax already sits in the folio sum above.
+	rec_membership = frappe.db.sql(
+		"""SELECT COALESCE(SUM(tax_amount), 0) FROM `tabRecreation Membership`
+		   WHERE property = %(p)s AND paid = 1
+		     AND DATE(creation) BETWEEN %(s)s AND %(e)s""",
+		{"p": property, "s": start, "e": end})[0][0]
+	rec_visits = frappe.db.sql(
+		"""SELECT COALESCE(SUM(tax_amount), 0) FROM `tabRecreation Visit`
+		   WHERE property = %(p)s AND payment_mode = 'Cash'
+		     AND DATE(started_at) BETWEEN %(s)s AND %(e)s""",
+		{"p": property, "s": start, "e": end})[0][0]
+	return _r(flt(folio) + flt(banquet) + flt(rec_membership) + flt(rec_visits))
 
 
 def _bills_in(property: str, start, end):

@@ -19,7 +19,8 @@
   "payment_mode",
   "amount",
   "paid_by",
-  "collected_amount"
+  "collected_amount",
+  "tax_amount"
  ],
  "fields": [
   {
@@ -126,6 +127,13 @@
    "label": "Collected Amount",
    "default": "0",
    "description": "Cash/card/UPI taken at the desk for this visit. For a guest paying partly now, the balance goes on the folio; 0 elsewhere."
+  },
+  {
+   "fieldname": "tax_amount",
+   "fieldtype": "Currency",
+   "label": "Tax Amount",
+   "default": "0",
+   "description": "GST on the amount collected in cash/card/UPI for this visit (snapshot)."
   }
  ],
  "links": [],

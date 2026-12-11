@@ -23,7 +23,7 @@ from datetime import datetime, time, timedelta
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, add_months, cint, flt, get_datetime, getdate, now_datetime, nowdate, nowtime
+from frappe.utils import add_days, add_months, cint, flt, get_datetime, get_system_timezone, getdate, now_datetime, nowdate, nowtime
 
 from pms_master.authz import require_perm
 
@@ -79,7 +79,7 @@ def within_hours(now: time, opens: time | None, closes: time | None) -> bool:
 
 def _open_now(doc) -> bool:
 	return doc.status == "Open" and within_hours(
-		as_time(nowtime()), as_time(doc.opens), as_time(doc.closes))
+		_property_now(doc.property).time(), as_time(doc.opens), as_time(doc.closes))
 
 
 def _inside(facility: str) -> int:
@@ -114,6 +114,38 @@ def _membership_limit(membership_row, plan: str) -> int:
 	if cint(membership_row.get("facilities_snapshot")):
 		return cint(membership_row.get("visit_limit"))
 	return cint(frappe.db.get_value("Recreation Plan", plan, "visit_limit"))
+
+
+def _property_now(property: str):
+	"""Current wall time at the property (its timezone, else the site's).
+	Derived from now_datetime() so tests control it like every other
+	recreation clock read."""
+	from zoneinfo import ZoneInfo
+
+	tz_name = frappe.db.get_value("Property", property, "timezone") or get_system_timezone()
+	try:
+		tz = ZoneInfo(tz_name)
+	except Exception:
+		tz = ZoneInfo(get_system_timezone())
+	site_now = now_datetime().replace(tzinfo=ZoneInfo(get_system_timezone()))
+	return site_now.astimezone(tz).replace(tzinfo=None)
+
+
+def _property_today(property: str) -> str:
+	return _property_now(property).date().isoformat()
+
+
+def _recreation_tax_rate(property: str) -> float:
+	"""The GST rate on recreation services for this property: its own
+	services setting wins, then the country-pack services rate. All
+	recreation categories share it, like laundry and taxi services."""
+	from pms_master.localization import pack_for, services_tax_rate
+
+	return float(services_tax_rate(pack_for(property), property))
+
+
+def _tax_on(net: float, rate: float) -> float:
+	return flt(flt(net) * rate / 100, 2)
 
 
 def _covering(customer: str, facility, today: str):
@@ -166,6 +198,9 @@ def desk(property: str) -> dict:
 		fields=["name", "facility", "facility_name", "who", "started_at",
 		        "payment_mode", "amount"],
 		order_by="started_at asc")
+	property_today = _property_today(property)
+	for v in visits:
+		v["stale"] = str(v.started_at)[:10] < property_today
 	plans = frappe.get_all(
 		"Recreation Plan", filters={"property": property},
 		fields=["name", "plan_name", "facility", "period", "price", "visit_limit", "disabled"],
@@ -204,7 +239,8 @@ def desk(property: str) -> dict:
 	          "check_in_date": str(s.check_in_date),
 	          "check_out_date": str(s.check_out_date)} for s in stay_rows]
 	return {"facilities": facilities, "visits": visits, "plans": plans,
-	        "customers": customers, "memberships": memberships, "stays": stays}
+	        "customers": customers, "memberships": memberships, "stays": stays,
+	        "services_gst_rate": _recreation_tax_rate(property)}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -427,6 +463,9 @@ def _sell(customer, plan, starts_on, paid, mode, renewed_from=None,
 	cust = frappe.get_doc("Recreation Customer", customer)
 	if cust.property != plan_doc.property:
 		frappe.throw(_("That customer is not at this property."))
+	# serialize concurrent sales to the same customer so the overlap
+	# check below cannot be raced by two desks
+	frappe.db.get_value("Recreation Customer", customer, "name", for_update=True)
 	start = getdate(starts_on or nowdate())
 	end = _end(start, plan_doc.period)
 	blocking = _blocking_membership(customer, plan_doc, start, end)
@@ -438,10 +477,12 @@ def _sell(customer, plan, starts_on, paid, mode, renewed_from=None,
 		frappe.throw(_("This customer already has an active {0} membership until {1}.").format(
 			other.plan_name, other.ends_on))
 	network = last4 = None
+	tax_amount = 0.0
 	if cint(paid):
 		# validate card details before anything is recorded
 		from pms_master.card_network import clean as clean_card
 		network, last4 = clean_card(mode or "Cash", card_network, card_last4)
+		tax_amount = _tax_on(flt(plan_doc.price), _recreation_tax_rate(plan_doc.property))
 	doc = frappe.get_doc({
 		"doctype": "Recreation Membership",
 		"property": plan_doc.property,
@@ -460,15 +501,19 @@ def _sell(customer, plan, starts_on, paid, mode, renewed_from=None,
 		"visit_limit": cint(plan_doc.visit_limit),
 		"facilities": [{"facility": f} for f in plan_facilities(plan)],
 		"facilities_snapshot": 1,
+		"tax_amount": tax_amount,
 	}).insert()
 	if doc.paid:
 		ref = f"Membership {doc.name}"
 		if payment_reference:
 			ref = f"{ref} · {payment_reference.strip()}"[:140]
-		_take(doc.property, doc.amount, doc.payment_mode, ref,
+		_take(doc.property, flt(doc.amount) + tax_amount, doc.payment_mode, ref,
 		      card_network=network, card_last4=last4)
 	return {"name": doc.name, "starts_on": str(doc.starts_on),
-	        "ends_on": str(doc.ends_on), "amount": doc.amount, "receipt": doc.name}
+	        "ends_on": str(doc.ends_on), "amount": doc.amount,
+	        "tax_amount": tax_amount,
+	        "gross_amount": round(flt(doc.amount) + tax_amount, 2),
+	        "receipt": doc.name}
 
 
 def expire_memberships() -> int:
@@ -514,7 +559,7 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 		frappe.throw(_("{0} is at capacity ({1}).").format(fac.facility_name, fac.capacity))
 	if bool(reservation) == bool(customer):
 		frappe.throw(_("Say who is coming in: a checked-in guest or an external customer."))
-	today = nowdate()
+	today = _property_today(fac.property)
 	who = ""
 	guest = None
 	membership = None
@@ -522,10 +567,11 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 	mode = "Complimentary"
 	amount = 0.0
 	collected_amount = 0.0
+	tax_amount = 0.0
 	if reservation:
 		res = frappe.db.get_value(
 			"Reservation", reservation,
-			["status", "property", "guest", "guest_name"], as_dict=True)
+			["status", "property", "guest", "guest_name", "adults", "children"], as_dict=True)
 		if not res or res.property != fac.property or res.status != "Checked In":
 			frappe.throw(_("That guest is not checked in at this property."))
 		guest = res.guest
@@ -546,13 +592,17 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 		frappe.db.get_value("Recreation Customer", customer, "name", for_update=True)
 		already_at = frappe.db.get_value(
 			"Recreation Visit", {"customer": customer, "status": "In"}, "facility_name")
-	elif guest:
-		frappe.db.get_value("Guest", guest, "name", for_update=True)
-		already_at = frappe.db.get_value(
-			"Recreation Visit", {"guest": guest, "status": "In"}, "facility_name")
 	elif reservation:
-		already_at = frappe.db.get_value(
-			"Recreation Visit", {"reservation": reservation, "status": "In"}, "facility_name")
+		# guests: as many people as the booking's party, no more - a couple
+		# on one reservation may both be inside, a third may not
+		if guest:
+			frappe.db.get_value("Guest", guest, "name", for_update=True)
+		party = max(cint(res.adults) + cint(res.children), 1) if res else 1
+		inside_rows = frappe.get_all(
+			"Recreation Visit", filters={"reservation": reservation, "status": "In"},
+			fields=["facility_name"], limit_page_length=0)
+		if len(inside_rows) >= party:
+			already_at = inside_rows[0].facility_name
 	if already_at:
 		frappe.throw(_("{0} is already inside {1}. Check them out first.").format(who, already_at))
 	if covered:
@@ -585,6 +635,7 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 		# validate card details before anything is recorded
 		from pms_master.card_network import clean as clean_card
 		network, last4 = clean_card(pay_by, card_network, card_last4)
+		tax_amount = _tax_on(flt(collected_amount), _recreation_tax_rate(fac.property))
 	visit = frappe.get_doc({
 		"doctype": "Recreation Visit",
 		"property": fac.property,
@@ -600,6 +651,7 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 		"payment_mode": mode,
 		"amount": amount,
 		"collected_amount": collected_amount,
+		"tax_amount": tax_amount,
 		"booking": booking.name if booking else None,
 	}).insert()
 	if mode == "Cash":
@@ -607,7 +659,7 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 		ref = f"Recreation {visit.name}"
 		if payment_reference:
 			ref = f"{ref} · {payment_reference.strip()}"[:140]
-		_take(fac.property, flt(collected_amount), pay_by, ref,
+		_take(fac.property, flt(collected_amount) + tax_amount, pay_by, ref,
 		      card_network=network, card_last4=last4)
 	if booking:
 		frappe.db.set_value("Recreation Booking", booking.name,
@@ -625,7 +677,7 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 		         if treatment else f"{fac.facility_name} access")
 		_post_folio_charge(
 			folio, _charge_type(fac.category), label, folio_amount, reservation=res_doc.name,
-			levy=1)
+			gst_rate=_recreation_tax_rate(fac.property), levy=1)
 	if membership:
 		used = cint(frappe.db.get_value("Recreation Membership", membership, "visits_used"))
 		frappe.db.set_value("Recreation Membership", membership, "visits_used", used + 1,
@@ -1035,7 +1087,7 @@ def check_in_by_pass(facility: str, code: str, complimentary: int = 0,
 		              collect=collect, card_network=card_network,
 		              card_last4=card_last4, payment_reference=payment_reference)
 	fac = frappe.get_doc("Recreation Facility", facility)
-	if flt(fac.price) and fac.access != "Complimentary" and not _covering(name, fac, nowdate()):
+	if flt(fac.price) and fac.access != "Complimentary" and not _covering(name, fac, _property_today(fac.property)):
 		frappe.throw(_("No active membership covers this facility for this customer. Sell a membership or check in as a walk-in from the Desk."))
 	return _enter(facility, customer=name, complimentary=complimentary,
 	              card_network=card_network, card_last4=card_last4,
@@ -1087,7 +1139,8 @@ def receipt(name: str) -> dict:
 			item = frappe.db.get_value("Recreation Treatment", tr, "treatment_name") if tr else item
 		collected = flt(doc.get("collected_amount"))
 		row = {"who": doc.who, "item": item, "date": str(doc.started_at)[:16],
-		       "amount": collected or flt(doc.amount), "paid_by": doc.get("paid_by") or "Cash"}
+		       "amount": collected or flt(doc.amount), "paid_by": doc.get("paid_by") or "Cash",
+		       "tax_amount": flt(doc.get("tax_amount"))}
 		if collected and collected < flt(doc.amount):
 			row["note"] = _("Receipt. Not a tax invoice.") + " " + _("Balance of {0} was added to the guest folio.").format(
 				flt(doc.amount) - collected)
@@ -1097,6 +1150,7 @@ def receipt(name: str) -> dict:
 		row = {"who": doc.customer_name,
 		       "item": f"{doc.plan_name} ({doc.starts_on} - {doc.ends_on})",
 		       "date": str(doc.creation)[:16], "amount": flt(doc.amount),
+		       "tax_amount": flt(doc.get("tax_amount")),
 		       "paid_by": doc.get("payment_mode") or "Cash"}
 	prop = frappe.db.get_value("Property", doc.property,
 	                           ["property_name", "address_line", "city"], as_dict=True) or {}
@@ -1131,7 +1185,7 @@ def report(property: str, from_date: str | None = None, to_date: str | None = No
 	sold = frappe.get_all(
 		"Recreation Membership",
 		filters={"property": property, "paid": 1, "starts_on": ["between", [start, end]]},
-		fields=["plan", "amount", "status"])
+		fields=["name", "plan", "amount", "status"])
 	by_facility: dict[str, dict] = {}
 	by_day: dict[str, int] = {}
 	use = {"guest": 0, "external": 0}
@@ -1157,7 +1211,7 @@ def report(property: str, from_date: str | None = None, to_date: str | None = No
 			cancelled_count += 1
 			continue
 		revenue["membership"] += flt(m.amount)
-		opens = plan_facilities(m.plan)
+		opens = _membership_facilities(m.name, m.plan)
 		label = names.get(opens[0]) if len(opens) == 1 else _("Memberships (several facilities)")
 		f = by_facility.setdefault(label, {"visits": 0, "revenue": 0.0})
 		f["revenue"] += flt(m.amount)
