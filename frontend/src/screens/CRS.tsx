@@ -285,7 +285,7 @@ export default function CRS() {
               onChange={(e) => setChildren(Math.max(0, Number(e.target.value)))}/>
           </label>
           <div className="flex items-end">
-            <Button className="w-full" disabled={busy || !checkOut} onClick={search}>
+            <Button className="w-full h-9.5" disabled={busy || !checkOut} onClick={search}>
               {busy ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
               {t("Search")}
             </Button>
