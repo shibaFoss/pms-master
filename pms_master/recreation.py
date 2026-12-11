@@ -60,15 +60,17 @@ def as_time(value) -> time | None:
 		return time(secs // 3600, (secs % 3600) // 60, secs % 60)
 	parts = str(value).strip().split(":")
 	try:
-		return time(int(parts[0]), int(parts[1]), int(parts[2]) if len(parts) > 2 else 0)
-	except (ValueError, IndexError):
+		# seconds may carry fractional digits (nowtime() -> "13:55:58.564549")
+		secs = int(float(parts[2])) if len(parts) > 2 else 0
+		return time(int(parts[0]), int(parts[1]), secs)
+	except (ValueError, IndexError, OverflowError):
 		return None
 
 
 def within_hours(now: time, opens: time | None, closes: time | None) -> bool:
 	"""Blank or equal hours: always open. Closing before opening crosses
 	midnight (22:00-02:00)."""
-	if opens is None or closes is None or opens == closes:
+	if now is None or opens is None or closes is None or opens == closes:
 		return True
 	if opens < closes:
 		return opens <= now <= closes
