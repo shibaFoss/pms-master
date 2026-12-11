@@ -26,7 +26,7 @@ import { cn } from "../lib/utils"
 import { downloadCsv } from "../lib/csv"
 import {
   Ban, BarChart3, BedDouble, CalendarCheck, Check, CheckCircle2, CloudFog, Columns3, CreditCard, Download, Dumbbell, Flame,
-  Flower2, LayoutDashboard, LogIn, LogOut, MapPin, Pencil, Plus, Printer, QrCode,
+  Flower2, LayoutDashboard, LogIn, LogOut, MapPin, PanelRightOpen, Pencil, Plus, Printer, QrCode,
   RefreshCw, Sparkles, Ticket, Trash2, TriangleAlert, Trophy, UserX, Users, Waves, X,
 } from "lucide-react"
 
@@ -129,6 +129,7 @@ const MEMBER_COLUMNS = [
   { id: "customer", label: "Customer", csv: (c: Customer) => c.full_name },
   { id: "phone", label: "Phone", csv: (c: Customer) => c.phone || "" },
   { id: "membership", label: "Membership", csv: (_c: Customer) => "" },
+  { id: "price", label: "Price", csv: (_c: Customer) => 0 },
   { id: "visits", label: "Visits used", csv: (_c: Customer) => 0 },
   { id: "visits_left", label: "Visits left", csv: (_c: Customer) => "" },
   { id: "valid_until", label: "Valid until", csv: (_c: Customer) => "" },
@@ -1999,6 +2000,10 @@ function Members({ customers, property, plans, memberships, facilities, payModes
     memberships
       .filter((m) => m.customer === custId && m.status === "Active" && m.paid && m.starts_on <= todayStr && m.ends_on >= todayStr)
       .map((m) => m.plan_name)
+  const priceOf = (custId: string) =>
+    memberships
+      .filter((m) => m.customer === custId && m.status === "Active" && m.paid && m.starts_on <= todayStr && m.ends_on >= todayStr)
+      .reduce((sum, m) => sum + (m.amount || 0), 0)
   const visitsLeftOf = (custId: string): number | "Unlimited" | null => {
     const cur = memberships.filter((m) =>
       m.customer === custId && m.status === "Active" && m.paid && m.starts_on <= todayStr && m.ends_on >= todayStr)
@@ -2023,7 +2028,8 @@ function Members({ customers, property, plans, memberships, facilities, payModes
       `members-${new Date().toISOString().slice(0, 10)}`,
       memberShown.map((c) => t(c.label)),
       memberList.map((c) => memberShown.map((col) =>
-        (col.id === "membership" ? currentPlansOf(c.name).join(", ")
+        (col.id === "price" ? priceOf(c.name)
+          : col.id === "membership" ? currentPlansOf(c.name).join(", ")
           : col.id === "visits" ? visitsOf(c.name)
           : col.id === "visits_left" ? (visitsLeftOf(c.name) ?? "")
           : col.id === "valid_until" ? validUntilOf(c.name)
@@ -2116,23 +2122,32 @@ function Members({ customers, property, plans, memberships, facilities, payModes
               <thead>
                 <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
                   {memberShown.map((c) => (
-                    <th key={c.id} className={`py-2 pr-4${["visits", "visits_left", "paid", "count"].includes(c.id) ? " text-right" : ""}`}>{t(c.label)}</th>
+                    <th key={c.id} className={`py-2 pr-4${["price", "visits", "visits_left", "paid", "count"].includes(c.id) ? " text-right" : ""}`}>{t(c.label)}</th>
                   ))}
+                  <th className="py-2 pr-4"><span className="sr-only">{t("Details")}</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
                 {visibleMembers.map((c) => (
-                  <tr key={c.name} onClick={() => { onCustomerChange(c.name); setPanelOpen(true) }}
-                    className={cn("cursor-pointer hover:bg-zinc-50", customer === c.name && "bg-brand-50")}>
+                  <tr key={c.name}
+                    className={cn("hover:bg-zinc-50", customer === c.name && "bg-brand-50")}>
                     {!hiddenMemberCols.has("customer") && <td className="py-2.5 pr-4 font-medium">{c.full_name}</td>}
                     {!hiddenMemberCols.has("phone") && <td className="py-2.5 pr-4 text-zinc-500">{c.phone || "-"}</td>}
                     {!hiddenMemberCols.has("membership") && <td className="py-2.5 pr-4 text-zinc-500">{currentPlansOf(c.name).join(", ") || "—"}</td>}
+                    {!hiddenMemberCols.has("price") && <td className="py-2.5 pr-4 text-right tabular-nums">{priceOf(c.name) ? fmtMoney(priceOf(c.name)) : "-"}</td>}
                     {!hiddenMemberCols.has("visits") && <td className="py-2.5 pr-4 text-right tabular-nums">{visitsOf(c.name)}</td>}
                     {!hiddenMemberCols.has("visits_left") && <td className="py-2.5 pr-4 text-right tabular-nums">{visitsLeftOf(c.name) ?? "—"}</td>}
                     {!hiddenMemberCols.has("valid_until") && <td className="whitespace-nowrap py-2.5 pr-4">{validUntilOf(c.name) || "—"}</td>}
                     {!hiddenMemberCols.has("paid") && <td className="py-2.5 pr-4 text-right tabular-nums">{paidOf(c.name) ? fmtMoney(paidOf(c.name)) : "-"}</td>}
                     {!hiddenMemberCols.has("since") && <td className="whitespace-nowrap py-2.5 pr-4 text-zinc-500">{(c.creation || "").slice(0, 10) || "-"}</td>}
                     {!hiddenMemberCols.has("count") && <td className="py-2.5 pr-4 text-right tabular-nums">{countOf(c.name)}</td>}
+                    <td className="py-2.5 pr-4 text-right">
+                      <Button variant="ghost" size="sm"
+                        aria-label={t("Open details")} title={t("Open details")}
+                        onClick={() => { onCustomerChange(c.name); setPanelOpen(true) }}>
+                        <PanelRightOpen className="size-4" aria-hidden />
+                      </Button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
