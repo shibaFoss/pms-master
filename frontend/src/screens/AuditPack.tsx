@@ -678,6 +678,28 @@ function AuditReport({ p }: { p: Pack }) {
   )
 }
 
+function StaleRecreationVisits({ p }: { p: Pack }) {
+  const { t } = useT()
+  const stale = (p as unknown as { stale_recreation_visits?: { count: number; visits: { name: string; who: string; facility_name: string; started_at: string }[] } }).stale_recreation_visits
+  return (
+    <div>
+      <Sub>{t("Recreation visits still open from before today")}</Sub>
+      <DataTable
+        cols={[
+          { key: "who", label: "Who" },
+          { key: "facility_name", label: "Facility" },
+          { key: "started_at", label: "Checked in" },
+        ]}
+        rows={stale?.visits || []}
+        empty={translate("No stale recreation visits.")}
+      />
+      <p className="mt-2 text-xs text-zinc-500">
+        {t("Forgotten check-outs hold facility capacity and block the same person elsewhere. Check them out from Recreation before the next business day.")}
+      </p>
+    </div>
+  )
+}
+
 export const REPORTS: { key: string; title: string; Body: (props: { p: Pack }) => ReactNode }[] = [
   { key: "audit_report", title: "Night audit report", Body: AuditReport },
   { key: "manager_flash", title: "Manager's flash", Body: ManagerFlash },
@@ -690,6 +712,7 @@ export const REPORTS: { key: string; title: string; Body: (props: { p: Pack }) =
   { key: "occupancy", title: "Occupancy & revenue", Body: Occupancy },
   { key: "no_shows", title: "No-shows and cancellations", Body: NoShows },
   { key: "rate_variance", title: "Rate variance", Body: RateVariance },
+  { key: "stale_recreation_visits", title: "Stale recreation visits", Body: StaleRecreationVisits },
   { key: "exceptions", title: "Pre-checks and exceptions", Body: Exceptions },
 ]
 

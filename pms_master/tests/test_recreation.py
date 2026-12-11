@@ -402,6 +402,37 @@ class RecreationPhaseTwoTest(RecreationBase):
 			recreation.book(pool.name, at, customer=self.customer("UT P3"))
 		self.assertEqual(recreation.slots(pool.name, d(1))[0]["free"], 0)
 
+	def test_group_booking_makes_one_row_per_person(self):
+		room = frappe.get_doc({
+			"doctype": "Recreation Facility", "property": PROP_A,
+			"facility_name": "UT Duo Suite", "category": "Spa", "capacity": 2,
+			"access": "Paid", "price": 0, "status": "Open",
+			"opens": "09:00:00", "closes": "21:00:00",
+		}).insert(ignore_permissions=True)
+		massage = recreation.save_treatment(PROP_A, "UT Duo Massage", 60, 1500, room.name)["name"]
+		ana = recreation.save_therapist(PROP_A, "UT Duo Ana")["name"]
+		at = f"{d(1)} 10:00:00"
+		group = recreation.book(room.name, at, reservation=self.stay.name,
+		                        treatment=massage, therapist=ana, people=2)
+		self.assertEqual(group["people"], 2)
+		self.assertEqual(len(group["bookings"]), 2)
+		for name in group["bookings"]:
+			row = frappe.db.get_value("Recreation Booking", name,
+			                          ["therapist", "status"], as_dict=True)
+			self.assertEqual((row.therapist, row.status), (ana, "Booked"))
+		with self.assertRaisesRegex(frappe.ValidationError, "fully booked"):
+			recreation.book(room.name, at, customer=self.customer("UT Third"),
+			                treatment=massage, therapist=ana)
+
+	def test_folio_charge_links_back_to_the_visit(self):
+		visit = recreation.check_in(self.gym.name, reservation=self.stay.name)
+		recreation.check_out(visit["name"])
+		rows = frappe.get_all("Folio Charge",
+		                      filters={"reservation": self.stay.name,
+		                               "charge_type": "Misc"},
+		                      fields=["idempotency_key"])
+		self.assertEqual([r.idempotency_key for r in rows], [visit["name"]])
+
 	def test_cancel_membership_stops_covering_and_cannot_renew(self):
 		who = self.customer("UT Cancel")
 		plan = recreation.save_plan(PROP_A, "UT Cancel Plan", "Month", 800,

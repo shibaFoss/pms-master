@@ -26,8 +26,8 @@ import { cn } from "../lib/utils"
 import { downloadCsv } from "../lib/csv"
 import {
   Ban, BarChart3, BedDouble, CalendarCheck, Check, CheckCircle2, CloudFog, Columns3, CreditCard, Download, Dumbbell, Flame,
-  Flower2, LayoutDashboard, LogIn, LogOut, MapPin, Minus, PanelRightOpen, Pencil, Plus, Printer, QrCode,
-  RefreshCw, Sparkles, Ticket, Trash2, TriangleAlert, Trophy, UserX, Users, Waves, X,
+  ArrowRightLeft, Flower2, LayoutDashboard, LogIn, LogOut, MapPin, Minus, PanelRightOpen, Pencil, Play, Plus, Printer, QrCode,
+  RefreshCw, Snowflake, Sparkles, Ticket, Trash2, TrendingUp, TriangleAlert, Trophy, Undo2, UserX, Users, Waves, X,
 } from "lucide-react"
 
 const ADMIN = ["Hotel Admin", "System Manager", "Administrator"]
@@ -72,6 +72,7 @@ interface ActiveMembership {
   starts_on: string; ends_on: string; visits_used: number
   status: string; paid: number; amount: number
   visit_limit?: number; facilities_snapshot?: number; facilities?: string[]
+  frozen_until?: string | null; refunded?: number; tax_amount?: number
 }
 interface SaleInfo {
   customerLabel: string; planLabel: string; amount: number
@@ -249,12 +250,17 @@ function ExportColumns({ onExport, exportDisabled, open, onToggleOpen, columns, 
 
 /** One customer's memberships at a glance: current, upcoming and past,
  *  with validity, visits used and (on Members) per-membership actions. */
-function MembershipSummary({ memberships, customer, plans, onRenew, onCancel }: {
+function MembershipSummary({ memberships, customer, plans, onRenew, onCancel, onFreeze, onUnfreeze, onTransfer, onRefund, onUpgrade }: {
   memberships: ActiveMembership[]
   customer: string
   plans: Plan[]
   onRenew?: (m: ActiveMembership) => void
   onCancel?: (m: ActiveMembership) => void
+  onUpgrade?: (m: ActiveMembership) => void
+  onFreeze?: (m: ActiveMembership) => void
+  onUnfreeze?: (m: ActiveMembership) => void
+  onTransfer?: (m: ActiveMembership) => void
+  onRefund?: (m: ActiveMembership) => void
 }) {
   const { t } = useT()
   const today = todayPlus(0)
@@ -294,7 +300,7 @@ function MembershipSummary({ memberships, customer, plans, onRenew, onCancel }: 
                   <div className="truncate text-sm font-medium">{m.plan_name}</div>
                   <div className="truncate text-xs text-zinc-500">
                     {m.starts_on} – {m.ends_on} · {m.visits_used}{limitOf(m) ? ` / ${limitOf(m)}` : ""} {t("visits used")} · {fmtMoney(m.amount)}{m.paid ? "" : ` · ${t("Unpaid")}`}
-                    {limitOf(m) && m.visits_used >= limitOf(m) ? ` · ${t("Visits used up")}` : ""}{g.key === "past" ? ` · ${m.status === "Active" ? t("Expired") : t(m.status)}` : ""}
+                    {limitOf(m) && m.visits_used >= limitOf(m) ? ` · ${t("Visits used up")}` : ""}{m.frozen_until && m.frozen_until >= today ? ` · ${t("Frozen until")} ${m.frozen_until}` : ""}{m.refunded ? ` · ${t("Refunded")}` : ""}{g.key === "past" ? ` · ${m.status === "Active" ? t("Expired") : t(m.status)}` : ""}
                   </div>
                 </div>
                 {(onRenew || onCancel) && (
@@ -304,9 +310,34 @@ function MembershipSummary({ memberships, customer, plans, onRenew, onCancel }: 
                         <RefreshCw className="size-4" aria-hidden />{t("Renew")}
                       </Button>
                     )}
+                    {onUpgrade && m.status === "Active" && (
+                      <Button variant="ghost" size="sm" onClick={() => onUpgrade(m)}>
+                        <TrendingUp className="size-4" aria-hidden />{t("Upgrade")}
+                      </Button>
+                    )}
                     {onCancel && m.status === "Active" && (
                       <Button variant="ghost" size="sm" className="text-danger" onClick={() => onCancel(m)}>
                         <Ban className="size-4" aria-hidden />{t("Cancel")}
+                      </Button>
+                    )}
+                    {onFreeze && m.status === "Active" && !(m.frozen_until && m.frozen_until >= today) && (
+                      <Button variant="ghost" size="sm" onClick={() => onFreeze(m)}>
+                        <Snowflake className="size-4" aria-hidden />{t("Freeze")}
+                      </Button>
+                    )}
+                    {onUnfreeze && m.frozen_until && m.frozen_until >= today && (
+                      <Button variant="ghost" size="sm" onClick={() => onUnfreeze(m)}>
+                        <Play className="size-4" aria-hidden />{t("Unfreeze")}
+                      </Button>
+                    )}
+                    {onTransfer && m.status === "Active" && (
+                      <Button variant="ghost" size="sm" onClick={() => onTransfer(m)}>
+                        <ArrowRightLeft className="size-4" aria-hidden />{t("Transfer")}
+                      </Button>
+                    )}
+                    {onRefund && m.paid && !m.refunded && (
+                      <Button variant="ghost" size="sm" className="text-danger" onClick={() => onRefund(m)}>
+                        <Undo2 className="size-4" aria-hidden />{t("Refund")}
                       </Button>
                     )}
                   </span>
@@ -419,7 +450,7 @@ function SellMembershipForm({ customers, plans, memberships, facilities, payMode
         </p>
       )}
       <Field label={t("Starts on")}>
-        <Input density="md" type="date" value={sellStart}
+        <Input density="md" type="date" value={sellStart} min={todayPlus(0)}
           onChange={(e) => setSellStart(e.target.value)} />
       </Field>
       <div className="grid gap-2 sm:grid-cols-2">
@@ -705,6 +736,9 @@ export default function Recreation() {
   const wizCardSuffix = isCard(mode) && payNetwork
     ? ` · ${payNetwork}${payLast4 ? ` ····${payLast4}` : ""}` : ""
 
+  const wizInsideVisit = who.startsWith("res:")
+    ? (desk?.visits ?? []).find((v) => v.reservation === who.slice(4))
+    : wizCustId ? (desk?.visits ?? []).find((v) => v.customer === wizCustId) : undefined
   const wizSteps: FlowStep[] = [
     { key: "facility", label: t("Facility"), status: facility ? "done" : undefined },
     { key: "person", label: t("Who is coming in"), status: who ? "done" : undefined },
@@ -845,7 +879,8 @@ export default function Recreation() {
       wizContinueLabel = !wizCompEff && collect ? t("Collect & check in") : t("Check in")
       if (!wizCompEff && collect && guestPayKind === "partial") {
         const amt = Number(collectAmt)
-        const badAmt = !(amt > 0 && wizFac && amt <= wizFac.price)
+        const grossCap = wizFac ? wizFac.price * Math.max(passes, 1) * (1 + (desk?.services_gst_rate ?? 0) / 100) : 0
+        const badAmt = !(amt > 0 && wizFac && amt <= grossCap)
         wizContinueDisabled = badAmt || !!cardProblem(mode, payNetwork, payLast4)
         wizDisabledReason = badAmt
           ? t("Enter an amount collected now, up to the full price.")
@@ -859,9 +894,12 @@ export default function Recreation() {
     } else if (payChoice === "sell") {
       wizContinueLabel = t("Sell membership & check in")
       const blocker = wizSellBlockers[0]
-      wizContinueDisabled = !sellPlan || !!blocker || !!cardProblem(mode, payNetwork, payLast4)
+      const sellOverLimit = !!wizSellPlanObj?.visit_limit && passes > wizSellPlanObj.visit_limit
+      wizContinueDisabled = !sellPlan || !!blocker || sellOverLimit || !!cardProblem(mode, payNetwork, payLast4)
       wizDisabledReason = !sellPlan
         ? t("Choose a plan to continue.")
+        : sellOverLimit
+          ? t("{plan} covers {limit} visits. Reduce the passes or choose another plan.", { plan: wizSellPlanObj?.plan_name ?? "", limit: wizSellPlanObj?.visit_limit ?? 0 })
         : blocker?.reason === "exhausted"
           ? t("{plan} has no visits left. Cancel it (no refund) before selling another long pack for this service.", { plan: blocker.m.plan_name })
           : blocker
@@ -1073,6 +1111,7 @@ export default function Recreation() {
                       {facShown.map((c) => (
                         <th key={c.id} className={`py-2 pr-4${["capacity", "price", "inside"].includes(c.id) ? " text-right" : ""}`}>{c.id === "price" ? t("Price {cur}", { cur: cur() }) : t(c.label)}</th>
                       ))}
+                      <th className="py-2 pr-4"><span className="sr-only">{t("Details")}</span></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100">
@@ -1094,6 +1133,11 @@ export default function Recreation() {
                             {f.status === "Open" ? (f.open_now ? t("Open now") : t("Closed now")) : t("Maintenance")}
                           </td>
                         )}
+                        <td className="py-2.5 pr-4 text-right">
+                          <Button variant="ghost" size="sm" aria-label={t("Details")} onClick={() => setFacSheet(f)}>
+                            <PanelRightOpen className="size-4" aria-hidden />
+                          </Button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -1146,6 +1190,7 @@ export default function Recreation() {
                       {planShown.map((c) => (
                         <th key={c.id} className={`py-2 pr-4${["price", "visit_limit"].includes(c.id) ? " text-right" : ""}`}>{c.id === "price" ? t("Price {cur}", { cur: cur() }) : t(c.label)}</th>
                       ))}
+                      <th className="py-2 pr-4"><span className="sr-only">{t("Details")}</span></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100">
@@ -1167,6 +1212,11 @@ export default function Recreation() {
                             {pl.disabled ? t("Disabled") : t("Active")}
                           </td>
                         )}
+                        <td className="py-2.5 pr-4 text-right">
+                          <Button variant="ghost" size="sm" aria-label={t("Details")} onClick={() => setPlanSheet(pl)}>
+                            <PanelRightOpen className="size-4" aria-hidden />
+                          </Button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -1312,6 +1362,12 @@ export default function Recreation() {
                         {wizStay.phone ? `${t("Phone")} ${wizStay.phone}` : t("No phone on profile")} · {t("Room")} {wizStay.room || "-"} · {wizStay.check_in_date} → {wizStay.check_out_date} ({wizStayNights} {t("nights")}) · {wizStay.adults} {t("adults")}{wizStay.children ? ` · ${wizStay.children} ${t("children")}` : ""}
                       </p>
                     )}
+                    {wizInsideVisit && wizInsideCount >= Math.max(wizPartySize, 1) && (
+                      <p className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
+                        <TriangleAlert className="size-4 shrink-0" aria-hidden />
+                        {t("Already inside {facility}. Check them out first.", { facility: wizInsideVisit.facility_name })}
+                      </p>
+                    )}
                   </div>
                 ) : (
                   <div className="space-y-2">
@@ -1336,6 +1392,12 @@ export default function Recreation() {
                     {wizCustName && (
                       <p className="text-xs text-zinc-500">
                         {t("Phone")} {wizCustName.phone || "-"} · {wizCovering ? `${t("Covered by")} ${wizCovering.plan_name}` : t("No active membership — will pay per visit")}
+                      </p>
+                    )}
+                    {wizInsideVisit && (
+                      <p className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
+                        <TriangleAlert className="size-4 shrink-0" aria-hidden />
+                        {t("Already inside {facility}. Check them out first.", { facility: wizInsideVisit.facility_name })}
                       </p>
                     )}
                     <div className="flex flex-wrap items-center gap-2">
@@ -1429,7 +1491,7 @@ export default function Recreation() {
                                 : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
                             )}>
                             <span className="block text-sm font-medium">{t("Charge to folio")}</span>
-                            <span className="block text-xs text-zinc-500">{fmtMoney(wizFac.price)}</span>
+                            <span className="block text-xs text-zinc-500">{fmtMoney(wizFac.price * passesNow)}</span>
                           </button>
                           <button type="button" role="radio" aria-checked={collect}
                             onClick={() => setCollect(true)}
@@ -1455,7 +1517,7 @@ export default function Recreation() {
                                     : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
                                 )}>
                                 <span className="block text-sm font-medium">{t("Full payment")}</span>
-                                <span className="block text-xs text-zinc-500">{fmtMoney(wizFac.price)}</span>
+                                <span className="block text-xs text-zinc-500">{fmtMoney(wizFac.price * passesNow + wizTaxOn(wizFac.price * passesNow))}</span>
                               </button>
                               <button type="button" role="radio" aria-checked={guestPayKind === "partial"}
                                 onClick={() => setGuestPayKind("partial")}
@@ -1474,10 +1536,10 @@ export default function Recreation() {
                                 <Field label={t("Cash received now (incl. GST)")}>
                                   <Input density="md" type="number" min={0} step="0.01" inputMode="decimal"
                                     value={collectAmt} onChange={(e) => setCollectAmt(e.target.value)}
-                                    placeholder={String(wizFac.price)} />
+                                    placeholder={String(Math.round(wizFac.price * passesNow * (1 + wizTaxRate / 100) * 100) / 100)} />
                                 </Field>
                                 <p className="text-sm text-zinc-600">
-                                  {t("{collected} now · {remaining} added to the folio", { collected: fmtMoney(Number(collectAmt) || 0), remaining: fmtMoney(Math.max(wizFac.price - (Number(collectAmt) || 0), 0)) })}
+                                  {t("{collected} now · {remaining} added to the folio", { collected: fmtMoney(Number(collectAmt) || 0), remaining: fmtMoney(Math.max(wizFac.price * passesNow - (wizTaxRate ? Math.round(((Number(collectAmt) || 0) / (1 + wizTaxRate / 100)) * 100) / 100 : Number(collectAmt) || 0), 0)) })}
                                 </p>
                               </>
                             )}
@@ -1505,7 +1567,7 @@ export default function Recreation() {
                             : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
                         )}>
                         <span className="block text-sm font-medium">{t("Pay for this visit")}</span>
-                        <span className="block text-xs text-zinc-500">{fmtMoney(wizFac.price)}</span>
+                        <span className="block text-xs text-zinc-500">{fmtMoney(wizFac.price * passesNow + wizTaxOn(wizFac.price * passesNow))}</span>
                       </button>
                       <button type="button" role="radio" aria-checked={payChoice === "sell"}
                         onClick={() => setPayChoice("sell")}
@@ -1539,6 +1601,12 @@ export default function Recreation() {
                           <p className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
                             <TriangleAlert className="size-4 shrink-0" aria-hidden />
                             {t("Already covered by {plan} until {date}.", { plan: wizSellBlockers[0].m.plan_name, date: wizSellBlockers[0].m.ends_on })}
+                          </p>
+                        )}
+                        {wizSellPlanObj?.visit_limit && passesNow > wizSellPlanObj.visit_limit && (
+                          <p className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
+                            <TriangleAlert className="size-4 shrink-0" aria-hidden />
+                            {t("{plan} covers {limit} visits. Reduce the passes or choose another plan.", { plan: wizSellPlanObj.plan_name, limit: wizSellPlanObj.visit_limit })}
                           </p>
                         )}
                         {wizSellBlockers[0]?.reason === "exhausted" && (
@@ -1712,6 +1780,7 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
   const [newMinutes, setNewMinutes] = useState("60")
   const [newPrice, setNewPrice] = useState("0")
   const [newTherapist, setNewTherapist] = useState("")
+  const [bookPeople, setBookPeople] = useState(1)
   const fac = facilities.find((f) => f.name === facility)
   const openFacilities = facilities.filter((f) => f.status === "Open")
   const memberIds = new Set(memberships
@@ -1743,6 +1812,7 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
     reservation: who.startsWith("res:") ? who.slice(4) : undefined,
     customer: who.startsWith("cus:") ? who.slice(4) : undefined,
     treatment: treatment || undefined, therapist: therapist || undefined,
+    people: bookPeople,
   }))
 
   const submitBooking = (startsAt: string) => {
@@ -1856,6 +1926,23 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
               <option value="">{t("No therapist")}</option>
               {spa.therapists.filter((x) => !x.disabled).map((x) => <option key={x.name} value={x.name}>{x.therapist_name}</option>)}
             </Select>
+            {!editing && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-medium">{t("How many people?")}</span>
+                <Button variant="outline" size="sm" disabled={bookPeople <= 1}
+                  onClick={() => setBookPeople((n) => Math.max(1, n - 1))}
+                  aria-label={t("Fewer people")}>
+                  <Minus className="size-4" aria-hidden />
+                </Button>
+                <span className="min-w-8 text-center font-semibold tabular-nums">{bookPeople}</span>
+                <Button variant="outline" size="sm" disabled={!fac || bookPeople >= fac.capacity}
+                  onClick={() => setBookPeople((n) => Math.min(n + 1, fac?.capacity ?? n))}
+                  aria-label={t("More people")}>
+                  <Plus className="size-4" aria-hidden />
+                </Button>
+                <span className="text-xs text-zinc-500">{t("One booking per person, same slot.")}</span>
+              </div>
+            )}
             {!slots.length && (
               <Input density="md" type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label={t("Time")}/>
             )}
@@ -1863,7 +1950,7 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
           {slots.length ? (
             <div className="flex flex-wrap items-center gap-2">
               {slots.map((sl) => (
-                <Button key={sl.starts_at} variant="outline" size="sm" disabled={!who || sl.free <= 0}
+                <Button key={sl.starts_at} variant="outline" size="sm" disabled={!who || sl.free < (editing ? 1 : bookPeople)}
                   onClick={() => void submitBooking(sl.starts_at)}>
                   {sl.starts_at.slice(11, 16)} · {t("{n} free", { n: sl.free })}
                 </Button>
@@ -2085,7 +2172,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
 }) {
   const { t } = useT()
   const [ledger, setLedger] = useState<Ledger | null>(null)
-  const [pass, setPass] = useState<{ code: string; qr: string } | null>(null)
+  const [pass, setPass] = useState<{ code: string; qr: string; expires_on?: string | null } | null>(null)
   const [custSheet, setCustSheet] = useState<Customer | "new" | null>(null)
   const [renewTarget, setRenewTarget] = useState<ActiveMembership | null>(null)
   const [renewMode, setRenewMode] = useState("Cash")
@@ -2093,6 +2180,25 @@ function Members({ customers, property, plans, memberships, facilities, payModes
   const [renewLast4, setRenewLast4] = useState("")
   const [renewReference, setRenewReference] = useState("")
   const [renewBusy, setRenewBusy] = useState(false)
+  const [freezeTarget, setFreezeTarget] = useState<ActiveMembership | null>(null)
+  const [freezeUntil, setFreezeUntil] = useState("")
+  const [freezeBusy, setFreezeBusy] = useState(false)
+  const [transferTarget, setTransferTarget] = useState<ActiveMembership | null>(null)
+  const [transferCustId, setTransferCustId] = useState("")
+  const [transferBusy, setTransferBusy] = useState(false)
+  const [refundTarget, setRefundTarget] = useState<ActiveMembership | null>(null)
+  const [refundMode, setRefundMode] = useState("Cash")
+  const [refundNetwork, setRefundNetwork] = useState("")
+  const [refundLast4, setRefundLast4] = useState("")
+  const [refundReference, setRefundReference] = useState("")
+  const [refundBusy, setRefundBusy] = useState(false)
+  const [upTarget, setUpTarget] = useState<ActiveMembership | null>(null)
+  const [upPlanId, setUpPlanId] = useState("")
+  const [upMode, setUpMode] = useState("Cash")
+  const [upNetwork, setUpNetwork] = useState("")
+  const [upLast4, setUpLast4] = useState("")
+  const [upReference, setUpReference] = useState("")
+  const [upBusy, setUpBusy] = useState(false)
   const [memberStatus, setMemberStatus] = useState("")
   const [hiddenMemberCols, setHiddenMemberCols] = useState<Set<string>>(() => {
     try {
@@ -2226,6 +2332,110 @@ function Members({ customers, property, plans, memberships, facilities, payModes
       onError(serverError(e))
     } finally {
       setRenewBusy(false)
+    }
+  }
+  const startFreeze = (m: ActiveMembership) => {
+    setFreezeTarget(m)
+    setFreezeUntil(todayPlus(7))
+  }
+  async function confirmFreeze() {
+    if (!freezeTarget || !freezeUntil) return
+    setFreezeBusy(true)
+    try {
+      await call("pms_master.recreation.freeze_membership", {
+        membership: freezeTarget.name, until: freezeUntil,
+      })
+      setFreezeTarget(null)
+      load()
+      onChanged?.()
+    } catch (e) {
+      onError(serverError(e))
+    } finally {
+      setFreezeBusy(false)
+    }
+  }
+  const startUnfreeze = (m: ActiveMembership) =>
+    call("pms_master.recreation.unfreeze_membership", { membership: m.name })
+      .then(() => { load(); onChanged?.() })
+      .catch((e) => onError(serverError(e)))
+  const startTransfer = (m: ActiveMembership) => {
+    setTransferTarget(m)
+    setTransferCustId("")
+  }
+  async function confirmTransfer() {
+    if (!transferTarget || !transferCustId) return
+    setTransferBusy(true)
+    try {
+      await call("pms_master.recreation.transfer_membership", {
+        membership: transferTarget.name, customer: transferCustId,
+      })
+      setTransferTarget(null)
+      load()
+      onChanged?.()
+    } catch (e) {
+      onError(serverError(e))
+    } finally {
+      setTransferBusy(false)
+    }
+  }
+  const startRefund = (m: ActiveMembership) => {
+    setRefundTarget(m)
+    setRefundMode("Cash")
+    setRefundNetwork("")
+    setRefundLast4("")
+    setRefundReference("")
+  }
+  async function confirmRefund() {
+    if (!refundTarget) return
+    setRefundBusy(true)
+    try {
+      const out = await call<{ receipt?: string }>("pms_master.recreation.refund_membership", {
+        membership: refundTarget.name, mode: refundMode,
+        ...(refundReference.trim() ? { payment_reference: refundReference.trim() } : {}),
+        ...cardArgs(refundMode, refundNetwork, refundLast4),
+      })
+      if (out.receipt) onReceipt(out.receipt)
+      setRefundTarget(null)
+      load()
+      onChanged?.()
+    } catch (e) {
+      onError(serverError(e))
+    } finally {
+      setRefundBusy(false)
+    }
+  }
+  const startUpgrade = (m: ActiveMembership) => {
+    setUpTarget(m)
+    setUpPlanId("")
+    setUpMode("Cash")
+    setUpNetwork("")
+    setUpLast4("")
+    setUpReference("")
+  }
+  const upPlanObj = plans.find((pl) => pl.name === upPlanId)
+  const upCredit = (() => {
+    if (!upTarget) return 0
+    const total = (Date.parse(upTarget.ends_on) - Date.parse(upTarget.starts_on)) / 86400000 + 1
+    const remaining = (Date.parse(upTarget.ends_on) - Date.parse(todayPlus(0))) / 86400000 + 1
+    return total > 0 ? Math.round(((upTarget.amount || 0) * remaining / total) * 100) / 100 : 0
+  })()
+  async function confirmUpgrade() {
+    if (!upTarget || !upPlanId) return
+    setUpBusy(true)
+    try {
+      const out = await call<{ receipt?: string }>("pms_master.recreation.upgrade_membership", {
+        membership: upTarget.name, new_plan: upPlanId, mode: upMode,
+        ...(upReference.trim() ? { payment_reference: upReference.trim() } : {}),
+        ...cardArgs(upMode, upNetwork, upLast4),
+      })
+      if (out.receipt) onReceipt(out.receipt)
+      setUpTarget(null)
+      load()
+      onChanged?.()
+    } catch (e) {
+      onError(serverError(e))
+    } finally {
+      setUpBusy(false)
     }
   }
   async function doCancelM() {
@@ -2403,7 +2613,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
         <div className="space-y-4">
             <div className="flex flex-wrap gap-2">
               <Button variant="outline"
-                onClick={() => call<{ code: string; qr: string }>("pms_master.recreation.entry_pass", { customer })
+                onClick={() => call<{ code: string; qr: string; expires_on?: string | null }>("pms_master.recreation.entry_pass", { customer })
                   .then(setPass).catch((e) => onError(serverError(e)))}>
                 <QrCode className="size-4" aria-hidden />
                 {t("Show pass")}
@@ -2418,7 +2628,12 @@ function Members({ customers, property, plans, memberships, facilities, payModes
             {pass && (
               <div className="flex items-center gap-3">
                 <img src={pass.qr} alt={t("Recreation pass")} className="size-40" />
-                <code className="break-all text-xs text-zinc-500">{pass.code}</code>
+                <span>
+                  <code className="break-all text-xs text-zinc-500">{pass.code}</code>
+                  {pass.expires_on && (
+                    <span className="block text-xs text-zinc-500">{t("Valid until")} {pass.expires_on}</span>
+                  )}
+                </span>
               </div>
             )}
             <MembershipSummary
@@ -2427,6 +2642,11 @@ function Members({ customers, property, plans, memberships, facilities, payModes
               plans={plans}
               onRenew={startRenew}
               onCancel={setConfirmCancelM}
+              onFreeze={startFreeze}
+              onUnfreeze={startUnfreeze}
+              onTransfer={startTransfer}
+              onRefund={startRefund}
+              onUpgrade={startUpgrade}
             />
             {renewTarget && (
               <div className="space-y-2 rounded-xl border border-zinc-200 px-3 py-2">
@@ -2462,6 +2682,121 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                 </div>
               </div>
             )}
+          {freezeTarget && (
+            <div className="space-y-2 rounded-xl border border-zinc-200 px-3 py-2">
+              <p className="text-sm font-medium">{t("Freeze {plan}", { plan: freezeTarget.plan_name })}</p>
+              <Field label={t("Frozen until")}>
+                <Input density="md" type="date" value={freezeUntil} min={todayPlus(1)}
+                  onChange={(e) => setFreezeUntil(e.target.value)} />
+              </Field>
+              <p className="text-xs text-zinc-500">
+                {t("Entry pauses until this date. The end date extends by the frozen days.")}
+              </p>
+              <div className="flex gap-2">
+                <Button variant="ghost" size="sm" onClick={() => setFreezeTarget(null)}>{t("Cancel")}</Button>
+                <Button size="sm" disabled={freezeBusy || !freezeUntil} onClick={confirmFreeze}>
+                  <Snowflake className="size-4" aria-hidden />{t("Freeze")}
+                </Button>
+              </div>
+            </div>
+          )}
+          {transferTarget && (
+            <div className="space-y-2 rounded-xl border border-zinc-200 px-3 py-2">
+              <p className="text-sm font-medium">{t("Transfer {plan}", { plan: transferTarget.plan_name })}</p>
+              <Select density="md" value={transferCustId} onChange={(e) => setTransferCustId(e.target.value)}
+                aria-label={t("Customer")}>
+                <option value="">{t("Customer")}</option>
+                {customers.filter((c) => c.name !== transferTarget.customer).map((c) => (
+                  <option key={c.name} value={c.name}>{customerLabel(c)}</option>
+                ))}
+              </Select>
+              <p className="text-xs text-zinc-500">{t("Usage history stays with the original customer.")}</p>
+              <div className="flex gap-2">
+                <Button variant="ghost" size="sm" onClick={() => setTransferTarget(null)}>{t("Cancel")}</Button>
+                <Button size="sm" disabled={transferBusy || !transferCustId} onClick={confirmTransfer}>
+                  <ArrowRightLeft className="size-4" aria-hidden />{t("Transfer")}
+                </Button>
+              </div>
+            </div>
+          )}
+          {refundTarget && (
+            <div className="space-y-2 rounded-xl border border-zinc-200 px-3 py-2">
+              <p className="text-sm font-medium">{t("Refund {plan}", { plan: refundTarget.plan_name })}</p>
+              <p className="text-sm text-zinc-600">
+                {t("Refund")} {fmtMoney((refundTarget.amount || 0) + (refundTarget.tax_amount || 0))}
+              </p>
+              <Select density="md" value={refundMode} onChange={(e) => setRefundMode(e.target.value)}
+                aria-label={t("Paid by")}>
+                {payModes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
+              </Select>
+              {isCard(refundMode) && (
+                <CardNetworkPicker size="md" network={refundNetwork} last4={refundLast4}
+                  onChange={(patch) => {
+                    if (patch.network !== undefined) setRefundNetwork(patch.network)
+                    if (patch.last4 !== undefined) setRefundLast4(patch.last4)
+                  }} />
+              )}
+              {refundMode !== "Cash" && (
+                <Field label={t("Reference")}>
+                  <Input density="md" value={refundReference}
+                    onChange={(e) => setRefundReference(e.target.value)}
+                    placeholder={t("Card slip / transfer ref (optional)")} />
+                </Field>
+              )}
+              <div className="flex gap-2">
+                <Button variant="ghost" size="sm" onClick={() => setRefundTarget(null)}>{t("Cancel")}</Button>
+                <Button variant="danger" size="sm" disabled={refundBusy || !!cardProblem(refundMode, refundNetwork, refundLast4)}
+                  onClick={confirmRefund}>
+                  <Undo2 className="size-4" aria-hidden />{t("Refund")}
+                </Button>
+              </div>
+            </div>
+          )}
+          {upTarget && (
+            <div className="space-y-2 rounded-xl border border-zinc-200 px-3 py-2">
+              <p className="text-sm font-medium">{t("Upgrade {plan}", { plan: upTarget.plan_name })}</p>
+              <Select density="md" value={upPlanId} onChange={(e) => setUpPlanId(e.target.value)}
+                aria-label={t("Plan")}>
+                <option value="">{t("Plan")}</option>
+                {plans.filter((pl) => !pl.disabled && pl.name !== upTarget.plan).map((pl) => (
+                  <option key={pl.name} value={pl.name}>{pl.plan_name} · {pl.period} · {fmtMoney(pl.price)}</option>
+                ))}
+              </Select>
+              {upPlanObj && (
+                <p className="text-sm text-zinc-600">
+                  {t("Credit {credit} · Due {due}", {
+                    credit: fmtMoney(upCredit),
+                    due: fmtMoney(Math.max(upPlanObj.price - upCredit, 0)),
+                  })}
+                </p>
+              )}
+              <Select density="md" value={upMode} onChange={(e) => setUpMode(e.target.value)}
+                aria-label={t("Paid by")}>
+                {payModes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
+              </Select>
+              {isCard(upMode) && (
+                <CardNetworkPicker size="md" network={upNetwork} last4={upLast4}
+                  onChange={(patch) => {
+                    if (patch.network !== undefined) setUpNetwork(patch.network)
+                    if (patch.last4 !== undefined) setUpLast4(patch.last4)
+                  }} />
+              )}
+              {upMode !== "Cash" && (
+                <Field label={t("Reference")}>
+                  <Input density="md" value={upReference}
+                    onChange={(e) => setUpReference(e.target.value)}
+                    placeholder={t("Card slip / transfer ref (optional)")} />
+                </Field>
+              )}
+              <div className="flex gap-2">
+                <Button variant="ghost" size="sm" onClick={() => setUpTarget(null)}>{t("Cancel")}</Button>
+                <Button size="sm" disabled={upBusy || !upPlanId || !!cardProblem(upMode, upNetwork, upLast4)}
+                  onClick={confirmUpgrade}>
+                  <TrendingUp className="size-4" aria-hidden />{t("Upgrade")}
+                </Button>
+              </div>
+            </div>
+          )}
           <div className="space-y-2 border-t border-zinc-100 pt-3">
             <h3 className="text-sm font-semibold">{t("Sell membership")}</h3>
             <SellMembershipForm
@@ -2514,7 +2849,7 @@ interface ReportData {
   by_facility: Record<string, { visits: number; revenue: number }>
   use: { guest: number; external: number }
   revenue: { guest: number; external: number; membership: number; external_total: number }
-  memberships: { active: number; expired: number; cancelled_amount: number; cancelled_count: number; expiring_soon: { name: string; customer_name: string; plan_name: string; ends_on: string }[] }
+  memberships: { active: number; expired: number; cancelled_amount: number; cancelled_count: number; advance_amount: number; unearned_amount: number; expiring_soon: { name: string; customer_name: string; plan_name: string; ends_on: string }[] }
 }
 
 function Report({ property, onError }: { property: string; onError: (e: string) => void }) {
@@ -2584,6 +2919,16 @@ function Report({ property, onError }: { property: string; onError: (e: string) 
             {(data.memberships.cancelled_amount ?? 0) > 0 && (
             <p className="text-sm text-zinc-600">
               {t("Cancelled membership sales (kept, no refund)")} ({data.memberships.cancelled_count}): {fmtMoney(data.memberships.cancelled_amount)}
+            </p>
+          )}
+          {(data.memberships.advance_amount ?? 0) > 0 && (
+            <p className="text-sm text-zinc-600">
+              {t("Paid memberships not yet started (advance)")}: {fmtMoney(data.memberships.advance_amount)}
+            </p>
+          )}
+          {(data.memberships.unearned_amount ?? 0) > 0 && (
+            <p className="text-sm text-zinc-600">
+              {t("Unearned membership income")}: {fmtMoney(data.memberships.unearned_amount)}
             </p>
           )}
           {data.memberships.expiring_soon.length > 0 && (
@@ -3007,7 +3352,7 @@ function ConfirmAction({ title, description, confirmLabel, busy, onClose, onConf
 
 interface ReceiptData {
   number: string; who: string; item: string; date: string; amount: number; paid_by: string; note: string
-  tax_amount?: number
+  tax_amount?: number; gstin?: string | null; sac?: string | null
   property: { property_name?: string; address?: string; city?: string }
 }
 
@@ -3044,6 +3389,8 @@ function ReceiptSheet({ name, sale, onClose }: { name: string; sale: SaleInfo | 
           ...(r.tax_amount
             ? [[t("GST"), fmtMoney(r.tax_amount)] as [string, string], [t("Total"), fmtMoney(r.amount + r.tax_amount)] as [string, string]]
             : []),
+          ...(r.gstin ? [[t("GSTIN"), r.gstin] as [string, string]] : []),
+          ...(r.sac ? [[t("SAC"), r.sac] as [string, string]] : []),
           [t("Paid by"), t(r.paid_by)],
         ]
       : []

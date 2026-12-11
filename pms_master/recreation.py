@@ -925,7 +925,7 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 			label = f"{label} ×{passes}"
 		_post_folio_charge(
 			folio, _charge_type(fac.category), label, folio_amount, reservation=res_doc.name,
-			gst_rate=_recreation_tax_rate(fac.property), levy=1)
+			gst_rate=_recreation_tax_rate(fac.property), levy=1, key=visits[0].name)
 	if membership:
 		used = cint(frappe.db.get_value("Recreation Membership", membership, "visits_used"))
 		frappe.db.set_value("Recreation Membership", membership, "visits_used", used + passes,
@@ -1046,7 +1046,7 @@ def facility_slots(facility: str, day: str | None = None) -> list[dict]:
 def _booking_terms(facility: str, starts_at: str, reservation: str | None = None,
                  customer: str | None = None, treatment: str | None = None,
                  therapist: str | None = None, ends_at: str | None = None,
-                 exclude: str | None = None) -> dict:
+                 exclude: str | None = None, people: int = 1) -> dict:
 	"""Validate a booking (or a reschedule) and work out its price. The
 	one place booking rules live: book() inserts, reschedule updates."""
 	fac = frappe.get_doc("Recreation Facility", facility)
@@ -1077,7 +1077,8 @@ def _booking_terms(facility: str, starts_at: str, reservation: str | None = None
 	if not (within_hours(starts.time(), as_time(fac.opens), as_time(fac.closes))
 	        and within_hours(ends.time(), as_time(fac.opens), as_time(fac.closes))):
 		frappe.throw(_("{0} is closed at that time.").format(fac.facility_name))
-	if _overlapping("facility", fac.name, starts, ends, exclude=exclude) >= int(fac.capacity or 1):
+	people = max(cint(people), 1)
+	if _overlapping("facility", fac.name, starts, ends, exclude=exclude) + people > int(fac.capacity or 1):
 		frappe.throw(_("{0} is fully booked then.").format(fac.facility_name))
 	if therapist and _overlapping("therapist", therapist, starts, ends, exclude=exclude):
 		frappe.throw(_("That therapist already has a booking then."))
@@ -1103,23 +1104,32 @@ def _booking_terms(facility: str, starts_at: str, reservation: str | None = None
                              "customer": "Recreation Customer"})
 def book(facility: str, starts_at: str, reservation: str | None = None,
          customer: str | None = None, treatment: str | None = None,
-         therapist: str | None = None, ends_at: str | None = None) -> dict:
+         therapist: str | None = None, ends_at: str | None = None,
+         people: int = 1) -> dict:
 	"""Book a treatment (with a therapist, in a treatment room) or a pool /
 	court session. The end comes from the treatment's minutes or the
-	facility's session minutes unless given."""
+	facility's session minutes unless given. `people` > 1 makes a group
+	booking (a couple's duo treatment): one row per person sharing the
+	slot, validated once against capacity - the therapist serves the
+	whole group, so the siblings never block each other."""
+	people = max(cint(people), 1)
 	terms = _booking_terms(facility, starts_at, reservation, customer,
-	                       treatment, therapist, ends_at)
-	doc = frappe.get_doc({
-		"doctype": "Recreation Booking", "property": terms["facility"].property,
-		"facility": terms["facility"].name,
-		"facility_name": terms["facility"].facility_name,
-		"treatment": treatment or None, "therapist": therapist or None,
-		"starts_at": terms["starts_at"], "ends_at": terms["ends_at"],
-		"reservation": reservation, "customer": customer,
-		"who": terms["who"], "status": "Booked", "price": terms["price"],
-	}).insert()
-	return {"name": doc.name, "starts_at": str(doc.starts_at),
-	        "ends_at": str(doc.ends_at), "price": doc.price}
+	                       treatment, therapist, ends_at, people=people)
+	docs = []
+	for _ in range(people):
+		docs.append(frappe.get_doc({
+			"doctype": "Recreation Booking", "property": terms["facility"].property,
+			"facility": terms["facility"].name,
+			"facility_name": terms["facility"].facility_name,
+			"treatment": treatment or None, "therapist": therapist or None,
+			"starts_at": terms["starts_at"], "ends_at": terms["ends_at"],
+			"reservation": reservation, "customer": customer,
+			"who": terms["who"], "status": "Booked", "price": terms["price"],
+		}).insert())
+	first = docs[0]
+	return {"name": first.name, "bookings": [d.name for d in docs], "people": people,
+	        "starts_at": str(first.starts_at),
+	        "ends_at": str(first.ends_at), "price": first.price}
 
 
 @frappe.whitelist(methods=["POST"])
