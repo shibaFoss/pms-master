@@ -148,7 +148,7 @@ def _tax_on(net: float, rate: float) -> float:
 	return flt(flt(net) * rate / 100, 2)
 
 
-def _covering(customer: str, facility, today: str):
+def _covering(customer: str, facility, today: str, passes: int = 1):
 	"""The membership this visit uses: a plan for this facility before an
 	every-facility plan, then the one ending soonest (a day pass before a
 	monthly). Exhausted visit limits don't cover."""
@@ -172,7 +172,7 @@ def _covering(customer: str, facility, today: str):
 		if opens and facility.name not in opens:
 			continue
 		limit = _membership_limit(row, row.plan)
-		if limit and int(row.visits_used or 0) >= limit:
+		if limit and int(row.visits_used or 0) + passes > limit:
 			continue
 		best.append((0 if opens else 1, str(row.ends_on), row.name, row))
 	return min(best)[3] if best else None
@@ -196,7 +196,7 @@ def desk(property: str) -> dict:
 		"Recreation Visit",
 		filters={"property": property, "status": "In"},
 		fields=["name", "facility", "facility_name", "who", "started_at",
-		        "payment_mode", "amount"],
+		        "payment_mode", "amount", "reservation", "customer"],
 		order_by="started_at asc")
 	property_today = _property_today(property)
 	for v in visits:
@@ -532,7 +532,7 @@ def check_in(facility: str, reservation: str | None = None,
              customer: str | None = None, complimentary: int = 0,
              mode: str = "Cash", collect: int = 0, collect_amount: float | None = None,
              card_network: str | None = None, card_last4: str | None = None,
-             payment_reference: str | None = None) -> dict:
+             payment_reference: str | None = None, passes: int = 1) -> dict:
 	"""One person into a facility. In-house guests are a reservation that
 	is checked in. External customers are a recreation customer, usually
 	on a membership. Capacity and hours are enforced. A walk-in pays by
@@ -542,20 +542,43 @@ def check_in(facility: str, reservation: str | None = None,
 	return _enter(facility, reservation, customer, complimentary, mode,
 	              collect=collect, collect_amount=collect_amount,
 	              card_network=card_network,
-	              card_last4=card_last4, payment_reference=payment_reference)
+	              card_last4=card_last4, payment_reference=payment_reference,
+	              passes=passes)
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "pms_check_in", scope={"facility": "Recreation Facility", "customer": "Recreation Customer"})
+def check_in_party(facility: str, passes: int = 1, reservation: str | None = None,
+                   customer: str | None = None, complimentary: int = 0,
+                   mode: str = "Cash", collect: int = 0, collect_amount: float | None = None,
+                   card_network: str | None = None, card_last4: str | None = None,
+                   payment_reference: str | None = None) -> dict:
+	"""Check in a whole party in one step: `passes` people, one visit row
+	each, but one folio line / one till take for the money. All-or-nothing:
+	facility capacity, the guest party size and membership visit limits
+	are checked for the whole batch before anything is recorded."""
+	if cint(passes) < 1:
+		frappe.throw(_("Say how many people are coming in."))
+	return _enter(facility, reservation, customer, complimentary, mode,
+	              collect=collect, collect_amount=collect_amount,
+	              card_network=card_network,
+	              card_last4=card_last4, payment_reference=payment_reference,
+	              passes=cint(passes))
 
 
 def _enter(facility, reservation=None, customer=None, complimentary=0,
            mode="Cash", booking=None, collect=0, collect_amount=None,
-           card_network=None, card_last4=None, payment_reference=None) -> dict:
+           card_network=None, card_last4=None, payment_reference=None,
+           passes=1) -> dict:
 	fac = frappe.get_doc("Recreation Facility", facility)
 	frappe.db.get_value("Recreation Facility", fac.name, "name", for_update=True)
+	passes = max(cint(passes), 1)
 	price = flt(booking.price) if booking else flt(fac.price)
 	treatment = booking.treatment if booking else None
 	pay_by = mode or "Cash"
 	if not _open_now(fac):
 		frappe.throw(_("{0} is not open.").format(fac.facility_name))
-	if _inside(fac.name) >= int(fac.capacity or 1):
+	if _inside(fac.name) + passes > int(fac.capacity or 1):
 		frappe.throw(_("{0} is at capacity ({1}).").format(fac.facility_name, fac.capacity))
 	if bool(reservation) == bool(customer):
 		frappe.throw(_("Say who is coming in: a checked-in guest or an external customer."))
@@ -566,8 +589,8 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 	covered = None
 	mode = "Complimentary"
 	amount = 0.0
-	collected_amount = 0.0
-	tax_amount = 0.0
+	collected_net = 0.0
+	tax_total = 0.0
 	if reservation:
 		res = frappe.db.get_value(
 			"Reservation", reservation,
@@ -584,27 +607,31 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 			frappe.throw(_("That customer is not at this property."))
 		who = cust.full_name
 		# a membership opens the facility; a treatment is paid for
-		covered = None if treatment else _covering(customer, fac, today)
+		covered = None if treatment else _covering(customer, fac, today, passes)
 	# one person, one active visit: already inside anywhere (gym, pool,
-	# spa) must check out first - desk, pass scan and arrival alike
+	# spa) must check out first - desk, pass scan and arrival alike.
+	# Guests may bring their whole party: up to the booking's party size
+	# may be inside at once, in total and including this batch.
 	already_at = None
 	if customer:
 		frappe.db.get_value("Recreation Customer", customer, "name", for_update=True)
 		already_at = frappe.db.get_value(
 			"Recreation Visit", {"customer": customer, "status": "In"}, "facility_name")
 	elif reservation:
-		# guests: as many people as the booking's party, no more - a couple
-		# on one reservation may both be inside, a third may not
 		if guest:
 			frappe.db.get_value("Guest", guest, "name", for_update=True)
 		party = max(cint(res.adults) + cint(res.children), 1) if res else 1
+		if passes > party:
+			frappe.throw(_("This booking is for {0} people.").format(party))
 		inside_rows = frappe.get_all(
 			"Recreation Visit", filters={"reservation": reservation, "status": "In"},
 			fields=["facility_name"], limit_page_length=0)
-		if len(inside_rows) >= party:
+		if len(inside_rows) + passes > party:
 			already_at = inside_rows[0].facility_name
 	if already_at:
 		frappe.throw(_("{0} is already inside {1}. Check them out first.").format(who, already_at))
+	total_net = price * passes
+	rate = _recreation_tax_rate(fac.property)
 	if covered:
 		membership = covered.name
 		mode = "Membership"
@@ -616,57 +643,81 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 		mode = "Complimentary"
 	elif reservation and cint(collect):
 		# the guest pays at the desk now; collect_amount (if sent) is the
-		# part taken now and the rest still goes on the folio below
+		# GROSS cash received now - its net part comes off the price and
+		# the remaining net still goes on the folio below
 		mode = "Cash"
 		amount = price
-		collected_amount = flt(collect_amount) if collect_amount is not None else price
-		if collected_amount <= 0 or collected_amount > price:
-			frappe.throw(_("Collect between {0} and {1} for this visit.").format(0, price))
+		total_gross = round(total_net + _tax_on(total_net, rate), 2)
+		if collect_amount is not None:
+			gross_collected = flt(collect_amount)
+			if gross_collected <= 0 or gross_collected > total_gross:
+				frappe.throw(_("Collect between {0} and {1} for this visit.").format(0, total_gross))
+			collected_net = round(gross_collected / (1 + rate / 100), 2) if rate else gross_collected
+			tax_total = round(gross_collected - collected_net, 2)
+		else:
+			collected_net = total_net
+			tax_total = _tax_on(total_net, rate)
 	elif reservation:
 		mode = "Folio"
 		amount = price
 	else:
 		mode = "Cash"
 		amount = price
-	if mode == "Cash" and not collected_amount:
-		collected_amount = amount
+		collected_net = total_net
+		tax_total = _tax_on(total_net, rate)
 	network = last4 = None
 	if mode == "Cash" and amount:
 		# validate card details before anything is recorded
 		from pms_master.card_network import clean as clean_card
 		network, last4 = clean_card(pay_by, card_network, card_last4)
-		tax_amount = _tax_on(flt(collected_amount), _recreation_tax_rate(fac.property))
-	visit = frappe.get_doc({
-		"doctype": "Recreation Visit",
-		"property": fac.property,
-		"facility": fac.name,
-		"facility_name": fac.facility_name,
-		"reservation": reservation,
-		"guest": guest,
-		"customer": customer,
-		"membership": membership,
-		"who": who,
-		"status": "In",
-		"started_at": now_datetime(),
-		"payment_mode": mode,
-		"amount": amount,
-		"collected_amount": collected_amount,
-		"tax_amount": tax_amount,
-		"booking": booking.name if booking else None,
-	}).insert()
+	if mode == "Cash" and not collected_net:
+		collected_net = total_net
+		tax_total = _tax_on(total_net, rate)
+	# split the money totals across the passes' visit rows (last row
+	# absorbs rounding so the rows always add up to the totals)
+	def _split(total):
+		per = round(total / passes, 2)
+		return [per] * (passes - 1) + [round(total - per * (passes - 1), 2)]
+
+	collected_parts = _split(collected_net) if mode == "Cash" else [0.0] * passes
+	tax_parts = _split(tax_total) if mode == "Cash" else [0.0] * passes
+	visits = []
+	for i in range(passes):
+		visit = frappe.get_doc({
+			"doctype": "Recreation Visit",
+			"property": fac.property,
+			"facility": fac.name,
+			"facility_name": fac.facility_name,
+			"reservation": reservation,
+			"guest": guest,
+			"customer": customer,
+			"membership": membership,
+			"who": who,
+			"status": "In",
+			"started_at": now_datetime(),
+			"payment_mode": mode,
+			"amount": amount,
+			"collected_amount": collected_parts[i],
+			"tax_amount": tax_parts[i],
+			"booking": booking.name if booking and i == 0 else None,
+		}).insert()
+		visits.append(visit)
 	if mode == "Cash":
-		frappe.db.set_value("Recreation Visit", visit.name, "paid_by", pay_by)
-		ref = f"Recreation {visit.name}"
+		for visit in visits:
+			frappe.db.set_value("Recreation Visit", visit.name, "paid_by", pay_by)
+		ref = f"Recreation {visits[0].name}"
+		if passes > 1:
+			ref += f" ×{passes}"
 		if payment_reference:
 			ref = f"{ref} · {payment_reference.strip()}"[:140]
-		_take(fac.property, flt(collected_amount) + tax_amount, pay_by, ref,
+		_take(fac.property, round(collected_net + tax_total, 2), pay_by, ref,
 		      card_network=network, card_last4=last4)
 	if booking:
 		frappe.db.set_value("Recreation Booking", booking.name,
-		                    {"status": "Arrived", "visit": visit.name})
-	folio_amount = amount if mode == "Folio" else (
-		amount - flt(collected_amount)
-		if reservation and mode == "Cash" and flt(collected_amount) and flt(collected_amount) < amount
+		                    {"status": "Arrived", "visit": visits[0].name})
+	folio_amount = total_net if mode == "Folio" else (
+		total_net - collected_net
+		if reservation and mode == "Cash" and collected_net and collected_net < total_net
 		else 0)
 	if folio_amount:
 		from pms_master.api import _post_folio_charge
@@ -675,15 +726,20 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 		folio = open_folio(res_doc)
 		label = (frappe.db.get_value("Recreation Treatment", treatment, "treatment_name")
 		         if treatment else f"{fac.facility_name} access")
+		if passes > 1:
+			label = f"{label} ×{passes}"
 		_post_folio_charge(
 			folio, _charge_type(fac.category), label, folio_amount, reservation=res_doc.name,
 			gst_rate=_recreation_tax_rate(fac.property), levy=1)
 	if membership:
 		used = cint(frappe.db.get_value("Recreation Membership", membership, "visits_used"))
-		frappe.db.set_value("Recreation Membership", membership, "visits_used", used + 1,
+		frappe.db.set_value("Recreation Membership", membership, "visits_used", used + passes,
 		                    update_modified=False)
-	return {"name": visit.name, "payment_mode": mode, "amount": amount, "who": who,
-	        "receipt": visit.name if mode == "Cash" else None}
+	return {"name": visits[0].name, "visits": [v.name for v in visits], "passes": passes,
+	        "payment_mode": mode, "amount": amount, "who": who,
+	        "collected_amount": collected_net, "tax_amount": tax_total,
+	        "gross_amount": round(collected_net + tax_total, 2) if mode == "Cash" else 0,
+	        "receipt": visits[0].name if mode == "Cash" else None}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -776,6 +832,10 @@ def slots(facility: str, day: str | None = None) -> list[dict]:
 	while start + timedelta(minutes=step) <= end:
 		stop = start + timedelta(minutes=step)
 		taken = _overlapping("facility", fac.name, start, stop, lock=False)
+		taken += sum(1 for v in frappe.get_all(
+			"Recreation Visit", filters={"facility": fac.name, "status": "In",
+			                             "started_at": ["<", stop]},
+			fields=["booking"], limit_page_length=0) if not v.booking)
 		out.append({"starts_at": str(start), "ends_at": str(stop),
 		            "free": max(int(fac.capacity or 1) - taken, 0)})
 		start = stop
@@ -1101,7 +1161,7 @@ def check_in_by_pass(facility: str, code: str, complimentary: int = 0,
 def sell_and_check_in(customer: str, plan: str, facility: str,
                       mode: str = "Cash", payment_reference: str | None = None,
                       card_network: str | None = None,
-                      card_last4: str | None = None) -> dict:
+                      card_last4: str | None = None, passes: int = 1) -> dict:
 	"""Sell a membership and use it for entry in one step (the Desk wizard's
 	sell-first path). One request, one transaction: if entry is then refused
 	(full or closed), the sale is rolled back with it."""
@@ -1110,7 +1170,10 @@ def sell_and_check_in(customer: str, plan: str, facility: str,
 		sold = _sell(customer, plan, None, 1, mode,
 		             payment_reference=payment_reference,
 		             card_network=card_network, card_last4=card_last4)
-		visit = _enter(facility, customer=customer)
+		fac = frappe.get_doc("Recreation Facility", facility)
+		if not _covering(customer, fac, _property_today(fac.property), cint(passes)):
+			frappe.throw(_("The new membership does not cover {0} people at this facility.").format(cint(passes)))
+		visit = _enter(facility, customer=customer, passes=cint(passes))
 	except Exception:
 		frappe.db.rollback(save_point="recreation_sell_and_check_in")
 		raise

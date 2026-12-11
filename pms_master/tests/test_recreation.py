@@ -159,6 +159,24 @@ class RecreationTest(RecreationBase):
 		self.assertEqual(float(frappe.db.get_value("Recreation Visit", walkin["name"],
 		                                           "tax_amount")), round(200 * rate / 100, 2))
 
+	def test_guest_partial_collect_gross_amount_splits_tax(self):
+		frappe.db.set_value("Property", PROP_A, "services_gst_rate", 18)
+		self.assertEqual(recreation._recreation_tax_rate(PROP_A), 18.0)
+		visit = recreation.check_in(self.gym.name, reservation=self.stay.name, collect=1,
+		                            collect_amount=118, mode="Cash")
+		self.assertEqual(float(frappe.db.get_value("Recreation Visit", visit["name"],
+		                                           "collected_amount")), 100.0)
+		self.assertEqual(float(frappe.db.get_value("Recreation Visit", visit["name"],
+		                                           "tax_amount")), 18.0)
+		posted = charges(self.stay.name, "Misc")
+		self.assertEqual([float(p.amount) for p in posted], [100.0])
+		self.assertEqual(float(frappe.db.get_value(
+			"Folio Charge", {"reservation": self.stay.name, "charge_type": "Misc"},
+			"gst_amount") or 0), 18.0)
+		r = recreation.receipt(visit["name"])
+		self.assertEqual(r["amount"], 100.0)
+		self.assertEqual(r["tax_amount"], 18.0)
+
 	def test_a_desk_limited_to_one_property_cannot_check_in_the_other(self):
 		desk = ensure_user("ut.rec.desk@example.com", ["Front Desk"])
 		frappe.get_doc({
@@ -579,6 +597,36 @@ class RecreationPhaseTwoTest(RecreationBase):
 		self.assertEqual(out["visit"]["payment_mode"], "Membership")
 		self.assertEqual(frappe.db.get_value("Recreation Visit", out["visit"]["name"],
 		                                     "membership"), out["name"])
+
+	def test_party_check_in_guest_one_folio_line_and_limits(self):
+		pool = frappe.get_doc({
+			"doctype": "Recreation Facility", "property": PROP_A,
+			"facility_name": "UT Party Pool", "category": "Pool", "capacity": 5,
+			"access": "Both", "price": 100, "status": "Open",
+		}).insert(ignore_permissions=True)
+		frappe.db.set_value("Reservation", self.stay.name, {"adults": 2, "children": 1})
+		with self.assertRaisesRegex(frappe.ValidationError, "booking is for 3 people"):
+			recreation.check_in_party(pool.name, passes=4, reservation=self.stay.name)
+		self.assertEqual(frappe.db.count("Recreation Visit", {"reservation": self.stay.name}), 0)
+		out = recreation.check_in_party(pool.name, passes=2, reservation=self.stay.name)
+		self.assertEqual(len(out["visits"]), 2)
+		posted = charges(self.stay.name, "Spa")  # Pool maps to the Spa charge type
+		self.assertEqual([(p.description, float(p.amount)) for p in posted],
+		                 [("UT Party Pool access ×2", 200.0)])
+		# one more fits (party of 3), the next does not
+		recreation.check_in(pool.name, reservation=self.stay.name)
+		with self.assertRaisesRegex(frappe.ValidationError, "already inside"):
+			recreation.check_in(pool.name, reservation=self.stay.name)
+
+	def test_sell_and_check_in_party_beyond_limit_rolls_back(self):
+		plan = recreation.save_plan(PROP_A, "UT Party Plan", "Day", 500, visit_limit=1,
+		                            facilities=[self.gym.name])["name"]
+		buyer = self.customer("UT PartyBuy")
+		with self.assertRaisesRegex(frappe.ValidationError, "does not cover 2 people"):
+			recreation.sell_and_check_in(buyer, plan, self.gym.name, passes=2)
+		self.assertEqual(frappe.db.count("Recreation Membership", {"customer": buyer}), 0)
+		out = recreation.sell_and_check_in(buyer, plan, self.gym.name, passes=1)
+		self.assertEqual(out["visit"]["payment_mode"], "Membership")
 
 	def test_treatment_and_therapist_edit_and_disable(self):
 		room, massage, ana = self.spa()
