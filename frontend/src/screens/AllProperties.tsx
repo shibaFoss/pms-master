@@ -11,7 +11,8 @@ import { toFullPath } from "../lib/routing"
 import { serverError } from "../lib/resource"
 import { useT, uiDateLocale } from "../lib/i18n"
 import { cn } from "../lib/utils"
-import { Input, Select, controlClass } from "../components/ui/input"
+import { Input, Select } from "../components/ui/input"
+import { BarChart3, BedDouble, CalendarCheck, CalendarDays, LayoutDashboard } from "lucide-react"
 import { PageHeader } from "../components/ui/page-header"
 
 interface Row {
@@ -209,12 +210,12 @@ export default function AllProperties() {
     ? [[t("Arrivals"), board.arrivals], [t("In house"), board.in_house], [t("Departures"), board.departures]]
     : []
 
-  const tabs: [PortfolioTab, string][] = [
-    ["today", t("Today")],
-    ["reservations", t("Reservations")],
-    ["rooms", t("Rooms")],
-    ["calendar", t("Calendar")],
-    ["reports", t("Reports")],
+  const tabs: { id: PortfolioTab; label: string; icon: typeof BedDouble }[] = [
+    { id: "today", label: "Today", icon: LayoutDashboard },
+    { id: "reservations", label: "Reservations", icon: CalendarCheck },
+    { id: "rooms", label: "Rooms", icon: BedDouble },
+    { id: "calendar", label: "Calendar", icon: CalendarDays },
+    { id: "reports", label: "Reports", icon: BarChart3 },
   ]
 
   const loading =
@@ -232,13 +233,32 @@ export default function AllProperties() {
         className="mb-4"
       />
       <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {tabs.map(([id, label]) => (
-          <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}
-            className={cn(controlClass("md"), tab === id && "border-brand-600 font-semibold text-brand-700")}>
-            {label}
-          </button>
-        ))}
+      <div className="space-y-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="tablist">
+          {tabs.map((x) => (
+            <button
+              key={x.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === x.id}
+              onClick={() => setTab(x.id)}
+              className={cn(
+                "flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-start transition-colors",
+                tab === x.id
+                  ? "border-brand-600 bg-brand-50 text-brand-800"
+                  : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
+              )}
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="grid size-5 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700">
+                  <x.icon className="size-3.5" aria-hidden />
+                </span>
+                <span className="truncate text-sm font-medium">{t(x.label)}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
         <Select density="md" fluid aria-label={t("Owner")}  value={owner}
           onChange={(e) => setOwner(e.target.value)}>
           <option value="">{t("All owners")}</option>
@@ -274,6 +294,7 @@ export default function AllProperties() {
           <Input density="md" fluid type="date" aria-label={t("To")}  value={toDate}
             onChange={(e) => setToDate(e.target.value)}/>
         )}
+        </div>
       </div>
       {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
       {!error && loading && <p className="text-sm text-zinc-500">{t("Loading…")}</p>}
