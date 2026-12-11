@@ -18,7 +18,8 @@
   "ended_at",
   "payment_mode",
   "amount",
-  "paid_by"
+  "paid_by",
+  "collected_amount"
  ],
  "fields": [
   {
@@ -118,6 +119,13 @@
    "fieldtype": "Data",
    "label": "Paid By",
    "description": "How a walk-in paid (Cash, Card, ...)."
+  },
+  {
+   "fieldname": "collected_amount",
+   "fieldtype": "Currency",
+   "label": "Collected Amount",
+   "default": "0",
+   "description": "Cash/card/UPI taken at the desk for this visit. For a guest paying partly now, the balance goes on the folio; 0 elsewhere."
   }
  ],
  "links": [],
