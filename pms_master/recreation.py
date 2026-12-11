@@ -107,6 +107,7 @@ def _covering(customer: str, facility, today: str):
 		filters={
 			"customer": customer,
 			"status": "Active",
+			"paid": 1,
 			"starts_on": ["<=", today],
 			"ends_on": [">=", today],
 		},
@@ -156,15 +157,14 @@ def desk(property: str) -> dict:
 	customers = frappe.get_all(
 		"Recreation Customer", filters={"property": property},
 		fields=["name", "full_name", "phone"],
-		order_by="modified desc", limit=50)
-	today = getdate(nowdate())
+		order_by="modified desc", limit=200)
 	memberships = [
 		{**m, "starts_on": str(m.starts_on), "ends_on": str(m.ends_on)}
 		for m in frappe.get_all(
-			"Recreation Membership", filters={"property": property, "status": "Active"},
+			"Recreation Membership", filters={"property": property},
 			fields=["name", "customer", "plan", "plan_name", "starts_on", "ends_on",
-			        "visits_used"])
-		if getdate(m.starts_on) <= today <= getdate(m.ends_on)
+			        "visits_used", "status", "paid"],
+			order_by="ends_on desc")
 	]
 	return {"facilities": facilities, "visits": visits, "plans": plans,
 	        "customers": customers, "memberships": memberships}
@@ -906,6 +906,9 @@ def check_in_by_pass(facility: str, code: str, complimentary: int = 0) -> dict:
 	kind, name = read_pass(code)
 	if kind == "R":
 		return _enter(facility, reservation=name, complimentary=complimentary)
+	fac = frappe.get_doc("Recreation Facility", facility)
+	if flt(fac.price) and fac.access != "Complimentary" and not _covering(name, fac, nowdate()):
+		frappe.throw(_("No active membership covers this facility for this customer. Sell a membership or check in as a walk-in from the Desk."))
 	return _enter(facility, customer=name, complimentary=complimentary)
 
 
@@ -994,7 +997,8 @@ def report(property: str, from_date: str | None = None, to_date: str | None = No
 		f["revenue"] += flt(m.amount)
 	today = nowdate()
 	active = frappe.db.count("Recreation Membership", {
-		"property": property, "status": "Active", "ends_on": [">=", today]})
+		"property": property, "status": "Active", "starts_on": ["<=", today],
+		"ends_on": [">=", today]})
 	expired = frappe.db.count("Recreation Membership", {
 		"property": property, "status": ["in", ["Active", "Expired"]], "ends_on": ["<", today]})
 	expiring = frappe.get_all(
@@ -1028,12 +1032,16 @@ def membership_ledger(customer: str) -> dict:
 	for m in frappe.get_all(
 			"Recreation Membership", filters={"customer": customer},
 			fields=["name", "plan", "plan_name", "starts_on", "ends_on", "status",
-			        "amount", "paid", "payment_mode", "renewed_from", "creation"]):
+			        "amount", "paid", "payment_mode", "renewed_from", "creation", "visits_used"]):
 		limits[m.name] = cint(frappe.db.get_value("Recreation Plan", m.plan, "visit_limit"))
+		used_count = cint(m.visits_used)
 		rows.append({"at": str(m.starts_on), "kind": "Renewal" if m.renewed_from else "Membership",
 		             "ref": m.name, "detail": f"{m.plan_name} {m.starts_on} - {m.ends_on}",
 		             "status": m.status, "charged": flt(m.amount),
-		             "paid": flt(m.amount) if m.paid else 0.0})
+		             "paid": flt(m.amount) if m.paid else 0.0,
+		             "visits_used": used_count,
+		             "visits_left": (max(limits[m.name] - used_count, 0)
+		                             if limits[m.name] else None)})
 	used: dict[str, int] = {}
 	for v in frappe.get_all(
 			"Recreation Visit", filters={"customer": customer},

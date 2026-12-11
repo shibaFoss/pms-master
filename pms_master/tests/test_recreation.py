@@ -254,6 +254,9 @@ class RecreationPhaseTwoTest(RecreationBase):
 
 	def test_a_signed_pass_checks_in_and_a_forged_one_is_refused(self):
 		who = self.customer()
+		plan = recreation.save_plan(PROP_A, "UT Pass Plan", "Month", 100,
+		                            facilities=[self.gym.name])["name"]
+		recreation.sell_membership(who, plan, starts_on=TODAY)
 		code = recreation.entry_pass(customer=who)["code"]
 		self.assertTrue(recreation.entry_pass(reservation=self.stay.name)["qr"]
 		                .startswith("data:image/svg+xml"))
@@ -360,6 +363,38 @@ class RecreationPhaseTwoTest(RecreationBase):
 		                                  card_network="visa", card_last4="4242",
 		                                  payment_reference="slip-99")
 		self.assertTrue(sold["name"])
+
+	def test_unpaid_membership_does_not_cover_and_pass_scan_refuses(self):
+		room, _massage, _ana = self.spa()
+		plan = recreation.save_plan(PROP_A, "UT Unpaid Plan", "Month", 800,
+		                            facilities=[self.gym.name])["name"]
+		unpaid = self.customer("UT Unpaid")
+		recreation.sell_membership(unpaid, plan, starts_on=TODAY, paid=0)
+		visit = recreation.check_in(self.gym.name, customer=unpaid)
+		self.assertEqual(visit["payment_mode"], "Cash")  # not covered: walk-in price
+		recreation.check_out(visit["name"])
+		code = recreation.entry_pass(customer=unpaid)["code"]
+		with self.assertRaisesRegex(frappe.ValidationError, "No active membership"):
+			recreation.check_in_by_pass(self.gym.name, code)
+		paid_who = self.customer("UT Paid")
+		recreation.sell_membership(paid_who, plan, starts_on=TODAY)
+		code = recreation.entry_pass(customer=paid_who)["code"]
+		scanned = recreation.check_in_by_pass(self.gym.name, code)
+		self.assertEqual(scanned["payment_mode"], "Membership")
+		# ledger membership rows carry visits used/left
+		ledger = recreation.membership_ledger(paid_who)
+		row = [e for e in ledger["entries"] if e["kind"] == "Membership"][0]
+		self.assertEqual((row["visits_used"], row["visits_left"]), (1, None))
+
+	def test_future_membership_visible_on_desk_but_not_counted_active(self):
+		who = self.customer("UT Future")
+		plan = recreation.save_plan(PROP_A, "UT Future Plan", "Month", 800,
+		                            facilities=[self.gym.name])["name"]
+		before = recreation.report(PROP_A, TODAY, TODAY)["memberships"]["active"]
+		recreation.sell_membership(who, plan, starts_on=d(5))
+		desk_rows = [m for m in recreation.desk(PROP_A)["memberships"] if m["customer"] == who]
+		self.assertEqual(len(desk_rows), 1)
+		self.assertEqual(recreation.report(PROP_A, TODAY, TODAY)["memberships"]["active"], before)
 
 	def test_treatment_and_therapist_edit_and_disable(self):
 		room, massage, ana = self.spa()
