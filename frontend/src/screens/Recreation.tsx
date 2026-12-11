@@ -6,7 +6,7 @@
  *  never double-booked; members and guests can show a QR pass. */
 
 import { useCallback, useEffect, useState } from "react"
-import { fmtMoney, locale } from "../lib/money"
+import { cur, fmtMoney, locale } from "../lib/money"
 import { todayPlus } from "../lib/stay"
 import { call, getCurrentProperty, serverError } from "../lib/api"
 import { listResource } from "../lib/resource"
@@ -385,7 +385,7 @@ export default function Recreation() {
                 <span className="block truncate text-sm font-medium text-zinc-900">{f.facility_name}</span>
                 <span className="block truncate text-xs text-zinc-500">
                   {f.category} · {f.inside}/{f.capacity} · {t(f.access)}
-                  {f.price ? ` · ${f.price}` : ""}
+                  {f.price ? ` · ${fmtMoney(f.price)}` : ""}
                   {f.status !== "Open"
                     ? ` · ${t(f.status)}`
                     : f.open_now != null
@@ -460,7 +460,7 @@ export default function Recreation() {
                 <li key={v.name} className="flex items-center justify-between gap-2 rounded-xl border border-zinc-200 px-3 py-2 text-sm">
                   <div className="min-w-0">
                     <div className="truncate font-medium">{v.who}</div>
-                    <div className="text-zinc-500">{v.facility_name} · {v.payment_mode}{v.amount ? ` · ${v.amount}` : ""}</div>
+                    <div className="text-zinc-500">{v.facility_name} · {v.payment_mode}{v.amount ? ` · ${fmtMoney(v.amount)}` : ""}</div>
                   </div>
                   <Button variant="outline" size="sm" disabled={busy}
                     onClick={() => act(() => call("pms_master.recreation.check_out", { visit: v.name }))}>
@@ -492,7 +492,7 @@ export default function Recreation() {
             <Select density="md" value={plan} onChange={(e) => setPlan(e.target.value)}>
               <option value="">{t("Plan")}</option>
               {(desk?.plans ?? []).filter((pl) => !pl.disabled).map((pl) => (
-                <option key={pl.name} value={pl.name}>{pl.plan_name} · {pl.period} · {pl.price}</option>
+                <option key={pl.name} value={pl.name}>{pl.plan_name} · {pl.period} · {fmtMoney(pl.price)}</option>
               ))}
             </Select>
             <Select density="md" value={mode} onChange={(e) => setMode(e.target.value)}
@@ -554,7 +554,7 @@ export default function Recreation() {
                   <thead>
                     <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
                       {facShown.map((c) => (
-                        <th key={c.id} className={`py-2 pr-4${["capacity", "price", "inside"].includes(c.id) ? " text-right" : ""}`}>{t(c.label)}</th>
+                        <th key={c.id} className={`py-2 pr-4${["capacity", "price", "inside"].includes(c.id) ? " text-right" : ""}`}>{c.id === "price" ? t("Price {cur}", { cur: cur() }) : t(c.label)}</th>
                       ))}
                     </tr>
                   </thead>
@@ -565,7 +565,7 @@ export default function Recreation() {
                         {!hiddenFacCols.has("category") && <td className="py-2.5 pr-4">{t(f.category)}</td>}
                         {!hiddenFacCols.has("access") && <td className="py-2.5 pr-4">{t(f.access)}</td>}
                         {!hiddenFacCols.has("capacity") && <td className="py-2.5 pr-4 text-right tabular-nums">{f.capacity}</td>}
-                        {!hiddenFacCols.has("price") && <td className="py-2.5 pr-4 text-right tabular-nums">{f.price || "-"}</td>}
+                        {!hiddenFacCols.has("price") && <td className="py-2.5 pr-4 text-right tabular-nums">{f.price ? fmtMoney(f.price) : "-"}</td>}
                         {!hiddenFacCols.has("hours") && (
                           <td className="whitespace-nowrap py-2.5 pr-4">
                             {f.opens && f.closes ? `${f.opens.slice(0, 5)} – ${f.closes.slice(0, 5)}` : t("Always open")}
@@ -625,7 +625,7 @@ export default function Recreation() {
                   <thead>
                     <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
                       {planShown.map((c) => (
-                        <th key={c.id} className={`py-2 pr-4${["price", "visit_limit"].includes(c.id) ? " text-right" : ""}`}>{t(c.label)}</th>
+                        <th key={c.id} className={`py-2 pr-4${["price", "visit_limit"].includes(c.id) ? " text-right" : ""}`}>{c.id === "price" ? t("Price {cur}", { cur: cur() }) : t(c.label)}</th>
                       ))}
                     </tr>
                   </thead>
@@ -634,7 +634,7 @@ export default function Recreation() {
                       <tr key={pl.name} className="cursor-pointer hover:bg-zinc-50" onClick={() => setPlanSheet(pl)}>
                         {!hiddenPlanCols.has("plan") && <td className="py-2.5 pr-4 font-medium">{pl.plan_name}</td>}
                         {!hiddenPlanCols.has("period") && <td className="py-2.5 pr-4">{t(pl.period)}</td>}
-                        {!hiddenPlanCols.has("price") && <td className="py-2.5 pr-4 text-right tabular-nums">{pl.price}</td>}
+                        {!hiddenPlanCols.has("price") && <td className="py-2.5 pr-4 text-right tabular-nums">{fmtMoney(pl.price)}</td>}
                         {!hiddenPlanCols.has("visit_limit") && (
                           <td className="py-2.5 pr-4 text-right tabular-nums">
                             {pl.visit_limit ? pl.visit_limit : t("Unlimited")}
@@ -1455,7 +1455,7 @@ function FacilitySheet({ facility, property, onClose, onSaved }: {
             <Input density="md" type="number" min={1} value={capacity}
               onChange={(e) => setCapacity(e.target.value)} />
           </Field>
-          <Field label={t("Price")}>
+          <Field label={t("Price {cur}", { cur: cur() })}>
             <Input density="md" type="number" min={0} value={price}
               onChange={(e) => setPrice(e.target.value)} />
           </Field>
@@ -1581,7 +1581,7 @@ function PlanSheet({ plan, property, facilities, onClose, onSaved }: {
                 <option key={p} value={p}>{t(p)}</option>)}
             </Select>
           </Field>
-          <Field label={t("Price")} required>
+          <Field label={t("Price {cur}", { cur: cur() })} required>
             <Input density="md" type="number" min={0} value={price}
               onChange={(e) => setPrice(e.target.value)} />
           </Field>
