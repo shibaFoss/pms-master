@@ -17,11 +17,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Button } from "../components/ui/button"
 import { PageHeader } from "../components/ui/page-header"
 import { Banner } from "../components/ui/toast"
+import { Sheet } from "../components/ui/sheet"
+import { Dialog } from "../components/ui/dialog"
+import { Field } from "../components/ui/field"
 import { cn } from "../lib/utils"
 import {
-  BarChart3, CalendarCheck, CloudFog, CreditCard, Dumbbell, Flame,
-  Flower2, LayoutDashboard, LogIn, LogOut, MapPin, Plus, Printer, QrCode,
-  RefreshCw, Sparkles, Trophy, UserX, Users, Waves, X,
+  Ban, BarChart3, CalendarCheck, Check, CloudFog, CreditCard, Dumbbell, Flame,
+  Flower2, LayoutDashboard, LogIn, LogOut, MapPin, Pencil, Plus, Printer, QrCode,
+  RefreshCw, Sparkles, Trash2, Trophy, UserPlus, UserX, Users, Waves, X,
 } from "lucide-react"
 
 const ADMIN = ["Hotel Admin", "System Manager", "Administrator"]
@@ -42,6 +45,8 @@ interface Facility {
   inside: number
   slot_minutes?: number | null
   open_now?: boolean
+  opens?: string | null
+  closes?: string | null
 }
 interface Visit {
   name: string
@@ -50,7 +55,10 @@ interface Visit {
   payment_mode: string
   amount: number
 }
-interface Plan { name: string; plan_name: string; period: string; price: number; visit_limit: number }
+interface Plan {
+  name: string; plan_name: string; period: string; price: number; visit_limit: number
+  disabled?: number; facilities?: string[]; facility?: string | null
+}
 interface Customer { name: string; full_name: string; phone: string | null }
 interface Desk {
   facilities: Facility[]
@@ -59,6 +67,11 @@ interface Desk {
   customers: Customer[]
 }
 interface Stay { name: string; guest_name: string }
+
+// dropdown labels that tell similar names apart: stays carry their
+// booking reference, customers their (mandatory) phone number
+const stayLabel = (s: Stay) => `${s.guest_name} · ${s.name}`
+const customerLabel = (c: Customer) => (c.phone ? `${c.full_name} · ${c.phone}` : c.full_name)
 
 export default function Recreation() {
   const { t } = useT()
@@ -72,17 +85,12 @@ export default function Recreation() {
   const [facility, setFacility] = useState("")
   const [who, setWho] = useState("")
   const [comp, setComp] = useState(false)
-  const [customerName, setCustomerName] = useState("")
   const [plan, setPlan] = useState("")
   const [customer, setCustomer] = useState("")
-  const [facName, setFacName] = useState("")
-  const [facPrice, setFacPrice] = useState("0")
-  const [planName, setPlanName] = useState("")
-  const [planPrice, setPlanPrice] = useState("0")
-  const [planPeriod, setPlanPeriod] = useState("Month")
-  const [planFacilities, setPlanFacilities] = useState<string[]>([])
-  const [facCategory, setFacCategory] = useState("Gym")
-  const [facSlot, setFacSlot] = useState("0")
+  const [facSheet, setFacSheet] = useState<Facility | "new" | null>(null)
+  const [planSheet, setPlanSheet] = useState<Plan | "new" | null>(null)
+  const [customerSheet, setCustomerSheet] = useState<Customer | "new" | null>(null)
+  const [confirmDel, setConfirmDel] = useState<{ kind: "facility" | "plan"; name: string; label: string } | null>(null)
   const [mode, setMode] = useState("Cash")
   const [scan, setScan] = useState("")
   const [receipt, setReceipt] = useState<string | null>(null)
@@ -93,8 +101,14 @@ export default function Recreation() {
     call<Desk>("pms_master.recreation.desk", { property })
       .then((d) => {
         setDesk(d)
-        setFacility((cur) => cur || d.facilities[0]?.name || "")
-        setPlan((cur) => cur || d.plans[0]?.name || "")
+        setFacility((cur) =>
+          d.facilities.some((f) => f.name === cur && f.status === "Open")
+            ? cur
+            : d.facilities.find((f) => f.status === "Open")?.name || "")
+        setPlan((cur) =>
+          d.plans.some((pl) => pl.name === cur && !pl.disabled)
+            ? cur
+            : d.plans.find((pl) => !pl.disabled)?.name || "")
         setCustomer((cur) => cur || d.customers[0]?.name || "")
       })
       .catch((e) => setError(serverError(e)))
@@ -119,6 +133,27 @@ export default function Recreation() {
     } finally {
       setBusy(false)
     }
+  }
+
+  const toggleFacility = (f: Facility) =>
+    act(() => call("pms_master.recreation.save_facility", {
+      property, facility_name: f.facility_name, category: f.category,
+      capacity: f.capacity, access: f.access, price: f.price,
+      status: f.status === "Open" ? "Maintenance" : "Open",
+      opens: f.opens || undefined, closes: f.closes || undefined,
+      slot_minutes: f.slot_minutes ?? 0, name: f.name,
+    }))
+  const togglePlan = (pl: Plan) =>
+    act(() => call("pms_master.recreation.save_plan", {
+      property, plan_name: pl.plan_name, period: pl.period, price: pl.price,
+      visit_limit: pl.visit_limit, facilities: pl.facilities ?? [],
+      disabled: pl.disabled ? 0 : 1, name: pl.name,
+    }))
+  const doDelete = async () => {
+    if (!confirmDel) return
+    const { kind, name } = confirmDel
+    await act(() => call(`pms_master.recreation.delete_${kind}`, { name }))
+    setConfirmDel(null)
   }
 
   const guest = who.startsWith("res:")
@@ -168,12 +203,13 @@ export default function Recreation() {
           customers={desk.customers} admin={admin} onError={setError} onReceipt={setReceipt} />
       )}
       {tab === "members" && desk && (
-        <Members customers={desk.customers} onError={setError} onReceipt={setReceipt} />
+        <Members customers={desk.customers} property={property} onError={setError}
+          onReceipt={setReceipt} onChanged={load} />
       )}
       {tab === "report" && <Report property={property} onError={setError} />}
       {tab === "desk" && <>
       <div className="grid gap-2 sm:grid-cols-2">
-        {(desk?.facilities ?? []).map((f) => {
+        {(desk?.facilities ?? []).filter((f) => f.status === "Open").map((f) => {
           const Icon = CATEGORY_ICON[f.category] ?? MapPin
           return (
           <button type="button" key={f.name} onClick={() => setFacility(f.name)}
@@ -212,10 +248,10 @@ export default function Recreation() {
           <Select density="md" value={who} onChange={(e) => setWho(e.target.value)}>
             <option value="">{t("Who is coming in?")}</option>
             {stays.map((s) => (
-              <option key={s.name} value={`res:${s.name}`}>{s.guest_name}</option>
+              <option key={s.name} value={`res:${s.name}`}>{stayLabel(s)}</option>
             ))}
             {(desk?.customers ?? []).map((c) => (
-              <option key={c.name} value={`cus:${c.name}`}>{c.full_name}</option>
+              <option key={c.name} value={`cus:${c.name}`}>{customerLabel(c)}</option>
             ))}
           </Select>
           {guest ? (
@@ -280,35 +316,25 @@ export default function Recreation() {
         </Card>
       )}
       <Card>
-        <CardHeader>
-          <CardTitle>{t("Membership")}</CardTitle>
+        <CardHeader className="flex-wrap gap-x-4 gap-y-2">
+          <CardTitle>{t("Sell membership")}</CardTitle>
+          <Button variant="outline" size="sm" onClick={() => setCustomerSheet("new")}>
+            <UserPlus className="size-4" aria-hidden />
+            {t("New customer")}
+          </Button>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="flex flex-wrap gap-2">
-            <div className="min-w-52 flex-1">
-              <Input density="md" placeholder={t("Customer name")} value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}/>
-            </div>
-            <Button variant="outline" disabled={busy || !customerName}
-              onClick={() => act(async () => {
-                await call("pms_master.recreation.register_customer", { property, full_name: customerName })
-                setCustomerName("")
-              })}>
-              <Plus className="size-4" aria-hidden />
-              {t("Add customer")}
-            </Button>
-          </div>
           <div className="grid gap-2 sm:grid-cols-3">
             <Select density="md" value={customer} onChange={(e) => setCustomer(e.target.value)}>
               <option value="">{t("Customer")}</option>
               {(desk?.customers ?? []).map((c) => (
-                <option key={c.name} value={c.name}>{c.full_name}</option>
+                <option key={c.name} value={c.name}>{customerLabel(c)}</option>
               ))}
             </Select>
             <Select density="md" value={plan} onChange={(e) => setPlan(e.target.value)}>
               <option value="">{t("Plan")}</option>
-              {(desk?.plans ?? []).map((p) => (
-                <option key={p.name} value={p.name}>{p.plan_name} · {p.period} · {p.price}</option>
+              {(desk?.plans ?? []).filter((pl) => !pl.disabled).map((pl) => (
+                <option key={pl.name} value={pl.name}>{pl.plan_name} · {pl.period} · {pl.price}</option>
               ))}
             </Select>
             <Select density="md" value={mode} onChange={(e) => setMode(e.target.value)}
@@ -325,74 +351,133 @@ export default function Recreation() {
       </Card>
       {admin && (
         <Card>
-          <CardHeader>
-            <CardTitle>{t("Add a facility or a plan")}</CardTitle>
+          <CardHeader className="flex-wrap gap-x-4 gap-y-2">
+            <CardTitle>{t("Facilities and plans")}</CardTitle>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onClick={() => setFacSheet("new")}>
+                <Plus className="size-4" aria-hidden />{t("Add facility")}
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setPlanSheet("new")}>
+                <Plus className="size-4" aria-hidden />{t("Add plan")}
+              </Button>
+            </div>
           </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Input density="md" placeholder={t("Facility name")} value={facName}
-                onChange={(e) => setFacName(e.target.value)}/>
-              <Select density="md" value={facCategory} onChange={(e) => setFacCategory(e.target.value)}
-                aria-label={t("Category")}>
-                {["Gym", "Pool", "Spa", "Sauna", "Steam", "Yoga", "Court", "Other"].map((c) =>
-                  <option key={c} value={c}>{t(c)}</option>)}
-              </Select>
-              <Input density="md" placeholder={t("Session price")} value={facPrice}
-                onChange={(e) => setFacPrice(e.target.value)}/>
-              <Input density="md" placeholder={t("Session minutes (pool or court slots, 0 for none)")}
-                value={facSlot} onChange={(e) => setFacSlot(e.target.value)}/>
+          <CardContent className="space-y-4">
+            <div>
+              <ul>
+                {(desk?.facilities ?? []).map((f) => (
+                  <li key={f.name} className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 py-2.5 text-sm last:border-0">
+                    <div className="min-w-0">
+                      <div className="truncate font-medium">{f.facility_name}</div>
+                      <div className="truncate text-xs text-zinc-500">
+                        {f.category} · {t(f.access)}{f.price ? ` · ${f.price}` : ""} · {t("Capacity")} {f.capacity} · {f.status === "Open" ? (f.open_now ? t("Open now") : t("Closed now")) : t("Maintenance")}
+                      </div>
+                    </div>
+                    <span className="flex flex-wrap gap-1">
+                      <Button variant="ghost" size="sm" disabled={busy} onClick={() => setFacSheet(f)}>
+                        <Pencil className="size-4" aria-hidden />{t("Edit")}
+                      </Button>
+                      <Button variant="ghost" size="sm" disabled={busy} onClick={() => toggleFacility(f)}>
+                        {f.status === "Open"
+                          ? <><Ban className="size-4" aria-hidden />{t("Deactivate")}</>
+                          : <><Check className="size-4" aria-hidden />{t("Enable")}</>}
+                      </Button>
+                      <Button variant="ghost" size="sm" className="text-danger" disabled={busy}
+                        onClick={() => setConfirmDel({ kind: "facility", name: f.name, label: f.facility_name })}>
+                        <Trash2 className="size-4" aria-hidden />{t("Delete")}
+                      </Button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {(desk?.facilities ?? []).length === 0 && (
+                <p className="text-sm text-zinc-500">{t("Nothing to show.")}</p>
+              )}
             </div>
-            <Button variant="outline" disabled={busy || !facName}
-              onClick={() => act(async () => {
-                await call("pms_master.recreation.save_facility", {
-                  property, facility_name: facName, category: facCategory,
-                  capacity: facCategory === "Spa" ? 1 : 20,
-                  access: "Both", price: Number(facPrice) || 0, slot_minutes: Number(facSlot) || 0,
-                })
-                setFacName("")
-              })}>
-              <Plus className="size-4" aria-hidden />
-              {t("Add facility")}
-            </Button>
-            <div className="grid gap-2 sm:grid-cols-3">
-              <Input density="md" placeholder={t("Plan name")} value={planName}
-                onChange={(e) => setPlanName(e.target.value)}/>
-              <Select density="md" value={planPeriod} onChange={(e) => setPlanPeriod(e.target.value)}
-                aria-label={t("Plan period")}>
-                <option value="Day">{t("Day")}</option>
-                <option value="Week">{t("Week")}</option>
-                <option value="Month">{t("Month")}</option>
-                <option value="Year">{t("Year")}</option>
-              </Select>
-              <Input density="md" placeholder={t("Plan price")} value={planPrice}
-                onChange={(e) => setPlanPrice(e.target.value)}/>
+            <div>
+              <ul>
+                {(desk?.plans ?? []).map((pl) => (
+                  <li key={pl.name} className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 py-2.5 text-sm last:border-0">
+                    <div className="min-w-0">
+                      <div className="truncate font-medium">
+                        {pl.plan_name}
+                        {!!pl.disabled && <span className="ms-2 text-xs font-medium text-amber-700">{t("Disabled")}</span>}
+                      </div>
+                      <div className="truncate text-xs text-zinc-500">
+                        {t(pl.period)} · {pl.price} · {pl.visit_limit ? `${pl.visit_limit} ${t("visits")}` : t("Unlimited")}
+                        {pl.facilities?.length
+                          ? ` · ${pl.facilities.map((fname) => desk?.facilities.find((x) => x.name === fname)?.facility_name ?? fname).join(", ")}`
+                          : ` · ${t("Every facility")}`}
+                      </div>
+                    </div>
+                    <span className="flex flex-wrap gap-1">
+                      <Button variant="ghost" size="sm" disabled={busy} onClick={() => setPlanSheet(pl)}>
+                        <Pencil className="size-4" aria-hidden />{t("Edit")}
+                      </Button>
+                      <Button variant="ghost" size="sm" disabled={busy} onClick={() => togglePlan(pl)}>
+                        {pl.disabled
+                          ? <><Check className="size-4" aria-hidden />{t("Enable")}</>
+                          : <><Ban className="size-4" aria-hidden />{t("Disable")}</>}
+                      </Button>
+                      <Button variant="ghost" size="sm" className="text-danger" disabled={busy}
+                        onClick={() => setConfirmDel({ kind: "plan", name: pl.name, label: pl.plan_name })}>
+                        <Trash2 className="size-4" aria-hidden />{t("Delete")}
+                      </Button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {(desk?.plans ?? []).length === 0 && (
+                <p className="text-sm text-zinc-500">{t("Nothing to show.")}</p>
+              )}
             </div>
-            <fieldset className="flex flex-wrap gap-3 text-sm">
-              <legend className="mb-1 text-zinc-500">{t("Opens (none ticked: every facility)")}</legend>
-              {(desk?.facilities ?? []).map((f) => (
-                <label key={f.name} className="flex items-center gap-1.5">
-                  <input type="checkbox" checked={planFacilities.includes(f.name)}
-                    onChange={(e) => setPlanFacilities((cur) => e.target.checked
-                      ? [...cur, f.name] : cur.filter((x) => x !== f.name))} />
-                  {f.facility_name}
-                </label>
-              ))}
-            </fieldset>
-            <Button variant="outline" disabled={busy || !planName}
-              onClick={() => act(async () => {
-                await call("pms_master.recreation.save_plan", {
-                  property, plan_name: planName, period: planPeriod, price: Number(planPrice) || 0,
-                  facilities: JSON.stringify(planFacilities),
-                })
-                setPlanName("")
-                setPlanFacilities([])
-              })}>
-              <Plus className="size-4" aria-hidden />
-              {t("Add plan")}
-            </Button>
           </CardContent>
         </Card>
       )}
+      {facSheet && (
+        <FacilitySheet
+          key={facSheet === "new" ? "new" : facSheet.name}
+          facility={facSheet === "new" ? null : facSheet}
+          property={property}
+          onClose={() => setFacSheet(null)}
+          onSaved={() => { setFacSheet(null); load() }}
+        />
+      )}
+      {planSheet && (
+        <PlanSheet
+          key={planSheet === "new" ? "new" : planSheet.name}
+          plan={planSheet === "new" ? null : planSheet}
+          property={property}
+          facilities={desk?.facilities ?? []}
+          onClose={() => setPlanSheet(null)}
+          onSaved={() => { setPlanSheet(null); load() }}
+        />
+      )}
+      {customerSheet && (
+        <CustomerSheet
+          key={customerSheet === "new" ? "new" : customerSheet.name}
+          customer={customerSheet === "new" ? null : customerSheet}
+          property={property}
+          onClose={() => setCustomerSheet(null)}
+          onSaved={(savedName) => {
+            const wasNew = customerSheet === "new"
+            setCustomerSheet(null)
+            load()
+            if (wasNew) setCustomer(savedName)
+          }}
+        />
+      )}
+      {confirmDel && (
+        <ConfirmAction
+          title={`${t("Delete")} ${confirmDel.label}`}
+          description={t("This cannot be undone. If it is used by visits, bookings or memberships, the server will refuse — disable it instead.")}
+          confirmLabel={t("Delete")}
+          busy={busy}
+          onClose={() => setConfirmDel(null)}
+          onConfirm={doDelete}
+        />
+      )}
+
       </>}
       </div>
     </>
@@ -400,12 +485,13 @@ export default function Recreation() {
 }
 
 interface Booking {
-  name: string; facility_name: string; treatment: string | null; therapist: string | null
+  name: string; facility: string; facility_name: string; treatment: string | null; therapist: string | null
   starts_at: string; ends_at: string; who: string; status: string; price: number
+  reservation: string | null; customer: string | null
 }
 interface Spa {
-  treatments: { name: string; treatment_name: string; duration: number; price: number; facility: string | null }[]
-  therapists: { name: string; therapist_name: string }[]
+  treatments: { name: string; treatment_name: string; duration: number; price: number; facility: string | null; disabled: number }[]
+  therapists: { name: string; therapist_name: string; disabled: number }[]
 }
 interface Slot { starts_at: string; ends_at: string; free: number }
 
@@ -424,17 +510,25 @@ function Bookings({ property, facilities, stays, customers, admin, onError, onRe
   const [day, setDay] = useState(() => todayPlus(0))
   const [rows, setRows] = useState<Booking[]>([])
   const [spa, setSpa] = useState<Spa>({ treatments: [], therapists: [] })
-  const [facility, setFacility] = useState(facilities[0]?.name ?? "")
+  const [facility, setFacility] = useState(facilities.find((f) => f.status === "Open")?.name ?? facilities[0]?.name ?? "")
   const [treatment, setTreatment] = useState("")
   const [therapist, setTherapist] = useState("")
   const [time, setTime] = useState("10:00")
   const [who, setWho] = useState("")
   const [slots, setSlots] = useState<Slot[]>([])
+  const [editing, setEditing] = useState<string | null>(null)
+  const [editingTreatment, setEditingTreatment] = useState<string | null>(null)
+  const [treatDisabled, setTreatDisabled] = useState(0)
+  const [treatFacility, setTreatFacility] = useState("")
+  const [editingTherapist, setEditingTherapist] = useState<string | null>(null)
+  const [therDisabled, setTherDisabled] = useState(0)
+  const [confirmDelB, setConfirmDelB] = useState<{ kind: "treatment" | "therapist"; name: string; label: string } | null>(null)
   const [newTreatment, setNewTreatment] = useState("")
   const [newMinutes, setNewMinutes] = useState("60")
   const [newPrice, setNewPrice] = useState("0")
   const [newTherapist, setNewTherapist] = useState("")
   const fac = facilities.find((f) => f.name === facility)
+  const openFacilities = facilities.filter((f) => f.status === "Open")
 
   const load = useCallback(() => {
     call<Booking[]>("pms_master.recreation.bookings", { property, day }).then(setRows).catch((e) => onError(serverError(e)))
@@ -463,19 +557,102 @@ function Bookings({ property, facilities, stays, customers, admin, onError, onRe
     treatment: treatment || undefined, therapist: therapist || undefined,
   }))
 
+  const submitBooking = (startsAt: string) => {
+    if (!editing) return book(startsAt)
+    return run(async () => {
+      await call("pms_master.recreation.reschedule_booking", {
+        booking: editing, facility, starts_at: startsAt,
+        reservation: who.startsWith("res:") ? who.slice(4) : undefined,
+        customer: who.startsWith("cus:") ? who.slice(4) : undefined,
+        treatment: treatment || undefined, therapist: therapist || undefined,
+      })
+      setEditing(null)
+    })
+  }
+  const startEdit = (b: Booking) => {
+    setEditing(b.name)
+    setFacility(b.facility)
+    setDay(b.starts_at.slice(0, 10))
+    setTime(b.starts_at.slice(11, 16))
+    setWho(b.reservation ? `res:${b.reservation}` : b.customer ? `cus:${b.customer}` : "")
+    setTreatment(b.treatment ?? "")
+    setTherapist(b.therapist ?? "")
+  }
+  const cancelEdit = () => {
+    setEditing(null)
+    setWho("")
+    setTreatment("")
+    setTherapist("")
+    setTime("10:00")
+    setDay(todayPlus(0))
+    setFacility(openFacilities[0]?.name ?? "")
+  }
+  const resetTreatmentForm = () => {
+    setNewTreatment("")
+    setNewMinutes("60")
+    setNewPrice("0")
+    setTreatFacility("")
+    setTreatDisabled(0)
+    setEditingTreatment(null)
+  }
+  const saveTreatment = () => run(async () => {
+    await call("pms_master.recreation.save_treatment", {
+      property, treatment_name: newTreatment, duration: Number(newMinutes) || 60,
+      price: Number(newPrice) || 0, facility: (treatFacility || facility) || undefined,
+      disabled: editingTreatment ? treatDisabled : 0, name: editingTreatment || undefined,
+    })
+    resetTreatmentForm()
+  })
+  const toggleTreatment = (x: (typeof spa.treatments)[number]) => run(() =>
+    call("pms_master.recreation.save_treatment", {
+      property, treatment_name: x.treatment_name, duration: x.duration, price: x.price,
+      facility: x.facility || undefined, disabled: x.disabled ? 0 : 1, name: x.name,
+    }))
+  const resetTherapistForm = () => {
+    setNewTherapist("")
+    setTherDisabled(0)
+    setEditingTherapist(null)
+  }
+  const saveTherapist = () => run(async () => {
+    await call("pms_master.recreation.save_therapist", {
+      property, therapist_name: newTherapist,
+      disabled: editingTherapist ? therDisabled : 0, name: editingTherapist || undefined,
+    })
+    resetTherapistForm()
+  })
+  const toggleTherapist = (x: (typeof spa.therapists)[number]) => run(() =>
+    call("pms_master.recreation.save_therapist", {
+      property, therapist_name: x.therapist_name, disabled: x.disabled ? 0 : 1, name: x.name,
+    }))
+  const doDeleteB = async () => {
+    if (!confirmDelB) return
+    const { kind, name } = confirmDelB
+    await run(() => call(`pms_master.recreation.delete_${kind}`, { name }))
+    setConfirmDelB(null)
+  }
+
   return (
     <div className="space-y-4">
       <Card>
         <CardContent className="space-y-3">
+          {editing && (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-800">
+              <Pencil className="size-4" aria-hidden />
+              {t("Editing booking — pick a new time, then Save changes.")}
+              <Button variant="ghost" size="sm" onClick={cancelEdit}>
+                <X className="size-4" aria-hidden />{t("Cancel edit")}
+              </Button>
+            </div>
+          )}
           <div className="grid gap-2 sm:grid-cols-2">
             <Input density="md" type="date" value={day} onChange={(e) => setDay(e.target.value)} aria-label={t("Day")}/>
             <Select density="md" value={facility} onChange={(e) => setFacility(e.target.value)} aria-label={t("Facility")}>
-              {facilities.map((f) => <option key={f.name} value={f.name}>{f.facility_name}</option>)}
+              {openFacilities.map((f) => <option key={f.name} value={f.name}>{f.facility_name}</option>)}
             </Select>
             <Select density="md" value={who} onChange={(e) => setWho(e.target.value)} aria-label={t("For")}>
               <option value="">{t("Who is it for?")}</option>
-              {stays.map((s) => <option key={s.name} value={`res:${s.name}`}>{s.guest_name}</option>)}
-              {customers.map((c) => <option key={c.name} value={`cus:${c.name}`}>{c.full_name}</option>)}
+              {stays.map((s) => <option key={s.name} value={`res:${s.name}`}>{stayLabel(s)}</option>)}
+              {customers.map((c) => <option key={c.name} value={`cus:${c.name}`}>{customerLabel(c)}</option>)}
             </Select>
             <Select density="md" value={treatment} onChange={(e) => {
               setTreatment(e.target.value)
@@ -483,33 +660,46 @@ function Bookings({ property, facilities, stays, customers, admin, onError, onRe
               if (room) setFacility(room)
             }} aria-label={t("Treatment")}>
               <option value="">{t("No treatment (a session)")}</option>
-              {spa.treatments.map((x) => (
+              {spa.treatments.filter((x) => !x.disabled).map((x) => (
                 <option key={x.name} value={x.name}>{x.treatment_name} · {x.duration} min · {fmtMoney(x.price)}</option>
               ))}
             </Select>
             <Select density="md" value={therapist} onChange={(e) => setTherapist(e.target.value)} aria-label={t("Therapist")}>
               <option value="">{t("No therapist")}</option>
-              {spa.therapists.map((x) => <option key={x.name} value={x.name}>{x.therapist_name}</option>)}
+              {spa.therapists.filter((x) => !x.disabled).map((x) => <option key={x.name} value={x.name}>{x.therapist_name}</option>)}
             </Select>
             {!slots.length && (
               <Input density="md" type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label={t("Time")}/>
             )}
           </div>
           {slots.length ? (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {slots.map((sl) => (
                 <Button key={sl.starts_at} variant="outline" size="sm" disabled={!who || sl.free <= 0}
-                  onClick={() => void book(sl.starts_at)}>
+                  onClick={() => void submitBooking(sl.starts_at)}>
                   {sl.starts_at.slice(11, 16)} · {t("{n} free", { n: sl.free })}
                 </Button>
               ))}
+              {editing && (
+                <Button variant="ghost" size="sm" onClick={cancelEdit}>
+                  <X className="size-4" aria-hidden />{t("Cancel edit")}
+                </Button>
+              )}
             </div>
           ) : (
-            <Button variant="solid" disabled={!who || !facility}
-              onClick={() => void book(`${day} ${time}:00`)}>
-              <CalendarCheck className="size-4" aria-hidden />
-              {t("Book")}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="solid" disabled={!who || !facility}
+                onClick={() => void submitBooking(`${day} ${time}:00`)}>
+                {editing
+                  ? <><Check className="size-4" aria-hidden />{t("Save changes")}</>
+                  : <><CalendarCheck className="size-4" aria-hidden />{t("Book")}</>}
+              </Button>
+              {editing && (
+                <Button variant="ghost" onClick={cancelEdit}>
+                  <X className="size-4" aria-hidden />{t("Cancel edit")}
+                </Button>
+              )}
+            </div>
           )}
         </CardContent>
       </Card>
@@ -533,6 +723,9 @@ function Bookings({ property, facilities, stays, customers, admin, onError, onRe
                   </div>
                   {b.status === "Booked" && (
                     <span className="flex flex-wrap gap-1">
+                      <Button variant="ghost" size="sm" onClick={() => startEdit(b)}>
+                        <Pencil className="size-4" aria-hidden />{t("Edit")}
+                      </Button>
                       <Button variant="ghost" size="sm" onClick={() => void run(() => call("pms_master.recreation.arrive", { booking: b.name }))}>
                         <LogIn className="size-4" aria-hidden />{t("Arrived")}
                       </Button>
@@ -557,38 +750,123 @@ function Bookings({ property, facilities, stays, customers, admin, onError, onRe
           <CardHeader>
             <CardTitle>{t("Treatments and therapists")}</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="grid gap-2 sm:grid-cols-3">
-              <Input density="md" placeholder={t("Treatment name")} value={newTreatment} onChange={(e) => setNewTreatment(e.target.value)}/>
-              <Input density="md" placeholder={t("Minutes")} value={newMinutes} onChange={(e) => setNewMinutes(e.target.value)}/>
-              <Input density="md" placeholder={t("Price")} value={newPrice} onChange={(e) => setNewPrice(e.target.value)}/>
-            </div>
-            <Button variant="outline" disabled={!newTreatment}
-              onClick={() => void run(async () => {
-                await call("pms_master.recreation.save_treatment", {
-                  property, treatment_name: newTreatment, duration: Number(newMinutes) || 60,
-                  price: Number(newPrice) || 0, facility: facility || undefined,
-                })
-                setNewTreatment("")
-              })}>
-              <Plus className="size-4" aria-hidden />
-              {t("Add treatment (booked in the facility picked above)")}
-            </Button>
-            <div className="flex flex-wrap gap-2">
-              <div className="min-w-52 flex-1">
-                <Input density="md" placeholder={t("Therapist name")} value={newTherapist} onChange={(e) => setNewTherapist(e.target.value)}/>
+          <CardContent className="space-y-4">
+            <div className="space-y-3">
+              <ul>
+                {spa.treatments.map((x) => (
+                  <li key={x.name} className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 py-2 text-sm last:border-0">
+                    <div className="min-w-0">
+                      <span className="font-medium">{x.treatment_name}</span>
+                      {!!x.disabled && <span className="ms-2 text-xs font-medium text-amber-700">{t("Disabled")}</span>}
+                      <div className="truncate text-xs text-zinc-500">
+                        {x.duration} min · {fmtMoney(x.price)}{x.facility ? ` · ${facilities.find((f) => f.name === x.facility)?.facility_name ?? x.facility}` : ""}
+                      </div>
+                    </div>
+                    <span className="flex flex-wrap gap-1">
+                      <Button variant="ghost" size="sm" onClick={() => {
+                        setEditingTreatment(x.name)
+                        setNewTreatment(x.treatment_name)
+                        setNewMinutes(String(x.duration))
+                        setNewPrice(String(x.price))
+                        setTreatFacility(x.facility ?? "")
+                        setTreatDisabled(x.disabled)
+                      }}>
+                        <Pencil className="size-4" aria-hidden />{t("Edit")}
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => void toggleTreatment(x)}>
+                        {x.disabled
+                          ? <><Check className="size-4" aria-hidden />{t("Enable")}</>
+                          : <><Ban className="size-4" aria-hidden />{t("Disable")}</>}
+                      </Button>
+                      <Button variant="ghost" size="sm" className="text-danger"
+                        onClick={() => setConfirmDelB({ kind: "treatment", name: x.name, label: x.treatment_name })}>
+                        <Trash2 className="size-4" aria-hidden />{t("Delete")}
+                      </Button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <div className="grid gap-2 sm:grid-cols-3">
+                <Input density="md" placeholder={t("Treatment name")} value={newTreatment} onChange={(e) => setNewTreatment(e.target.value)}/>
+                <Input density="md" placeholder={t("Minutes")} value={newMinutes} onChange={(e) => setNewMinutes(e.target.value)}/>
+                <Input density="md" placeholder={t("Price")} value={newPrice} onChange={(e) => setNewPrice(e.target.value)}/>
               </div>
-              <Button variant="outline" disabled={!newTherapist}
-                onClick={() => void run(async () => {
-                  await call("pms_master.recreation.save_therapist", { property, therapist_name: newTherapist })
-                  setNewTherapist("")
-                })}>
-                <Plus className="size-4" aria-hidden />
-                {t("Add therapist")}
-              </Button>
+              {editingTreatment && (
+                <Select density="md" value={treatFacility || facility} onChange={(e) => setTreatFacility(e.target.value)} aria-label={t("Facility")}>
+                  <option value="">{t("No facility")}</option>
+                  {openFacilities.map((f) => <option key={f.name} value={f.name}>{f.facility_name}</option>)}
+                </Select>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" disabled={!newTreatment}
+                  onClick={() => void saveTreatment()}>
+                  <Plus className="size-4" aria-hidden />
+                  {editingTreatment ? t("Save changes") : t("Add treatment (booked in the facility picked above)")}
+                </Button>
+                {editingTreatment && (
+                  <Button variant="ghost" onClick={resetTreatmentForm}>
+                    <X className="size-4" aria-hidden />{t("Cancel edit")}
+                  </Button>
+                )}
+              </div>
+            </div>
+            <div className="space-y-3 border-t border-zinc-100 pt-3">
+              <ul>
+                {spa.therapists.map((x) => (
+                  <li key={x.name} className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 py-2 text-sm last:border-0">
+                    <div className="min-w-0">
+                      <span className="font-medium">{x.therapist_name}</span>
+                      {!!x.disabled && <span className="ms-2 text-xs font-medium text-amber-700">{t("Disabled")}</span>}
+                    </div>
+                    <span className="flex flex-wrap gap-1">
+                      <Button variant="ghost" size="sm" onClick={() => {
+                        setEditingTherapist(x.name)
+                        setNewTherapist(x.therapist_name)
+                        setTherDisabled(x.disabled)
+                      }}>
+                        <Pencil className="size-4" aria-hidden />{t("Edit")}
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => void toggleTherapist(x)}>
+                        {x.disabled
+                          ? <><Check className="size-4" aria-hidden />{t("Enable")}</>
+                          : <><Ban className="size-4" aria-hidden />{t("Disable")}</>}
+                      </Button>
+                      <Button variant="ghost" size="sm" className="text-danger"
+                        onClick={() => setConfirmDelB({ kind: "therapist", name: x.name, label: x.therapist_name })}>
+                        <Trash2 className="size-4" aria-hidden />{t("Delete")}
+                      </Button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex flex-wrap gap-2">
+                <div className="min-w-52 flex-1">
+                  <Input density="md" placeholder={t("Therapist name")} value={newTherapist} onChange={(e) => setNewTherapist(e.target.value)}/>
+                </div>
+                <Button variant="outline" disabled={!newTherapist}
+                  onClick={() => void saveTherapist()}>
+                  <Plus className="size-4" aria-hidden />
+                  {editingTherapist ? t("Save changes") : t("Add therapist")}
+                </Button>
+                {editingTherapist && (
+                  <Button variant="ghost" onClick={resetTherapistForm}>
+                    <X className="size-4" aria-hidden />{t("Cancel edit")}
+                  </Button>
+                )}
+              </div>
             </div>
           </CardContent>
         </Card>
+      )}
+      {confirmDelB && (
+        <ConfirmAction
+          title={`${t("Delete")} ${confirmDelB.label}`}
+          description={t("This cannot be undone. If it is used by existing bookings, the server will refuse — disable it instead.")}
+          confirmLabel={t("Delete")}
+          busy={false}
+          onClose={() => setConfirmDelB(null)}
+          onConfirm={doDeleteB}
+        />
       )}
     </div>
   )
@@ -601,15 +879,21 @@ interface LedgerRow {
 interface Ledger { full_name: string; entries: LedgerRow[]; charged: number; paid: number; owed: number }
 
 /** One member: their QR pass, renewal and the membership ledger. */
-function Members({ customers, onError, onReceipt }: {
+function Members({ customers, property, onError, onReceipt, onChanged }: {
   customers: Customer[]
+  property: string
   onError: (e: string) => void
   onReceipt: (name: string) => void
+  onChanged?: () => void
 }) {
   const { t } = useT()
   const [customer, setCustomer] = useState("")
   const [ledger, setLedger] = useState<Ledger | null>(null)
   const [pass, setPass] = useState<{ code: string; qr: string } | null>(null)
+  const [custSheet, setCustSheet] = useState<Customer | null>(null)
+  const [confirmCancel, setConfirmCancel] = useState(false)
+  const [confirmDelCust, setConfirmDelCust] = useState(false)
+  const [acting, setActing] = useState(false)
 
   const load = useCallback(() => {
     setPass(null)
@@ -619,12 +903,43 @@ function Members({ customers, onError, onReceipt }: {
   useEffect(load, [load])
 
   const latest = [...(ledger?.entries ?? [])].reverse().find((e) => e.kind !== "Visit")
+  const selected = customers.find((c) => c.name === customer)
+  async function doCancel() {
+    if (!latest) return
+    setActing(true)
+    try {
+      await call("pms_master.recreation.cancel_membership", { membership: latest.ref })
+      load()
+      onChanged?.()
+    } catch (e) {
+      onError(serverError(e))
+    } finally {
+      setActing(false)
+      setConfirmCancel(false)
+    }
+  }
+  async function doDeleteCust() {
+    if (!customer) return
+    setActing(true)
+    try {
+      await call("pms_master.recreation.delete_customer", { name: customer })
+      setCustomer("")
+      load()
+      onChanged?.()
+    } catch (e) {
+      onError(serverError(e))
+    } finally {
+      setActing(false)
+      setConfirmDelCust(false)
+    }
+  }
   return (
+    <>
     <Card>
       <CardContent className="space-y-3 text-sm">
         <Select density="md" value={customer} onChange={(e) => setCustomer(e.target.value)} aria-label={t("Customer")}>
           <option value="">{t("Customer")}</option>
-          {customers.map((c) => <option key={c.name} value={c.name}>{c.full_name}</option>)}
+          {customers.map((c) => <option key={c.name} value={c.name}>{customerLabel(c)}</option>)}
         </Select>
         {ledger && (
           <>
@@ -642,6 +957,24 @@ function Members({ customers, onError, onReceipt }: {
                     .catch((e) => onError(serverError(e)))}>
                   <RefreshCw className="size-4" aria-hidden />
                   {t("Renew {v0}", { v0: latest.detail })}
+                </Button>
+              )}
+              {selected && (
+                <Button variant="outline" onClick={() => setCustSheet(selected)}>
+                  <Pencil className="size-4" aria-hidden />
+                  {t("Edit customer")}
+                </Button>
+              )}
+              {latest?.status === "Active" && (
+                <Button variant="outline" className="text-danger" onClick={() => setConfirmCancel(true)}>
+                  <Ban className="size-4" aria-hidden />
+                  {t("Cancel membership")}
+                </Button>
+              )}
+              {selected && (
+                <Button variant="ghost" size="sm" className="text-danger" onClick={() => setConfirmDelCust(true)}>
+                  <Trash2 className="size-4" aria-hidden />
+                  {t("Delete customer")}
                 </Button>
               )}
             </div>
@@ -694,6 +1027,36 @@ function Members({ customers, onError, onReceipt }: {
         )}
       </CardContent>
     </Card>
+    {custSheet && (
+      <CustomerSheet
+        key={custSheet.name}
+        customer={custSheet}
+        property={property}
+        onClose={() => setCustSheet(null)}
+        onSaved={() => { setCustSheet(null); load(); onChanged?.() }}
+      />
+    )}
+    {confirmCancel && latest && (
+      <ConfirmAction
+        title={t("Cancel membership?")}
+        description={t("The pass stops working from now on. Visits and payments stay in the history, and a new membership can be sold instead.")}
+        confirmLabel={t("Cancel membership")}
+        busy={acting}
+        onClose={() => setConfirmCancel(false)}
+        onConfirm={doCancel}
+      />
+    )}
+    {confirmDelCust && selected && (
+      <ConfirmAction
+        title={`${t("Delete")} ${selected.full_name}`}
+        description={t("This cannot be undone. If the customer has memberships, visits or bookings, the server will refuse.")}
+        confirmLabel={t("Delete")}
+        busy={acting}
+        onClose={() => setConfirmDelCust(false)}
+        onConfirm={doDeleteCust}
+      />
+    )}
+    </>
   )
 }
 
@@ -796,6 +1159,278 @@ function Figure({ label, value }: { label: string; value: string }) {
       <div className="text-xs font-medium uppercase tracking-wider text-zinc-500">{label}</div>
       <div className="mt-0.5 text-lg font-semibold tabular-nums text-zinc-900">{value}</div>
     </div>
+  )
+}
+
+function FacilitySheet({ facility, property, onClose, onSaved }: {
+  facility: Facility | null
+  property: string
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const { t } = useT()
+  const [name, setName] = useState(facility?.facility_name ?? "")
+  const [category, setCategory] = useState(facility?.category ?? "Gym")
+  const [capacity, setCapacity] = useState(String(facility?.capacity ?? 20))
+  const [access, setAccess] = useState(facility?.access ?? "Both")
+  const [price, setPrice] = useState(String(facility?.price ?? 0))
+  const [opens, setOpens] = useState((facility?.opens ?? "").slice(0, 5))
+  const [closes, setCloses] = useState((facility?.closes ?? "").slice(0, 5))
+  const [slot, setSlot] = useState(String(facility?.slot_minutes ?? 0))
+  const [status, setStatus] = useState(facility?.status ?? "Open")
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState("")
+
+  async function save() {
+    setBusy(true)
+    setErr("")
+    try {
+      await call("pms_master.recreation.save_facility", {
+        property, facility_name: name.trim(), category,
+        capacity: Number(capacity) || 1, access, price: Number(price) || 0,
+        status, opens: opens || undefined, closes: closes || undefined,
+        slot_minutes: Number(slot) || 0, name: facility?.name,
+      })
+      onSaved()
+    } catch (e) {
+      setErr(serverError(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Sheet
+      title={facility ? t("Edit facility") : t("New facility")}
+      onClose={onClose}
+      footer={(
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
+          <Button variant="solid" disabled={busy || !name.trim()} onClick={save}>
+            <Check className="size-4" aria-hidden />{t("Save")}
+          </Button>
+        </div>
+      )}
+    >
+      <div className="space-y-3">
+        {err && <Banner kind="error">{err}</Banner>}
+        <Field label={t("Facility name")} required>
+          <Input density="md" value={name} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={t("Category")}>
+            <Select density="md" value={category} onChange={(e) => setCategory(e.target.value)}>
+              {["Gym", "Pool", "Spa", "Sauna", "Steam", "Yoga", "Court", "Other"].map((c) =>
+                <option key={c} value={c}>{t(c)}</option>)}
+            </Select>
+          </Field>
+          <Field label={t("Access")}>
+            <Select density="md" value={access} onChange={(e) => setAccess(e.target.value)}>
+              {["Both", "Complimentary", "Paid"].map((a) =>
+                <option key={a} value={a}>{t(a)}</option>)}
+            </Select>
+          </Field>
+          <Field label={t("Capacity")} required>
+            <Input density="md" type="number" min={1} value={capacity}
+              onChange={(e) => setCapacity(e.target.value)} />
+          </Field>
+          <Field label={t("Price")}>
+            <Input density="md" type="number" min={0} value={price}
+              onChange={(e) => setPrice(e.target.value)} />
+          </Field>
+          <Field label={t("Opens")}>
+            <Input density="md" type="time" value={opens} onChange={(e) => setOpens(e.target.value)} />
+          </Field>
+          <Field label={t("Closes")}>
+            <Input density="md" type="time" value={closes} onChange={(e) => setCloses(e.target.value)} />
+          </Field>
+          <Field label={t("Session minutes")} hint={t("Pool, court or yoga sessions in this many minutes (0 = book any time).")}>
+            <Input density="md" type="number" min={0} value={slot}
+              onChange={(e) => setSlot(e.target.value)} />
+          </Field>
+          <Field label={t("Status")}>
+            <Select density="md" value={status} onChange={(e) => setStatus(e.target.value)}>
+              <option value="Open">{t("Open")}</option>
+              <option value="Maintenance">{t("Maintenance")}</option>
+            </Select>
+          </Field>
+        </div>
+      </div>
+    </Sheet>
+  )
+}
+
+function PlanSheet({ plan, property, facilities, onClose, onSaved }: {
+  plan: Plan | null
+  property: string
+  facilities: Facility[]
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const { t } = useT()
+  const [name, setName] = useState(plan?.plan_name ?? "")
+  const [period, setPeriod] = useState(plan?.period ?? "Month")
+  const [price, setPrice] = useState(String(plan?.price ?? 0))
+  const [limit, setLimit] = useState(String(plan?.visit_limit ?? 0))
+  const [disabled, setDisabled] = useState(!!plan?.disabled)
+  const [picked, setPicked] = useState<string[]>(
+    plan?.facilities ?? (plan?.facility ? [plan.facility] : []))
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState("")
+
+  async function save() {
+    setBusy(true)
+    setErr("")
+    try {
+      await call("pms_master.recreation.save_plan", {
+        property, plan_name: name.trim(), period, price: Number(price) || 0,
+        visit_limit: Number(limit) || 0, facilities: JSON.stringify(picked),
+        disabled: disabled ? 1 : 0, name: plan?.name,
+      })
+      onSaved()
+    } catch (e) {
+      setErr(serverError(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Sheet
+      title={plan ? t("Edit plan") : t("New plan")}
+      onClose={onClose}
+      footer={(
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
+          <Button variant="solid" disabled={busy || !name.trim()} onClick={save}>
+            <Check className="size-4" aria-hidden />{t("Save")}
+          </Button>
+        </div>
+      )}
+    >
+      <div className="space-y-3">
+        {err && <Banner kind="error">{err}</Banner>}
+        <Field label={t("Plan name")} required>
+          <Input density="md" value={name} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={t("Period")}>
+            <Select density="md" value={period} onChange={(e) => setPeriod(e.target.value)}>
+              {["Day", "Week", "Month", "Year"].map((p) =>
+                <option key={p} value={p}>{t(p)}</option>)}
+            </Select>
+          </Field>
+          <Field label={t("Price")} required>
+            <Input density="md" type="number" min={0} value={price}
+              onChange={(e) => setPrice(e.target.value)} />
+          </Field>
+          <Field label={t("Visit limit")} hint={t("0 means unlimited visits in the period.")}>
+            <Input density="md" type="number" min={0} value={limit}
+              onChange={(e) => setLimit(e.target.value)} />
+          </Field>
+        </div>
+        <fieldset className="flex flex-wrap gap-3 text-sm">
+          <legend className="mb-1 text-zinc-500">{t("Opens (none ticked: every facility)")}</legend>
+          {facilities.map((f) => (
+            <label key={f.name} className="flex items-center gap-1.5">
+              <input type="checkbox" checked={picked.includes(f.name)}
+                onChange={(e) => setPicked((cur) => e.target.checked
+                  ? [...cur, f.name] : cur.filter((x) => x !== f.name))} />
+              {f.facility_name}
+            </label>
+          ))}
+        </fieldset>
+        {plan && (
+          <label className="flex items-center gap-2 text-sm text-zinc-700">
+            <input type="checkbox" checked={disabled} onChange={(e) => setDisabled(e.target.checked)} />
+            {t("Disabled (cannot be sold)")}
+          </label>
+        )}
+      </div>
+    </Sheet>
+  )
+}
+
+function CustomerSheet({ customer, property, onClose, onSaved }: {
+  customer: Customer | null
+  property: string
+  onClose: () => void
+  onSaved: (name: string) => void
+}) {
+  const { t } = useT()
+  const [fullName, setFullName] = useState(customer?.full_name ?? "")
+  const [phone, setPhone] = useState(customer?.phone ?? "")
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState("")
+
+  async function save() {
+    setBusy(true)
+    setErr("")
+    try {
+      const out = await call<{ name: string }>("pms_master.recreation.register_customer", {
+        property, full_name: fullName.trim(), phone: phone.trim(), name: customer?.name,
+      })
+      onSaved(out.name)
+    } catch (e) {
+      setErr(serverError(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Sheet
+      title={customer ? t("Edit customer") : t("New customer")}
+      onClose={onClose}
+      footer={(
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
+          <Button variant="solid" disabled={busy || !fullName.trim() || !phone.trim()} onClick={save}>
+            <Check className="size-4" aria-hidden />{t("Save")}
+          </Button>
+        </div>
+      )}
+    >
+      <div className="space-y-3">
+        {err && <Banner kind="error">{err}</Banner>}
+        <Field label={t("Customer name")} required>
+          <Input density="md" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+        </Field>
+        <Field label={t("Phone")} required
+          hint={t("Required — staff use the phone number to tell customers with similar names apart.")}>
+          <Input density="md" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        </Field>
+      </div>
+    </Sheet>
+  )
+}
+
+function ConfirmAction({ title, description, confirmLabel, busy, onClose, onConfirm }: {
+  title: string
+  description: string
+  confirmLabel: string
+  busy: boolean
+  onClose: () => void
+  onConfirm: () => void
+}) {
+  const { t } = useT()
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={title}
+      description={description}
+      footer={(
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
+          <Button variant="danger" disabled={busy} onClick={onConfirm}>
+            <Trash2 className="size-4" aria-hidden />{confirmLabel}
+          </Button>
+        </div>
+      )}
+    >
+      <span />
+    </Dialog>
   )
 }
 

@@ -341,13 +341,13 @@ class RecreationPhaseTwoTest(RecreationBase):
 		recreation.save_treatment(PROP_A, "UT Massage Deluxe", 90, 1800,
 		                          facility=room.name, disabled=1, name=massage)
 		setup = recreation.spa_setup(PROP_A)
-		self.assertNotIn(massage, [x["name"] for x in setup["treatments"]])
+		self.assertEqual([x["disabled"] for x in setup["treatments"] if x["name"] == massage], [1])
 		with self.assertRaisesRegex(frappe.ValidationError, "not offered"):
 			recreation.book(room.name, f"{d(1)} 10:00:00", customer=self.customer("UT T"),
 			                treatment=massage, therapist=ana)
 		recreation.save_therapist(PROP_A, "UT Ana", disabled=1, name=ana)
 		setup = recreation.spa_setup(PROP_A)
-		self.assertNotIn(ana, [x["name"] for x in setup["therapists"]])
+		self.assertEqual([x["disabled"] for x in setup["therapists"] if x["name"] == ana], [1])
 
 	def test_reschedule_booking(self):
 		room, massage, ana = self.spa()

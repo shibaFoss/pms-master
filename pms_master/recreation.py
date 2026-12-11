@@ -712,7 +712,8 @@ def bookings(property: str, day: str | None = None) -> list[dict]:
 		filters={"property": property,
 		         "starts_at": ["between", [f"{day} 00:00:00", f"{day} 23:59:59"]]},
 		fields=["name", "facility", "facility_name", "treatment", "therapist",
-		        "starts_at", "ends_at", "who", "status", "price", "visit"],
+		        "starts_at", "ends_at", "who", "status", "price", "visit",
+		        "reservation", "customer"],
 		order_by="starts_at asc")
 
 
@@ -755,14 +756,17 @@ def _save(doctype: str, name, property: str, payload: dict) -> dict:
 @frappe.whitelist()
 @require_perm("Property", "pms_spa_setup")
 def spa_setup(property: str) -> dict:
+	# disabled rows come back flagged (the desk filters them out of the
+	# booking dropdowns but lists them for re-enabling)
 	return {
 		"treatments": frappe.get_all(
-			"Recreation Treatment", filters={"property": property, "disabled": 0},
-			fields=["name", "treatment_name", "duration", "price", "facility"],
+			"Recreation Treatment", filters={"property": property},
+			fields=["name", "treatment_name", "duration", "price", "facility", "disabled"],
 			order_by="treatment_name asc"),
 		"therapists": frappe.get_all(
-			"Recreation Therapist", filters={"property": property, "disabled": 0},
-			fields=["name", "therapist_name"], order_by="therapist_name asc"),
+			"Recreation Therapist", filters={"property": property},
+			fields=["name", "therapist_name", "disabled"],
+			order_by="therapist_name asc"),
 	}
 
 
