@@ -164,6 +164,10 @@ class RecreationPhaseTwoTest(RecreationBase):
 		self.assertEqual(out["name"], self.gym.name)
 		# the same name at another property is a different facility
 		self.assertTrue(recreation.save_facility(PROP_B, "UT Gym")["name"])
+		# session minutes from the desk form are stored (the UI sends them)
+		slotty = recreation.save_facility(PROP_A, "UT Court", category="Court",
+		                                  slot_minutes=45)["name"]
+		self.assertEqual(frappe.db.get_value("Recreation Facility", slotty, "slot_minutes"), 45)
 
 	def test_a_plan_opens_only_its_facilities_and_renews_from_its_end(self):
 		pool = frappe.get_doc({

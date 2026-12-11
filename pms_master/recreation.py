@@ -164,7 +164,8 @@ def desk(property: str) -> dict:
 def save_facility(property: str, facility_name: str, category: str = "Gym",
                   capacity: int = 1, access: str = "Both", price: float = 0,
                   status: str = "Open", opens: str | None = None,
-                  closes: str | None = None, name: str | None = None) -> dict:
+                  closes: str | None = None, slot_minutes: int | None = None,
+                  name: str | None = None) -> dict:
 	payload = {
 		"property": property,
 		"facility_name": (facility_name or "").strip(),
@@ -176,6 +177,10 @@ def save_facility(property: str, facility_name: str, category: str = "Gym",
 		"opens": opens or None,
 		"closes": closes or None,
 	}
+	# the desk sends session minutes for pool/court/yoga slots; omitted
+	# leaves an existing facility's setting alone on update
+	if slot_minutes is not None:
+		payload["slot_minutes"] = max(0, cint(slot_minutes))
 	same_name = frappe.db.get_value(
 		"Recreation Facility",
 		{"property": property, "facility_name": payload["facility_name"]}, "name")
