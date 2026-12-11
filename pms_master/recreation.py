@@ -176,7 +176,11 @@ def desk(property: str) -> dict:
 		phones = {g.name: g.phone for g in frappe.get_all(
 			"Guest", filters={"name": ["in", [s.guest for s in stay_rows if s.guest]]},
 			fields=["name", "phone"])}
+	room_numbers = {r.name: r.room_number for r in frappe.get_all(
+		"Room", filters={"name": ["in", [s.room for s in stay_rows if s.room]]},
+		fields=["name", "room_number"])} if any(s.room for s in stay_rows) else {}
 	stays = [{**s, "phone": phones.get(s.guest),
+	          "room": room_numbers.get(s.room) or s.room,
 	          "check_in_date": str(s.check_in_date),
 	          "check_out_date": str(s.check_out_date)} for s in stay_rows]
 	return {"facilities": facilities, "visits": visits, "plans": plans,
