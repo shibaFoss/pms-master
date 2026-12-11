@@ -22,7 +22,7 @@ import { Dialog } from "../components/ui/dialog"
 import { Field } from "../components/ui/field"
 import { cn } from "../lib/utils"
 import {
-  Ban, BarChart3, CalendarCheck, Check, CloudFog, CreditCard, Dumbbell, Flame,
+  Ban, BarChart3, CalendarCheck, Check, ChevronRight, CloudFog, CreditCard, Dumbbell, Flame,
   Flower2, LayoutDashboard, LogIn, LogOut, MapPin, Pencil, Plus, Printer, QrCode,
   RefreshCw, Sparkles, Trash2, Trophy, UserPlus, UserX, Users, Waves, X,
 } from "lucide-react"
@@ -90,7 +90,6 @@ export default function Recreation() {
   const [facSheet, setFacSheet] = useState<Facility | "new" | null>(null)
   const [planSheet, setPlanSheet] = useState<Plan | "new" | null>(null)
   const [customerSheet, setCustomerSheet] = useState<Customer | "new" | null>(null)
-  const [confirmDel, setConfirmDel] = useState<{ kind: "facility" | "plan"; name: string; label: string } | null>(null)
   const [mode, setMode] = useState("Cash")
   const [scan, setScan] = useState("")
   const [receipt, setReceipt] = useState<string | null>(null)
@@ -133,27 +132,6 @@ export default function Recreation() {
     } finally {
       setBusy(false)
     }
-  }
-
-  const toggleFacility = (f: Facility) =>
-    act(() => call("pms_master.recreation.save_facility", {
-      property, facility_name: f.facility_name, category: f.category,
-      capacity: f.capacity, access: f.access, price: f.price,
-      status: f.status === "Open" ? "Maintenance" : "Open",
-      opens: f.opens || undefined, closes: f.closes || undefined,
-      slot_minutes: f.slot_minutes ?? 0, name: f.name,
-    }))
-  const togglePlan = (pl: Plan) =>
-    act(() => call("pms_master.recreation.save_plan", {
-      property, plan_name: pl.plan_name, period: pl.period, price: pl.price,
-      visit_limit: pl.visit_limit, facilities: pl.facilities ?? [],
-      disabled: pl.disabled ? 0 : 1, name: pl.name,
-    }))
-  const doDelete = async () => {
-    if (!confirmDel) return
-    const { kind, name } = confirmDel
-    await act(() => call(`pms_master.recreation.delete_${kind}`, { name }))
-    setConfirmDel(null)
   }
 
   const guest = who.startsWith("res:")
@@ -350,89 +328,74 @@ export default function Recreation() {
         </CardContent>
       </Card>
       {admin && (
+        <>
         <Card>
           <CardHeader className="flex-wrap gap-x-4 gap-y-2">
-            <CardTitle>{t("Facilities and plans")}</CardTitle>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={() => setFacSheet("new")}>
-                <Plus className="size-4" aria-hidden />{t("Add facility")}
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => setPlanSheet("new")}>
-                <Plus className="size-4" aria-hidden />{t("Add plan")}
-              </Button>
-            </div>
+            <CardTitle>{t("Facilities")}</CardTitle>
+            <Button variant="outline" size="sm" onClick={() => setFacSheet("new")}>
+              <Plus className="size-4" aria-hidden />{t("Add facility")}
+            </Button>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
+          <CardContent>
+            {(desk?.facilities ?? []).length ? (
               <ul>
                 {(desk?.facilities ?? []).map((f) => (
-                  <li key={f.name} className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 py-2.5 text-sm last:border-0">
-                    <div className="min-w-0">
-                      <div className="truncate font-medium">{f.facility_name}</div>
-                      <div className="truncate text-xs text-zinc-500">
-                        {f.category} · {t(f.access)}{f.price ? ` · ${f.price}` : ""} · {t("Capacity")} {f.capacity} · {f.status === "Open" ? (f.open_now ? t("Open now") : t("Closed now")) : t("Maintenance")}
-                      </div>
-                    </div>
-                    <span className="flex flex-wrap gap-1">
-                      <Button variant="ghost" size="sm" disabled={busy} onClick={() => setFacSheet(f)}>
-                        <Pencil className="size-4" aria-hidden />{t("Edit")}
-                      </Button>
-                      <Button variant="ghost" size="sm" disabled={busy} onClick={() => toggleFacility(f)}>
-                        {f.status === "Open"
-                          ? <><Ban className="size-4" aria-hidden />{t("Deactivate")}</>
-                          : <><Check className="size-4" aria-hidden />{t("Enable")}</>}
-                      </Button>
-                      <Button variant="ghost" size="sm" className="text-danger" disabled={busy}
-                        onClick={() => setConfirmDel({ kind: "facility", name: f.name, label: f.facility_name })}>
-                        <Trash2 className="size-4" aria-hidden />{t("Delete")}
-                      </Button>
-                    </span>
+                  <li key={f.name} className="border-b border-zinc-100 last:border-0">
+                    <button type="button" onClick={() => setFacSheet(f)}
+                      className="flex w-full items-center justify-between gap-2 py-2.5 text-left hover:bg-zinc-50">
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium">{f.facility_name}</span>
+                        <span className="block truncate text-xs text-zinc-500">
+                          {f.category} · {t(f.access)}{f.price ? ` · ${f.price}` : ""} · {t("Capacity")} {f.capacity} · {f.status === "Open" ? (f.open_now ? t("Open now") : t("Closed now")) : t("Maintenance")}
+                        </span>
+                      </span>
+                      <ChevronRight className="size-4 shrink-0 text-zinc-400" aria-hidden />
+                    </button>
                   </li>
                 ))}
               </ul>
-              {(desk?.facilities ?? []).length === 0 && (
-                <p className="text-sm text-zinc-500">{t("Nothing to show.")}</p>
-              )}
-            </div>
-            <div>
-              <ul>
-                {(desk?.plans ?? []).map((pl) => (
-                  <li key={pl.name} className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 py-2.5 text-sm last:border-0">
-                    <div className="min-w-0">
-                      <div className="truncate font-medium">
-                        {pl.plan_name}
-                        {!!pl.disabled && <span className="ms-2 text-xs font-medium text-amber-700">{t("Disabled")}</span>}
-                      </div>
-                      <div className="truncate text-xs text-zinc-500">
-                        {t(pl.period)} · {pl.price} · {pl.visit_limit ? `${pl.visit_limit} ${t("visits")}` : t("Unlimited")}
-                        {pl.facilities?.length
-                          ? ` · ${pl.facilities.map((fname) => desk?.facilities.find((x) => x.name === fname)?.facility_name ?? fname).join(", ")}`
-                          : ` · ${t("Every facility")}`}
-                      </div>
-                    </div>
-                    <span className="flex flex-wrap gap-1">
-                      <Button variant="ghost" size="sm" disabled={busy} onClick={() => setPlanSheet(pl)}>
-                        <Pencil className="size-4" aria-hidden />{t("Edit")}
-                      </Button>
-                      <Button variant="ghost" size="sm" disabled={busy} onClick={() => togglePlan(pl)}>
-                        {pl.disabled
-                          ? <><Check className="size-4" aria-hidden />{t("Enable")}</>
-                          : <><Ban className="size-4" aria-hidden />{t("Disable")}</>}
-                      </Button>
-                      <Button variant="ghost" size="sm" className="text-danger" disabled={busy}
-                        onClick={() => setConfirmDel({ kind: "plan", name: pl.name, label: pl.plan_name })}>
-                        <Trash2 className="size-4" aria-hidden />{t("Delete")}
-                      </Button>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              {(desk?.plans ?? []).length === 0 && (
-                <p className="text-sm text-zinc-500">{t("Nothing to show.")}</p>
-              )}
-            </div>
+            ) : (
+              <p className="text-sm text-zinc-500">{t("Nothing to show.")}</p>
+            )}
           </CardContent>
         </Card>
+        <Card>
+          <CardHeader className="flex-wrap gap-x-4 gap-y-2">
+            <CardTitle>{t("Membership plans")}</CardTitle>
+            <Button variant="outline" size="sm" onClick={() => setPlanSheet("new")}>
+              <Plus className="size-4" aria-hidden />{t("Add plan")}
+            </Button>
+          </CardHeader>
+          <CardContent>
+            {(desk?.plans ?? []).length ? (
+              <ul>
+                {(desk?.plans ?? []).map((pl) => (
+                  <li key={pl.name} className="border-b border-zinc-100 last:border-0">
+                    <button type="button" onClick={() => setPlanSheet(pl)}
+                      className="flex w-full items-center justify-between gap-2 py-2.5 text-left hover:bg-zinc-50">
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium">
+                          {pl.plan_name}
+                          {!!pl.disabled && <span className="ms-2 text-xs font-medium text-amber-700">{t("Disabled")}</span>}
+                        </span>
+                        <span className="block truncate text-xs text-zinc-500">
+                          {t(pl.period)} · {pl.price} · {pl.visit_limit ? `${pl.visit_limit} ${t("visits")}` : t("Unlimited")}
+                          {pl.facilities?.length
+                            ? ` · ${pl.facilities.map((fname) => desk?.facilities.find((x) => x.name === fname)?.facility_name ?? fname).join(", ")}`
+                            : ` · ${t("Every facility")}`}
+                        </span>
+                      </span>
+                      <ChevronRight className="size-4 shrink-0 text-zinc-400" aria-hidden />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-zinc-500">{t("Nothing to show.")}</p>
+            )}
+          </CardContent>
+        </Card>
+        </>
       )}
       {facSheet && (
         <FacilitySheet
@@ -467,17 +430,6 @@ export default function Recreation() {
           }}
         />
       )}
-      {confirmDel && (
-        <ConfirmAction
-          title={`${t("Delete")} ${confirmDel.label}`}
-          description={t("This cannot be undone. If it is used by visits, bookings or memberships, the server will refuse — disable it instead.")}
-          confirmLabel={t("Delete")}
-          busy={busy}
-          onClose={() => setConfirmDel(null)}
-          onConfirm={doDelete}
-        />
-      )}
-
       </>}
       </div>
     </>
@@ -892,7 +844,6 @@ function Members({ customers, property, onError, onReceipt, onChanged }: {
   const [pass, setPass] = useState<{ code: string; qr: string } | null>(null)
   const [custSheet, setCustSheet] = useState<Customer | null>(null)
   const [confirmCancel, setConfirmCancel] = useState(false)
-  const [confirmDelCust, setConfirmDelCust] = useState(false)
   const [acting, setActing] = useState(false)
 
   const load = useCallback(() => {
@@ -916,21 +867,6 @@ function Members({ customers, property, onError, onReceipt, onChanged }: {
     } finally {
       setActing(false)
       setConfirmCancel(false)
-    }
-  }
-  async function doDeleteCust() {
-    if (!customer) return
-    setActing(true)
-    try {
-      await call("pms_master.recreation.delete_customer", { name: customer })
-      setCustomer("")
-      load()
-      onChanged?.()
-    } catch (e) {
-      onError(serverError(e))
-    } finally {
-      setActing(false)
-      setConfirmDelCust(false)
     }
   }
   return (
@@ -969,12 +905,6 @@ function Members({ customers, property, onError, onReceipt, onChanged }: {
                 <Button variant="outline" className="text-danger" onClick={() => setConfirmCancel(true)}>
                   <Ban className="size-4" aria-hidden />
                   {t("Cancel membership")}
-                </Button>
-              )}
-              {selected && (
-                <Button variant="ghost" size="sm" className="text-danger" onClick={() => setConfirmDelCust(true)}>
-                  <Trash2 className="size-4" aria-hidden />
-                  {t("Delete customer")}
                 </Button>
               )}
             </div>
@@ -1034,6 +964,7 @@ function Members({ customers, property, onError, onReceipt, onChanged }: {
         property={property}
         onClose={() => setCustSheet(null)}
         onSaved={() => { setCustSheet(null); load(); onChanged?.() }}
+        onDeleted={() => { setCustSheet(null); setCustomer(""); load(); onChanged?.() }}
       />
     )}
     {confirmCancel && latest && (
@@ -1044,16 +975,6 @@ function Members({ customers, property, onError, onReceipt, onChanged }: {
         busy={acting}
         onClose={() => setConfirmCancel(false)}
         onConfirm={doCancel}
-      />
-    )}
-    {confirmDelCust && selected && (
-      <ConfirmAction
-        title={`${t("Delete")} ${selected.full_name}`}
-        description={t("This cannot be undone. If the customer has memberships, visits or bookings, the server will refuse.")}
-        confirmLabel={t("Delete")}
-        busy={acting}
-        onClose={() => setConfirmDelCust(false)}
-        onConfirm={doDeleteCust}
       />
     )}
     </>
@@ -1177,20 +1098,22 @@ function FacilitySheet({ facility, property, onClose, onSaved }: {
   const [opens, setOpens] = useState((facility?.opens ?? "").slice(0, 5))
   const [closes, setCloses] = useState((facility?.closes ?? "").slice(0, 5))
   const [slot, setSlot] = useState(String(facility?.slot_minutes ?? 0))
-  const [status, setStatus] = useState(facility?.status ?? "Open")
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState("")
+  const [confirmDel, setConfirmDel] = useState(false)
 
-  async function save() {
+  const payload = (status: string) => ({
+    property, facility_name: name.trim(), category,
+    capacity: Number(capacity) || 1, access, price: Number(price) || 0,
+    status, opens: opens || undefined, closes: closes || undefined,
+    slot_minutes: Number(slot) || 0, name: facility?.name,
+  })
+
+  async function runSave(status: string) {
     setBusy(true)
     setErr("")
     try {
-      await call("pms_master.recreation.save_facility", {
-        property, facility_name: name.trim(), category,
-        capacity: Number(capacity) || 1, access, price: Number(price) || 0,
-        status, opens: opens || undefined, closes: closes || undefined,
-        slot_minutes: Number(slot) || 0, name: facility?.name,
-      })
+      await call("pms_master.recreation.save_facility", payload(status))
       onSaved()
     } catch (e) {
       setErr(serverError(e))
@@ -1198,17 +1121,51 @@ function FacilitySheet({ facility, property, onClose, onSaved }: {
       setBusy(false)
     }
   }
+  const save = () => runSave(facility?.status ?? "Open")
+  const toggleStatus = () =>
+    runSave(facility?.status === "Open" ? "Maintenance" : "Open")
+  async function doDelete() {
+    if (!facility) return
+    setBusy(true)
+    setErr("")
+    try {
+      await call("pms_master.recreation.delete_facility", { name: facility.name })
+      onSaved()
+    } catch (e) {
+      setErr(serverError(e))
+    } finally {
+      setBusy(false)
+      setConfirmDel(false)
+    }
+  }
 
   return (
+    <>
     <Sheet
       title={facility ? t("Edit facility") : t("New facility")}
       onClose={onClose}
       footer={(
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
-          <Button variant="solid" disabled={busy || !name.trim()} onClick={save}>
-            <Check className="size-4" aria-hidden />{t("Save")}
-          </Button>
+        <div className="flex items-center justify-between">
+          <div className="flex gap-2">
+            {facility && (
+              <Button variant="ghost" disabled={busy} onClick={() => setConfirmDel(true)}>
+                <Trash2 className="size-4 text-rose-500" aria-hidden />{t("Delete")}
+              </Button>
+            )}
+            {facility && (
+              <Button variant="ghost" disabled={busy} onClick={toggleStatus}>
+                {facility.status === "Open"
+                  ? <><Ban className="size-4" aria-hidden />{t("Deactivate")}</>
+                  : <><Check className="size-4" aria-hidden />{t("Enable")}</>}
+              </Button>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={onClose}>{t("Cancel")}</Button>
+            <Button disabled={busy || !name.trim()} onClick={save}>
+              {busy ? t("Saving…") : t("Save")}
+            </Button>
+          </div>
         </div>
       )}
     >
@@ -1248,15 +1205,20 @@ function FacilitySheet({ facility, property, onClose, onSaved }: {
             <Input density="md" type="number" min={0} value={slot}
               onChange={(e) => setSlot(e.target.value)} />
           </Field>
-          <Field label={t("Status")}>
-            <Select density="md" value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="Open">{t("Open")}</option>
-              <option value="Maintenance">{t("Maintenance")}</option>
-            </Select>
-          </Field>
         </div>
       </div>
     </Sheet>
+    {facility && confirmDel && (
+      <ConfirmAction
+        title={`${t("Delete")} ${facility.facility_name}`}
+        description={t("This cannot be undone. If it is used by visits, bookings or treatments, the server will refuse — deactivate it instead.")}
+        confirmLabel={t("Delete")}
+        busy={busy}
+        onClose={() => setConfirmDel(false)}
+        onConfirm={doDelete}
+      />
+    )}
+    </>
   )
 }
 
@@ -1272,21 +1234,23 @@ function PlanSheet({ plan, property, facilities, onClose, onSaved }: {
   const [period, setPeriod] = useState(plan?.period ?? "Month")
   const [price, setPrice] = useState(String(plan?.price ?? 0))
   const [limit, setLimit] = useState(String(plan?.visit_limit ?? 0))
-  const [disabled, setDisabled] = useState(!!plan?.disabled)
   const [picked, setPicked] = useState<string[]>(
     plan?.facilities ?? (plan?.facility ? [plan.facility] : []))
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState("")
+  const [confirmDel, setConfirmDel] = useState(false)
 
-  async function save() {
+  const payload = (disabled: number) => ({
+    property, plan_name: name.trim(), period, price: Number(price) || 0,
+    visit_limit: Number(limit) || 0, facilities: JSON.stringify(picked),
+    disabled, name: plan?.name,
+  })
+
+  async function runSave(disabled: number) {
     setBusy(true)
     setErr("")
     try {
-      await call("pms_master.recreation.save_plan", {
-        property, plan_name: name.trim(), period, price: Number(price) || 0,
-        visit_limit: Number(limit) || 0, facilities: JSON.stringify(picked),
-        disabled: disabled ? 1 : 0, name: plan?.name,
-      })
+      await call("pms_master.recreation.save_plan", payload(disabled))
       onSaved()
     } catch (e) {
       setErr(serverError(e))
@@ -1294,17 +1258,50 @@ function PlanSheet({ plan, property, facilities, onClose, onSaved }: {
       setBusy(false)
     }
   }
+  const save = () => runSave(plan?.disabled ? 1 : 0)
+  const toggleDisabled = () => runSave(plan?.disabled ? 0 : 1)
+  async function doDelete() {
+    if (!plan) return
+    setBusy(true)
+    setErr("")
+    try {
+      await call("pms_master.recreation.delete_plan", { name: plan.name })
+      onSaved()
+    } catch (e) {
+      setErr(serverError(e))
+    } finally {
+      setBusy(false)
+      setConfirmDel(false)
+    }
+  }
 
   return (
+    <>
     <Sheet
       title={plan ? t("Edit plan") : t("New plan")}
       onClose={onClose}
       footer={(
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
-          <Button variant="solid" disabled={busy || !name.trim()} onClick={save}>
-            <Check className="size-4" aria-hidden />{t("Save")}
-          </Button>
+        <div className="flex items-center justify-between">
+          <div className="flex gap-2">
+            {plan && (
+              <Button variant="ghost" disabled={busy} onClick={() => setConfirmDel(true)}>
+                <Trash2 className="size-4 text-rose-500" aria-hidden />{t("Delete")}
+              </Button>
+            )}
+            {plan && (
+              <Button variant="ghost" disabled={busy} onClick={toggleDisabled}>
+                {plan.disabled
+                  ? <><Check className="size-4" aria-hidden />{t("Enable")}</>
+                  : <><Ban className="size-4" aria-hidden />{t("Disable")}</>}
+              </Button>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={onClose}>{t("Cancel")}</Button>
+            <Button disabled={busy || !name.trim()} onClick={save}>
+              {busy ? t("Saving…") : t("Save")}
+            </Button>
+          </div>
         </div>
       )}
     >
@@ -1340,28 +1337,35 @@ function PlanSheet({ plan, property, facilities, onClose, onSaved }: {
             </label>
           ))}
         </fieldset>
-        {plan && (
-          <label className="flex items-center gap-2 text-sm text-zinc-700">
-            <input type="checkbox" checked={disabled} onChange={(e) => setDisabled(e.target.checked)} />
-            {t("Disabled (cannot be sold)")}
-          </label>
-        )}
       </div>
     </Sheet>
+    {plan && confirmDel && (
+      <ConfirmAction
+        title={`${t("Delete")} ${plan.plan_name}`}
+        description={t("This cannot be undone. If memberships were sold on this plan, the server will refuse — disable it instead.")}
+        confirmLabel={t("Delete")}
+        busy={busy}
+        onClose={() => setConfirmDel(false)}
+        onConfirm={doDelete}
+      />
+    )}
+    </>
   )
 }
 
-function CustomerSheet({ customer, property, onClose, onSaved }: {
+function CustomerSheet({ customer, property, onClose, onSaved, onDeleted }: {
   customer: Customer | null
   property: string
   onClose: () => void
   onSaved: (name: string) => void
+  onDeleted?: () => void
 }) {
   const { t } = useT()
   const [fullName, setFullName] = useState(customer?.full_name ?? "")
   const [phone, setPhone] = useState(customer?.phone ?? "")
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState("")
+  const [confirmDel, setConfirmDel] = useState(false)
 
   async function save() {
     setBusy(true)
@@ -1377,17 +1381,41 @@ function CustomerSheet({ customer, property, onClose, onSaved }: {
       setBusy(false)
     }
   }
+  async function doDelete() {
+    if (!customer) return
+    setBusy(true)
+    setErr("")
+    try {
+      await call("pms_master.recreation.delete_customer", { name: customer.name })
+      onDeleted?.()
+    } catch (e) {
+      setErr(serverError(e))
+    } finally {
+      setBusy(false)
+      setConfirmDel(false)
+    }
+  }
 
   return (
+    <>
     <Sheet
       title={customer ? t("Edit customer") : t("New customer")}
       onClose={onClose}
       footer={(
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
-          <Button variant="solid" disabled={busy || !fullName.trim() || !phone.trim()} onClick={save}>
-            <Check className="size-4" aria-hidden />{t("Save")}
-          </Button>
+        <div className="flex items-center justify-between">
+          <div className="flex gap-2">
+            {customer && (
+              <Button variant="ghost" disabled={busy} onClick={() => setConfirmDel(true)}>
+                <Trash2 className="size-4 text-rose-500" aria-hidden />{t("Delete")}
+              </Button>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={onClose}>{t("Cancel")}</Button>
+            <Button disabled={busy || !fullName.trim() || !phone.trim()} onClick={save}>
+              {busy ? t("Saving…") : t("Save")}
+            </Button>
+          </div>
         </div>
       )}
     >
@@ -1402,6 +1430,17 @@ function CustomerSheet({ customer, property, onClose, onSaved }: {
         </Field>
       </div>
     </Sheet>
+    {customer && confirmDel && (
+      <ConfirmAction
+        title={`${t("Delete")} ${customer.full_name}`}
+        description={t("This cannot be undone. If the customer has memberships, visits or bookings, the server will refuse.")}
+        confirmLabel={t("Delete")}
+        busy={busy}
+        onClose={() => setConfirmDel(false)}
+        onConfirm={doDelete}
+      />
+    )}
+    </>
   )
 }
 
