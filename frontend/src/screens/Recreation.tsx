@@ -17,6 +17,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Button } from "../components/ui/button"
 import { PageHeader } from "../components/ui/page-header"
 import { Banner } from "../components/ui/toast"
+import { CardNetworkPicker } from "../components/CardNetworkPicker"
+import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
 import { Sheet } from "../components/ui/sheet"
 import { Dialog } from "../components/ui/dialog"
 import { Field } from "../components/ui/field"
@@ -25,7 +27,7 @@ import { downloadCsv } from "../lib/csv"
 import {
   Ban, BarChart3, CalendarCheck, Check, CloudFog, Columns3, CreditCard, Download, Dumbbell, Flame,
   Flower2, LayoutDashboard, LogIn, LogOut, MapPin, Pencil, Plus, Printer, QrCode,
-  RefreshCw, Sparkles, Trash2, Trophy, UserX, Users, Waves, X,
+  RefreshCw, Sparkles, Trash2, TriangleAlert, Trophy, UserX, Users, Waves, X,
 } from "lucide-react"
 
 const ADMIN = ["Hotel Admin", "System Manager", "Administrator"]
@@ -61,11 +63,21 @@ interface Plan {
   disabled?: number; facilities?: string[]; facility?: string | null
 }
 interface Customer { name: string; full_name: string; phone: string | null }
+interface ActiveMembership {
+  name: string; customer: string; plan: string; plan_name: string
+  starts_on: string; ends_on: string; visits_used: number
+}
+interface SaleInfo {
+  customerLabel: string; planLabel: string; amount: number
+  starts: string; ends: string; mode: string
+  cardNetwork?: string; cardLast4?: string; reference?: string
+}
 interface Desk {
   facilities: Facility[]
   visits: Visit[]
   plans: Plan[]
   customers: Customer[]
+  memberships?: ActiveMembership[]
 }
 interface Stay { name: string; guest_name: string }
 
@@ -183,6 +195,166 @@ function ExportColumns({ onExport, exportDisabled, open, onToggleOpen, columns, 
   )
 }
 
+/** Sell a membership: searchable customer picker, existing-subscription
+ *  warning, payment extras for Card/UPI like the other money screens.
+ *  One component, used on the Desk and on the Members tab. */
+function SellMembershipCard({ customers, plans, memberships, payModes, customer,
+  onCustomerChange, onNewCustomer, onSold }: {
+  customers: Customer[]
+  plans: Plan[]
+  memberships: ActiveMembership[]
+  payModes: string[]
+  customer: string
+  onCustomerChange: (id: string) => void
+  onNewCustomer: () => void
+  onSold: (receipt: string, info: SaleInfo) => void
+}) {
+  const { t } = useT()
+  const [query, setQuery] = useState("")
+  const [planSel, setPlanSel] = useState("")
+  const [mode, setMode] = useState("Cash")
+  const [network, setNetwork] = useState("")
+  const [last4, setLast4] = useState("")
+  const [reference, setReference] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState("")
+
+  const filteredCustomers = customers.filter((c) => {
+    const q = query.trim().toLowerCase()
+    return !q || `${c.full_name} ${c.phone ?? ""}`.toLowerCase().includes(q)
+  })
+  // a newly added/selected customer may be filtered out by the search text
+  useEffect(() => {
+    if (customer && !filteredCustomers.some((c) => c.name === customer)) setQuery("")
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customer])
+
+  const enabledPlans = plans.filter((pl) => !pl.disabled)
+  const planNow = enabledPlans.some((pl) => pl.name === planSel) ? planSel : enabledPlans[0]?.name ?? ""
+  const activeFor = memberships.filter((m) => m.customer === customer)
+  const samePlanActive = activeFor.some((m) => m.plan === planNow)
+  const selectedCustomer = customers.find((c) => c.name === customer)
+  const selectedPlan = plans.find((pl) => pl.name === planNow)
+  const cardBad = cardProblem(mode, network, last4)
+
+  async function sell() {
+    setBusy(true)
+    setErr("")
+    const refValue = reference.trim()
+    try {
+      const out = await call<{ name: string; starts_on: string; ends_on: string; amount: number; receipt?: string }>(
+        "pms_master.recreation.sell_membership", {
+          customer, plan: planNow, paid: 1, mode,
+          ...(refValue ? { payment_reference: refValue } : {}),
+          ...cardArgs(mode, network, last4),
+        })
+      setNetwork("")
+      setLast4("")
+      setReference("")
+      onSold(out.receipt ?? out.name, {
+        customerLabel: selectedCustomer ? customerLabel(selectedCustomer) : customer,
+        planLabel: selectedPlan ? `${selectedPlan.plan_name} · ${t(selectedPlan.period)}` : planNow,
+        amount: out.amount, starts: out.starts_on, ends: out.ends_on, mode,
+        cardNetwork: isCard(mode) ? network : undefined,
+        cardLast4: isCard(mode) ? last4 || undefined : undefined,
+        reference: refValue || undefined,
+      })
+    } catch (e) {
+      setErr(serverError(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader className="flex-wrap gap-x-4 gap-y-2">
+        <CardTitle>{t("Sell membership")}</CardTitle>
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchInput density="sm" className="w-56"
+            value={query}
+            placeholder={t("Name or phone…")}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              const needle = e.target.value.trim().toLowerCase()
+              if (customer && !customers.some(
+                (c) => c.name === customer && `${c.full_name} ${c.phone ?? ""}`.toLowerCase().includes(needle))) {
+                onCustomerChange("")
+              }
+            }}
+          />
+          <Button onClick={onNewCustomer}>
+            <Plus className="size-4" aria-hidden />{t("Add customer")}
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {err && <Banner kind="error">{err}</Banner>}
+        <Select density="md" value={customer} onChange={(e) => onCustomerChange(e.target.value)}>
+          <option value="">{t("Customer")}</option>
+          {filteredCustomers.map((c) => (
+            <option key={c.name} value={c.name}>{customerLabel(c)}</option>
+          ))}
+        </Select>
+        {query.trim() && filteredCustomers.length === 0 && (
+          <p className="text-xs text-zinc-500">{t("No matching customer. Add a new customer or clear the search.")}</p>
+        )}
+        {customer && activeFor.length > 0 && (
+          <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            <p className="flex items-center gap-1.5 font-medium">
+              <TriangleAlert className="size-4 shrink-0" aria-hidden />
+              {t("This customer already has a membership:")}
+            </p>
+            <ul className="mt-1 space-y-0.5">
+              {activeFor.map((m) => (
+                <li key={m.name} className="tabular-nums">
+                  {m.plan_name} · {t("until")} {m.ends_on} · {m.visits_used} {t("visits used")}
+                </li>
+              ))}
+            </ul>
+            {samePlanActive && (
+              <p className="mt-1 font-medium">
+                {t("This plan is already active — selling it again would overlap.")}
+              </p>
+            )}
+          </div>
+        )}
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Select density="md" value={planNow} onChange={(e) => setPlanSel(e.target.value)}>
+            <option value="">{t("Plan")}</option>
+            {enabledPlans.map((pl) => (
+              <option key={pl.name} value={pl.name}>{pl.plan_name} · {pl.period} · {fmtMoney(pl.price)}</option>
+            ))}
+          </Select>
+          <Select density="md" value={mode} onChange={(e) => setMode(e.target.value)}
+            aria-label={t("Paid by")}>
+            {payModes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
+          </Select>
+        </div>
+        {isCard(mode) && (
+          <CardNetworkPicker size="md" network={network} last4={last4}
+            onChange={(patch) => {
+              if (patch.network !== undefined) setNetwork(patch.network)
+              if (patch.last4 !== undefined) setLast4(patch.last4)
+            }} />
+        )}
+        {mode !== "Cash" && (
+          <Field label={t("Reference")}>
+            <Input density="md" value={reference}
+              onChange={(e) => setReference(e.target.value)}
+              placeholder={t("Card slip / transfer ref (optional)")} />
+          </Field>
+        )}
+        <Button variant="solid" disabled={busy || !customer || !planNow || samePlanActive || !!cardBad}
+          onClick={sell}>
+          <CreditCard className="size-4" aria-hidden />
+          {t("Sell membership")}
+        </Button>
+      </CardContent>
+    </Card>
+  )
+}
+
 export default function Recreation() {
   const { t } = useT()
   const { roles } = useAuth()
@@ -195,8 +367,6 @@ export default function Recreation() {
   const [facility, setFacility] = useState("")
   const [who, setWho] = useState("")
   const [comp, setComp] = useState(false)
-  const [plan, setPlan] = useState("")
-  const [memberQuery, setMemberQuery] = useState("")
   const [customer, setCustomer] = useState("")
   const [facQuery, setFacQuery] = useState("")
   const [facCategory, setFacCategory] = useState("")
@@ -215,6 +385,7 @@ export default function Recreation() {
   const [mode, setMode] = useState("Cash")
   const [scan, setScan] = useState("")
   const [receipt, setReceipt] = useState<string | null>(null)
+  const [saleInfo, setSaleInfo] = useState<SaleInfo | null>(null)
   const [tab, setTab] = useState<"desk" | "bookings" | "members" | "report">("desk")
   const payModes = ["Cash", "Card", ...locale().instant_payment_modes]
 
@@ -226,10 +397,6 @@ export default function Recreation() {
           d.facilities.some((f) => f.name === cur && f.status === "Open")
             ? cur
             : d.facilities.find((f) => f.status === "Open")?.name || "")
-        setPlan((cur) =>
-          d.plans.some((pl) => pl.name === cur && !pl.disabled)
-            ? cur
-            : d.plans.find((pl) => !pl.disabled)?.name || "")
         setCustomer((cur) => cur || d.customers[0]?.name || "")
       })
       .catch((e) => setError(serverError(e)))
@@ -247,7 +414,10 @@ export default function Recreation() {
     setError("")
     try {
       const out = await run() as { receipt?: string | null } | undefined
-      if (out && typeof out === "object" && out.receipt) setReceipt(out.receipt)
+      if (out && typeof out === "object" && out.receipt) {
+        setReceipt(out.receipt)
+        setSaleInfo(null)
+      }
       load()
     } catch (e) {
       setError(serverError(e))
@@ -315,11 +485,6 @@ export default function Recreation() {
     )
   }
 
-  const filteredCustomers = (desk?.customers ?? []).filter((c) => {
-    const q = memberQuery.trim().toLowerCase()
-    return !q || `${c.full_name} ${c.phone ?? ""}`.toLowerCase().includes(q)
-  })
-
   const guest = who.startsWith("res:")
   const TABS = [
     { id: "desk", label: "Desk", icon: LayoutDashboard },
@@ -336,7 +501,10 @@ export default function Recreation() {
         className="mb-4"
       />
       <div className="space-y-4">
-      {receipt && <Receipt name={receipt} onClose={() => setReceipt(null)} />}
+      {receipt && (
+        <ReceiptSheet name={receipt} sale={saleInfo}
+          onClose={() => { setReceipt(null); setSaleInfo(null) }} />
+      )}
       {error && <Banner kind="error">{error}</Banner>}
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" role="tablist">
         {TABS.map((x) => (
@@ -367,8 +535,11 @@ export default function Recreation() {
           customers={desk.customers} admin={admin} onError={setError} onReceipt={setReceipt} />
       )}
       {tab === "members" && desk && (
-        <Members customers={desk.customers} property={property} onError={setError}
-          onReceipt={setReceipt} onChanged={load} />
+        <Members customers={desk.customers} property={property} plans={desk.plans}
+          memberships={desk.memberships ?? []} payModes={payModes}
+          customer={customer} onCustomerChange={setCustomer}
+          onError={setError} onReceipt={setReceipt} onChanged={load}
+          onSoldReceipt={(name, info) => { setReceipt(name); setSaleInfo(info); load() }} />
       )}
       {tab === "report" && <Report property={property} onError={setError} />}
       {tab === "desk" && <>
@@ -479,56 +650,16 @@ export default function Recreation() {
           </CardContent>
         </Card>
       )}
-      <Card>
-        <CardHeader className="flex-wrap gap-x-4 gap-y-2">
-          <CardTitle>{t("Sell membership")}</CardTitle>
-          <div className="flex flex-wrap items-center gap-2">
-            <SearchInput density="sm" className="w-56"
-              value={memberQuery}
-              placeholder={t("Name or phone…")}
-              onChange={(e) => {
-                setMemberQuery(e.target.value)
-                const needle = e.target.value.trim().toLowerCase()
-                if (customer && !(desk?.customers ?? []).some(
-                  (c) => c.name === customer && `${c.full_name} ${c.phone ?? ""}`.toLowerCase().includes(needle))) {
-                  setCustomer("")
-                }
-              }}
-            />
-            <Button onClick={() => setCustomerSheet("new")}>
-              <Plus className="size-4" aria-hidden />{t("Add customer")}
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="grid gap-2 sm:grid-cols-3">
-            <Select density="md" value={customer} onChange={(e) => setCustomer(e.target.value)}>
-              <option value="">{t("Customer")}</option>
-              {filteredCustomers.map((c) => (
-                <option key={c.name} value={c.name}>{customerLabel(c)}</option>
-              ))}
-            </Select>
-            <Select density="md" value={plan} onChange={(e) => setPlan(e.target.value)}>
-              <option value="">{t("Plan")}</option>
-              {(desk?.plans ?? []).filter((pl) => !pl.disabled).map((pl) => (
-                <option key={pl.name} value={pl.name}>{pl.plan_name} · {pl.period} · {fmtMoney(pl.price)}</option>
-              ))}
-            </Select>
-            <Select density="md" value={mode} onChange={(e) => setMode(e.target.value)}
-              aria-label={t("Paid by")}>
-              {payModes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
-            </Select>
-          </div>
-          {memberQuery.trim() && filteredCustomers.length === 0 && (
-            <p className="text-xs text-zinc-500">{t("No matching customer. Add a new customer or clear the search.")}</p>
-          )}
-          <Button variant="solid" disabled={busy || !customer || !plan}
-            onClick={() => act(() => call("pms_master.recreation.sell_membership", { customer, plan, paid: 1, mode }))}>
-            <CreditCard className="size-4" aria-hidden />
-            {t("Sell membership")}
-          </Button>
-        </CardContent>
-      </Card>
+      <SellMembershipCard
+        customers={desk?.customers ?? []}
+        plans={desk?.plans ?? []}
+        memberships={desk?.memberships ?? []}
+        payModes={payModes}
+        customer={customer}
+        onCustomerChange={setCustomer}
+        onNewCustomer={() => setCustomerSheet("new")}
+        onSold={(name, info) => { setReceipt(name); setSaleInfo(info); load() }}
+      />
       {admin && (
         <>
         <Card>
@@ -712,7 +843,7 @@ export default function Recreation() {
             const wasNew = customerSheet === "new"
             setCustomerSheet(null)
             load()
-            if (wasNew) { setMemberQuery(""); setCustomer(savedName) }
+            if (wasNew) setCustomer(savedName)
           }}
         />
       )}
@@ -1117,18 +1248,24 @@ interface LedgerRow {
 interface Ledger { full_name: string; entries: LedgerRow[]; charged: number; paid: number; owed: number }
 
 /** One member: their QR pass, renewal and the membership ledger. */
-function Members({ customers, property, onError, onReceipt, onChanged }: {
+function Members({ customers, property, plans, memberships, payModes, customer,
+  onCustomerChange, onError, onReceipt, onChanged, onSoldReceipt }: {
   customers: Customer[]
   property: string
+  plans: Plan[]
+  memberships: ActiveMembership[]
+  payModes: string[]
+  customer: string
+  onCustomerChange: (id: string) => void
   onError: (e: string) => void
   onReceipt: (name: string) => void
   onChanged?: () => void
+  onSoldReceipt?: (name: string, info: SaleInfo) => void
 }) {
   const { t } = useT()
-  const [customer, setCustomer] = useState("")
   const [ledger, setLedger] = useState<Ledger | null>(null)
   const [pass, setPass] = useState<{ code: string; qr: string } | null>(null)
-  const [custSheet, setCustSheet] = useState<Customer | null>(null)
+  const [custSheet, setCustSheet] = useState<Customer | "new" | null>(null)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [acting, setActing] = useState(false)
 
@@ -1156,10 +1293,20 @@ function Members({ customers, property, onError, onReceipt, onChanged }: {
     }
   }
   return (
-    <>
+    <div className="space-y-4">
+    <SellMembershipCard
+      customers={customers}
+      plans={plans}
+      memberships={memberships}
+      payModes={payModes}
+      customer={customer}
+      onCustomerChange={onCustomerChange}
+      onNewCustomer={() => setCustSheet("new")}
+      onSold={(name, info) => { onSoldReceipt?.(name, info); load() }}
+    />
     <Card>
       <CardContent className="space-y-3 text-sm">
-        <Select density="md" value={customer} onChange={(e) => setCustomer(e.target.value)} aria-label={t("Customer")}>
+        <Select density="md" value={customer} onChange={(e) => onCustomerChange(e.target.value)} aria-label={t("Customer")}>
           <option value="">{t("Customer")}</option>
           {customers.map((c) => <option key={c.name} value={c.name}>{customerLabel(c)}</option>)}
         </Select>
@@ -1245,12 +1392,18 @@ function Members({ customers, property, onError, onReceipt, onChanged }: {
     </Card>
     {custSheet && (
       <CustomerSheet
-        key={custSheet.name}
-        customer={custSheet}
+        key={custSheet === "new" ? "new" : custSheet.name}
+        customer={custSheet === "new" ? null : custSheet}
         property={property}
         onClose={() => setCustSheet(null)}
-        onSaved={() => { setCustSheet(null); load(); onChanged?.() }}
-        onDeleted={() => { setCustSheet(null); setCustomer(""); load(); onChanged?.() }}
+        onSaved={(savedName) => {
+          const wasNew = custSheet === "new"
+          setCustSheet(null)
+          load()
+          onChanged?.()
+          if (wasNew) onCustomerChange(savedName)
+        }}
+        onDeleted={() => { setCustSheet(null); onCustomerChange(""); load(); onChanged?.() }}
       />
     )}
     {confirmCancel && latest && (
@@ -1263,7 +1416,7 @@ function Members({ customers, property, onError, onReceipt, onChanged }: {
         onConfirm={doCancel}
       />
     )}
-    </>
+    </div>
   )
 }
 
@@ -1764,29 +1917,62 @@ interface ReceiptData {
   property: { property_name?: string; address?: string; city?: string }
 }
 
-/** A walk-in's or a membership's receipt, to print. Not a tax invoice. */
-function Receipt({ name, onClose }: { name: string; onClose: () => void }) {
+/** A walk-in's or a membership's receipt, in a right-side panel
+ *  (not a tax invoice). Membership sales pass the sale details so
+ *  the panel shows the plan, validity and payment extras too. */
+function ReceiptSheet({ name, sale, onClose }: { name: string; sale: SaleInfo | null; onClose: () => void }) {
   const { t } = useT()
   const [r, setR] = useState<ReceiptData | null>(null)
   useEffect(() => { call<ReceiptData>("pms_master.recreation.receipt", { name }).then(setR).catch(() => setR(null)) }, [name])
-  if (!r) return null
+  if (!r && !sale) return null
+  const rows: [string, string][] = sale
+    ? [
+        [t("Customer"), sale.customerLabel],
+        [t("Plan"), sale.planLabel],
+        [t("Valid"), `${sale.starts} – ${sale.ends}`],
+        [t("Amount"), fmtMoney(sale.amount)],
+        [t("Paid by"), t(sale.mode)],
+        ...(sale.cardNetwork
+          ? [[t("Card"), `${sale.cardNetwork}${sale.cardLast4 ? ` ····${sale.cardLast4}` : ""}`] as [string, string]]
+          : []),
+        ...(sale.reference ? [[t("Reference"), sale.reference] as [string, string]] : []),
+      ]
+    : r
+      ? [
+          [t("Receipt"), r.number],
+          [t("Date"), r.date],
+          [t("Who"), r.who],
+          [t("Item"), r.item],
+          [t("Amount"), fmtMoney(r.amount)],
+          [t("Paid by"), t(r.paid_by)],
+        ]
+      : []
   return (
-    <div className="rounded-2xl border border-zinc-300 bg-white p-4 text-sm print:border-0">
-      <div className="font-semibold">{r.property.property_name}</div>
-      <div className="text-xs text-zinc-500">{[r.property.address, r.property.city].filter(Boolean).join(", ")}</div>
-      <div className="mt-2 flex justify-between"><span>{t("Receipt")} {r.number}</span><span>{r.date}</span></div>
-      <div className="mt-1">{r.who}</div>
-      <div className="mt-1 flex justify-between"><span>{r.item}</span><b className="tabular-nums">{fmtMoney(r.amount)}</b></div>
-      <div className="text-zinc-500">{t("Paid by {v0}", { v0: t(r.paid_by) })}</div>
-      <p className="mt-2 text-xs text-zinc-500">{r.note}</p>
-      <div className="mt-3 flex gap-2 print:hidden">
-        <Button variant="ghost" size="sm" onClick={() => window.print()}>
-          <Printer className="size-4" aria-hidden />{t("Print")}
-        </Button>
-        <Button variant="ghost" size="sm" onClick={onClose}>
-          <X className="size-4" aria-hidden />{t("Close")}
-        </Button>
+    <Sheet
+      title={sale ? t("Membership sold") : t("Receipt")}
+      description={r?.property.property_name}
+      onClose={onClose}
+      footer={(
+        <div className="flex items-center justify-between">
+          <span />
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={onClose}>{t("Close")}</Button>
+            <Button onClick={() => window.print()}>
+              <Printer className="size-4" aria-hidden />{t("Print")}
+            </Button>
+          </div>
+        </div>
+      )}
+    >
+      <div className="space-y-2">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex items-baseline justify-between gap-3 text-sm">
+            <span className="text-zinc-500">{k}</span>
+            <span className="text-right font-medium">{v}</span>
+          </div>
+        ))}
+        <p className="pt-2 text-xs text-zinc-500">{r?.note ?? t("Receipt. Not a tax invoice.")}</p>
       </div>
-    </div>
+    </Sheet>
   )
 }
