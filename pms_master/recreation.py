@@ -163,7 +163,7 @@ def desk(property: str) -> dict:
 		for m in frappe.get_all(
 			"Recreation Membership", filters={"property": property},
 			fields=["name", "customer", "plan", "plan_name", "starts_on", "ends_on",
-			        "visits_used", "status", "paid"],
+			        "visits_used", "status", "paid", "amount"],
 			order_by="ends_on desc")
 	]
 	return {"facilities": facilities, "visits": visits, "plans": plans,
