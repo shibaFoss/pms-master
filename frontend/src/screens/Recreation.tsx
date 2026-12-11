@@ -57,6 +57,7 @@ interface Visit {
   who: string
   payment_mode: string
   amount: number
+  stale?: boolean
 }
 interface Plan {
   name: string; plan_name: string; period: string; price: number; visit_limit: number
@@ -73,6 +74,7 @@ interface SaleInfo {
   customerLabel: string; planLabel: string; amount: number
   starts: string; ends: string; mode: string
   cardNetwork?: string; cardLast4?: string; reference?: string
+  taxAmount?: number; grossAmount?: number
 }
 interface Desk {
   facilities: Facility[]
@@ -81,6 +83,7 @@ interface Desk {
   customers: Customer[]
   memberships?: ActiveMembership[]
   stays?: Stay[]
+  services_gst_rate?: number
 }
 interface Stay {
   name: string; guest_name: string; guest?: string | null; phone?: string | null
@@ -317,7 +320,7 @@ function MembershipSummary({ memberships, customer, plans, onRenew, onCancel }: 
 /** Sell a membership: searchable customer picker, existing-subscription
  *  warning, payment extras for Card/UPI like the other money screens.
  *  One component, used on the Desk and on the Members tab. */
-function SellMembershipForm({ customers, plans, memberships, facilities, payModes, customer, onSold }: {
+function SellMembershipForm({ customers, plans, memberships, facilities, payModes, customer, onSold, servicesRate }: {
   customers: Customer[]
   plans: Plan[]
   memberships: ActiveMembership[]
@@ -325,6 +328,7 @@ function SellMembershipForm({ customers, plans, memberships, facilities, payMode
   payModes: string[]
   customer: string
   onSold: (receipt: string, info: SaleInfo) => void
+  servicesRate?: number
 }) {
   const { t } = useT()
   const [planSel, setPlanSel] = useState("")
@@ -365,7 +369,7 @@ function SellMembershipForm({ customers, plans, memberships, facilities, payMode
     setErr("")
     const refValue = reference.trim()
     try {
-      const out = await call<{ name: string; starts_on: string; ends_on: string; amount: number; receipt?: string }>(
+      const out = await call<{ name: string; starts_on: string; ends_on: string; amount: number; tax_amount?: number; gross_amount?: number; receipt?: string }>(
         "pms_master.recreation.sell_membership", {
           customer, plan: planNow, starts_on: sellStart, paid: 1, mode,
           ...(refValue ? { payment_reference: refValue } : {}),
@@ -378,6 +382,7 @@ function SellMembershipForm({ customers, plans, memberships, facilities, payMode
         customerLabel: selectedCustomer ? customerLabel(selectedCustomer) : customer,
         planLabel: selectedPlan ? `${selectedPlan.plan_name} · ${t(selectedPlan.period)}` : planNow,
         amount: out.amount, starts: out.starts_on, ends: out.ends_on, mode,
+        taxAmount: out.tax_amount, grossAmount: out.gross_amount,
         cardNetwork: isCard(mode) ? network : undefined,
         cardLast4: isCard(mode) ? last4 || undefined : undefined,
         reference: refValue || undefined,
@@ -426,6 +431,15 @@ function SellMembershipForm({ customers, plans, memberships, facilities, payMode
           {payModes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
         </Select>
       </div>
+      {selectedPlan && servicesRate != null && (
+        <p className="text-sm font-medium text-zinc-800">
+          {t("{net} + {tax} GST = {gross} payable", {
+            net: fmtMoney(selectedPlan.price),
+            tax: fmtMoney(Math.round(selectedPlan.price * servicesRate) / 100),
+            gross: fmtMoney(selectedPlan.price + Math.round(selectedPlan.price * servicesRate) / 100),
+          })}
+        </p>
+      )}
       {selectedPlan && (
         <p className="text-sm text-zinc-600">
           {fmtMoney(selectedPlan.price)} · {t(selectedPlan.period)} · {selectedPlan.visit_limit ? `${selectedPlan.visit_limit} ${t("visits")}` : t("Unlimited")}
@@ -911,6 +925,18 @@ export default function Recreation() {
   )
 
   const guest = who.startsWith("res:")
+  const wizTaxRate = desk?.services_gst_rate ?? 0
+  const wizTaxOn = (net: number) => Math.round(net * wizTaxRate) / 100
+  const wizTaxText = (() => {
+    if (!wizFac || !wizTaxRate) return ""
+    if (guest) {
+      if (wizFac.access === "Complimentary" || !wizFac.price || wizCompEff) return ""
+      return fmtMoney(wizTaxOn(wizFac.price))
+    }
+    if (wizCovering) return ""
+    const net = payChoice === "sell" ? (wizSellPlanObj?.price ?? 0) : wizFac.price
+    return net ? fmtMoney(wizTaxOn(net)) : ""
+  })()
   const TABS = [
     { id: "desk", label: "Desk", icon: LayoutDashboard },
     { id: "facilities", label: "Facilities", icon: BedDouble },
@@ -963,7 +989,7 @@ export default function Recreation() {
           admin={admin} onError={setError} onReceipt={setReceipt} />
       )}
       {tab === "members" && desk && (
-        <Members customers={desk.customers} property={property} plans={desk.plans}
+        <Members customers={desk.customers} property={property} plans={desk.plans} servicesRate={desk.services_gst_rate}
           memberships={desk.memberships ?? []} facilities={desk.facilities} payModes={payModes}
           customer={customer} onCustomerChange={setCustomer}
           onError={setError} onReceipt={setReceipt} onChanged={load}
@@ -1181,7 +1207,7 @@ export default function Recreation() {
                         <span className="block truncate text-sm font-medium text-zinc-900">{f.facility_name}</span>
                         <span className="block truncate text-xs text-zinc-500">
                           {f.category} · {f.inside}/{f.capacity} · {t(f.access)}
-                          {f.price ? ` · ${fmtMoney(f.price)}` : ""}
+                          {f.price ? ` · ${fmtMoney(f.price)} + ${t("GST")}` : ""}
                           {f.inside >= f.capacity ? ` · ${t("Full")}` : f.status !== "Open"
                             ? ` · ${t(f.status)}`
                             : f.open_now != null
@@ -1312,6 +1338,12 @@ export default function Recreation() {
                     <span className="text-zinc-500">{t("Charge")}</span>
                     <span className="text-right font-medium">{wizChargeText}</span>
                   </div>
+                  {wizTaxText && (
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="text-zinc-500">{t("GST")}</span>
+                      <span className="text-right font-medium">{wizTaxText}</span>
+                    </div>
+                  )}
                 </div>
                 {guest && (
                   <div className="space-y-3">
@@ -1509,7 +1541,10 @@ export default function Recreation() {
                 <li key={v.name} className="flex items-center justify-between gap-2 rounded-xl border border-zinc-200 px-3 py-2 text-sm">
                   <div className="min-w-0">
                     <div className="truncate font-medium">{v.who}</div>
-                    <div className="text-zinc-500">{v.facility_name} · {v.payment_mode}{v.amount ? ` · ${fmtMoney(v.amount)}` : ""}</div>
+                    <div className="text-zinc-500">
+                      {v.facility_name} · {v.payment_mode}{v.amount ? ` · ${fmtMoney(v.amount)}` : ""}
+                      {v.stale && <span className="font-medium text-amber-700"> · {t("Still open")}</span>}
+                    </div>
                   </div>
                   <Button variant="outline" size="sm" disabled={busy}
                     onClick={() => act(() => call("pms_master.recreation.check_out", { visit: v.name }))}>
@@ -1870,7 +1905,7 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
               <div className="grid gap-2 sm:grid-cols-3">
                 <Input density="md" placeholder={t("Treatment name")} value={newTreatment} onChange={(e) => setNewTreatment(e.target.value)}/>
                 <Input density="md" placeholder={t("Minutes")} value={newMinutes} onChange={(e) => setNewMinutes(e.target.value)}/>
-                <Input density="md" placeholder={t("Price")} value={newPrice} onChange={(e) => setNewPrice(e.target.value)}/>
+                <Input density="md" placeholder={t("Price {cur} (excl. GST)", { cur: cur() })} value={newPrice} onChange={(e) => setNewPrice(e.target.value)}/>
               </div>
               {editingTreatment && (
                 <Select density="md" value={treatFacility || facility} onChange={(e) => setTreatFacility(e.target.value)} aria-label={t("Facility")}>
@@ -1961,10 +1996,11 @@ interface Ledger { full_name: string; entries: LedgerRow[]; charged: number; pai
 
 /** One member: their QR pass, renewal and the membership ledger. */
 function Members({ customers, property, plans, memberships, facilities, payModes, customer,
-  onCustomerChange, onError, onReceipt, onChanged, onSoldReceipt }: {
+  onCustomerChange, onError, onReceipt, onChanged, onSoldReceipt, servicesRate }: {
   customers: Customer[]
   property: string
   facilities: Facility[]
+  servicesRate?: number
   plans: Plan[]
   memberships: ActiveMembership[]
   payModes: string[]
@@ -2357,6 +2393,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
           <div className="space-y-2 border-t border-zinc-100 pt-3">
             <h3 className="text-sm font-semibold">{t("Sell membership")}</h3>
             <SellMembershipForm
+              servicesRate={servicesRate}
               customers={customers}
               plans={plans}
               memberships={memberships}
@@ -2614,7 +2651,7 @@ function FacilitySheet({ facility, property, onClose, onSaved }: {
             <Input density="md" type="number" min={1} value={capacity}
               onChange={(e) => setCapacity(e.target.value)} />
           </Field>
-          <Field label={t("Price {cur}", { cur: cur() })}>
+          <Field label={t("Price {cur} (excl. GST)", { cur: cur() })}>
             <Input density="md" type="number" min={0} value={price}
               onChange={(e) => setPrice(e.target.value)} />
           </Field>
@@ -2740,7 +2777,7 @@ function PlanSheet({ plan, property, facilities, onClose, onSaved }: {
                 <option key={p} value={p}>{t(p)}</option>)}
             </Select>
           </Field>
-          <Field label={t("Price {cur}", { cur: cur() })} required>
+          <Field label={t("Price {cur} (excl. GST)", { cur: cur() })} required>
             <Input density="md" type="number" min={0} value={price}
               onChange={(e) => setPrice(e.target.value)} />
           </Field>
@@ -2898,6 +2935,7 @@ function ConfirmAction({ title, description, confirmLabel, busy, onClose, onConf
 
 interface ReceiptData {
   number: string; who: string; item: string; date: string; amount: number; paid_by: string; note: string
+  tax_amount?: number
   property: { property_name?: string; address?: string; city?: string }
 }
 
@@ -2915,6 +2953,9 @@ function ReceiptSheet({ name, sale, onClose }: { name: string; sale: SaleInfo | 
         [t("Plan"), sale.planLabel],
         [t("Valid"), `${sale.starts} – ${sale.ends}`],
         [t("Amount"), fmtMoney(sale.amount)],
+        ...(sale.taxAmount
+          ? [[t("GST"), fmtMoney(sale.taxAmount)] as [string, string], [t("Total"), fmtMoney(sale.grossAmount ?? sale.amount + sale.taxAmount)] as [string, string]]
+          : []),
         [t("Paid by"), t(sale.mode)],
         ...(sale.cardNetwork
           ? [[t("Card"), `${sale.cardNetwork}${sale.cardLast4 ? ` ····${sale.cardLast4}` : ""}`] as [string, string]]
@@ -2928,6 +2969,9 @@ function ReceiptSheet({ name, sale, onClose }: { name: string; sale: SaleInfo | 
           [t("Who"), r.who],
           [t("Item"), r.item],
           [t("Amount"), fmtMoney(r.amount)],
+          ...(r.tax_amount
+            ? [[t("GST"), fmtMoney(r.tax_amount)] as [string, string], [t("Total"), fmtMoney(r.amount + r.tax_amount)] as [string, string]]
+            : []),
           [t("Paid by"), t(r.paid_by)],
         ]
       : []
