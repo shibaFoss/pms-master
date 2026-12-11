@@ -512,12 +512,7 @@ export default function Recreation() {
         <Card>
           <CardHeader className="flex-wrap gap-x-4 gap-y-2">
             <CardTitle>{t("Facilities")}</CardTitle>
-            <Button onClick={() => setFacSheet("new")}>
-              <Plus className="size-4" aria-hidden />{t("Add facility")}
-            </Button>
-          </CardHeader>
-          <CardContent>
-            <div className="mb-4 flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <SearchInput density="sm" className="w-56"
                 value={facQuery}
                 onChange={(e) => setFacQuery(e.target.value)}
@@ -547,7 +542,12 @@ export default function Recreation() {
                 hidden={hiddenFacCols}
                 onToggleCol={(id) => toggleColIn(setHiddenFacCols, FAC_COLS_KEY, FACILITY_COLUMNS.length, id)}
               />
+              <Button onClick={() => setFacSheet("new")}>
+                <Plus className="size-4" aria-hidden />{t("Add facility")}
+              </Button>
             </div>
+          </CardHeader>
+          <CardContent>
             {filteredFacs.length ? (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -591,12 +591,7 @@ export default function Recreation() {
         <Card>
           <CardHeader className="flex-wrap gap-x-4 gap-y-2">
             <CardTitle>{t("Membership plans")}</CardTitle>
-            <Button onClick={() => setPlanSheet("new")}>
-              <Plus className="size-4" aria-hidden />{t("Add plan")}
-            </Button>
-          </CardHeader>
-          <CardContent>
-            <div className="mb-4 flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <SearchInput density="sm" className="w-56"
                 value={planQuery}
                 onChange={(e) => setPlanQuery(e.target.value)}
@@ -618,7 +613,12 @@ export default function Recreation() {
                 hidden={hiddenPlanCols}
                 onToggleCol={(id) => toggleColIn(setHiddenPlanCols, PLAN_COLS_KEY, PLAN_COLUMNS.length, id)}
               />
+              <Button onClick={() => setPlanSheet("new")}>
+                <Plus className="size-4" aria-hidden />{t("Add plan")}
+              </Button>
             </div>
+          </CardHeader>
+          <CardContent>
             {filteredPlans.length ? (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
