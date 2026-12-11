@@ -16,7 +16,10 @@
   "amount",
   "paid",
   "payment_mode",
-  "renewed_from"
+  "renewed_from",
+  "visit_limit",
+  "facilities",
+  "facilities_snapshot"
  ],
  "fields": [
   {
@@ -103,6 +106,27 @@
    "label": "Renewal Of",
    "options": "Recreation Membership",
    "read_only": 1
+  },
+  {
+   "fieldname": "visit_limit",
+   "fieldtype": "Int",
+   "label": "Visit Limit",
+   "description": "Snapshot of the plan's visit limit when sold (0 = unlimited). Later plan edits do not change sold memberships.",
+   "default": "0"
+  },
+  {
+   "fieldname": "facilities",
+   "fieldtype": "Table",
+   "label": "Facilities",
+   "description": "Snapshot of the facilities this membership opens, taken when sold.",
+   "options": "Recreation Plan Facility"
+  },
+  {
+   "fieldname": "facilities_snapshot",
+   "fieldtype": "Check",
+   "label": "Facilities Snapshot",
+   "description": "1 once facilities/visit_limit were snapshotted at sale (or backfilled).",
+   "default": "0"
   }
  ],
  "links": [],

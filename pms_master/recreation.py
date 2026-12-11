@@ -98,6 +98,24 @@ def plan_facilities(plan: str) -> list[str]:
 	return sorted({*rows, *([one] if one else [])})
 
 
+def _membership_facilities(membership: str, plan: str) -> list[str]:
+	"""Facilities a membership opens: the snapshot taken at sale when present,
+	else the plan's live facilities (legacy rows before snapshots existed)."""
+	if frappe.db.get_value("Recreation Membership", membership, "facilities_snapshot"):
+		return sorted(frappe.get_all(
+			"Recreation Plan Facility", pluck="facility",
+			filters={"parent": membership, "parenttype": "Recreation Membership"}))
+	return plan_facilities(plan)
+
+
+def _membership_limit(membership_row, plan: str) -> int:
+	"""Visit limit for a membership: snapshot at sale when present, else the
+	plan's live limit (legacy rows)."""
+	if cint(membership_row.get("facilities_snapshot")):
+		return cint(membership_row.get("visit_limit"))
+	return cint(frappe.db.get_value("Recreation Plan", plan, "visit_limit"))
+
+
 def _covering(customer: str, facility, today: str):
 	"""The membership this visit uses: a plan for this facility before an
 	every-facility plan, then the one ending soonest (a day pass before a
@@ -111,17 +129,17 @@ def _covering(customer: str, facility, today: str):
 			"starts_on": ["<=", today],
 			"ends_on": [">=", today],
 		},
-		fields=["name", "plan", "visits_used", "ends_on"])
+		fields=["name", "plan", "visits_used", "ends_on", "visit_limit", "facilities_snapshot"])
 	best = []
 	for row in rows:
 		plan = frappe.db.get_value(
 			"Recreation Plan", row.plan, ["visit_limit", "property"], as_dict=True)
 		if not plan or plan.property != facility.property:
 			continue
-		opens = plan_facilities(row.plan)
+		opens = _membership_facilities(row.name, row.plan)
 		if opens and facility.name not in opens:
 			continue
-		limit = int(plan.visit_limit or 0)
+		limit = _membership_limit(row, row.plan)
 		if limit and int(row.visits_used or 0) >= limit:
 			continue
 		best.append((0 if opens else 1, str(row.ends_on), row.name, row))
@@ -159,11 +177,13 @@ def desk(property: str) -> dict:
 		fields=["name", "full_name", "phone", "creation"],
 		order_by="modified desc", limit=200)
 	memberships = [
-		{**m, "starts_on": str(m.starts_on), "ends_on": str(m.ends_on)}
+		{**m, "starts_on": str(m.starts_on), "ends_on": str(m.ends_on),
+		 "facilities": _membership_facilities(m.name, m.plan)}
 		for m in frappe.get_all(
 			"Recreation Membership", filters={"property": property},
 			fields=["name", "customer", "plan", "plan_name", "starts_on", "ends_on",
-			        "visits_used", "status", "paid", "amount"],
+			        "visits_used", "status", "paid", "amount", "visit_limit",
+			        "facilities_snapshot"],
 			order_by="ends_on desc")
 	]
 	stay_rows = frappe.get_all(
@@ -379,17 +399,19 @@ def _blocking_membership(customer, plan_doc, start, end):
 	for other in frappe.get_all(
 			"Recreation Membership",
 			filters={"customer": customer, "status": "Active", "paid": 1},
-			fields=["name", "plan", "plan_name", "starts_on", "ends_on", "visits_used"]):
+			fields=["name", "plan", "plan_name", "starts_on", "ends_on", "visits_used",
+			        "visit_limit", "facilities_snapshot"]):
 		if not (getdate(other.starts_on) <= end and getdate(other.ends_on) >= start):
 			continue
 		cand = frappe.db.get_value("Recreation Plan", other.plan,
 		                           ["period", "visit_limit", "property"], as_dict=True)
 		if not cand or cand.property != plan_doc.property:
 			continue
-		cand_facs = set(plan_facilities(other.plan))
+		cand_facs = set(_membership_facilities(other.name, other.plan))
 		if new_facs and cand_facs and not (new_facs & cand_facs):
 			continue
-		exhausted = cint(cand.visit_limit) and cint(other.visits_used) >= cint(cand.visit_limit)
+		limit = _membership_limit(other, other.plan)
+		exhausted = limit and cint(other.visits_used) >= limit
 		if not exhausted:
 			return other, "covering"
 		if cand.period in LONG_PERIODS and plan_doc.period in LONG_PERIODS:
@@ -435,6 +457,9 @@ def _sell(customer, plan, starts_on, paid, mode, renewed_from=None,
 		"paid": 1 if cint(paid) else 0,
 		"payment_mode": (mode or "Cash") if cint(paid) else None,
 		"renewed_from": renewed_from,
+		"visit_limit": cint(plan_doc.visit_limit),
+		"facilities": [{"facility": f} for f in plan_facilities(plan)],
+		"facilities_snapshot": 1,
 	}).insert()
 	if doc.paid:
 		ref = f"Membership {doc.name}"
@@ -1175,8 +1200,9 @@ def membership_ledger(customer: str) -> dict:
 	for m in frappe.get_all(
 			"Recreation Membership", filters={"customer": customer},
 			fields=["name", "plan", "plan_name", "starts_on", "ends_on", "status",
-			        "amount", "paid", "payment_mode", "renewed_from", "creation", "visits_used"]):
-		limits[m.name] = cint(frappe.db.get_value("Recreation Plan", m.plan, "visit_limit"))
+			        "amount", "paid", "payment_mode", "renewed_from", "creation", "visits_used",
+		        "visit_limit", "facilities_snapshot"]):
+		limits[m.name] = _membership_limit(m, m.plan)
 		used_count = cint(m.visits_used)
 		rows.append({"at": str(m.starts_on), "kind": "Renewal" if m.renewed_from else "Membership",
 		             "ref": m.name, "detail": f"{m.plan_name} {m.starts_on} - {m.ends_on}",

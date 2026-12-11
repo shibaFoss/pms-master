@@ -456,6 +456,43 @@ class RecreationPhaseTwoTest(RecreationBase):
 			recreation.check_in(self.gym.name, reservation=self.stay.name)
 		recreation.check_out(gv["name"])
 
+	def test_coverage_snapshot_survives_plan_edits(self):
+		pool = frappe.get_doc({
+			"doctype": "Recreation Facility", "property": PROP_A,
+			"facility_name": "UT Snap Pool", "category": "Pool", "capacity": 5,
+			"access": "Both", "price": 300, "status": "Open",
+		}).insert(ignore_permissions=True)
+		who = self.customer("UT Snap")
+		plan = recreation.save_plan(PROP_A, "UT Snap Plan", "Month", 800, visit_limit=1,
+		                            facilities=[self.gym.name])["name"]
+		recreation.sell_membership(who, plan, starts_on=TODAY)
+		visit = recreation.check_in(self.gym.name, customer=who)
+		self.assertEqual(visit["payment_mode"], "Membership")
+		recreation.check_out(visit["name"])
+		# editing the plan afterwards must not rewrite the sold membership:
+		# snapshot limit (1, now used up) still applies at the gym...
+		recreation.save_plan(PROP_A, "UT Snap Plan", "Month", 800, visit_limit=99,
+		                     facilities=[pool.name], name=plan)
+		again = recreation.check_in(self.gym.name, customer=who)
+		self.assertEqual(again["payment_mode"], "Cash")
+		recreation.check_out(again["name"])
+		# ...and the snapshot facility list is still gym-only, not the pool
+		swim = recreation.check_in(pool.name, customer=who)
+		self.assertEqual(swim["payment_mode"], "Cash")
+
+	def test_future_start_sale_respects_existing_coverage_window(self):
+		who = self.customer("UT Fut")
+		day = recreation.save_plan(PROP_A, "UT Fut Day", "Day", 100, visit_limit=1,
+		                           facilities=[self.gym.name])["name"]
+		month = recreation.save_plan(PROP_A, "UT Fut Month", "Month", 800,
+		                             facilities=[self.gym.name])["name"]
+		recreation.sell_membership(who, day, starts_on=TODAY)
+		# a monthly starting tomorrow does not overlap today's day pass
+		self.assertTrue(recreation.sell_membership(who, month, starts_on=d(1))["name"])
+		# but a second monthly starting tomorrow overlaps the future one
+		with self.assertRaisesRegex(frappe.ValidationError, "already has an active"):
+			recreation.sell_membership(who, month, starts_on=d(1))
+
 	def test_exhausted_monthly_allows_day_pass_but_not_another_long_pack(self):
 		who = self.customer("UT Ov")
 		month = recreation.save_plan(PROP_A, "UT Ov Month", "Month", 800, visit_limit=1,
