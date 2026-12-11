@@ -157,8 +157,17 @@ def desk(property: str) -> dict:
 		"Recreation Customer", filters={"property": property},
 		fields=["name", "full_name", "phone"],
 		order_by="modified desc", limit=50)
+	today = getdate(nowdate())
+	memberships = [
+		{**m, "starts_on": str(m.starts_on), "ends_on": str(m.ends_on)}
+		for m in frappe.get_all(
+			"Recreation Membership", filters={"property": property, "status": "Active"},
+			fields=["name", "customer", "plan", "plan_name", "starts_on", "ends_on",
+			        "visits_used"])
+		if getdate(m.starts_on) <= today <= getdate(m.ends_on)
+	]
 	return {"facilities": facilities, "visits": visits, "plans": plans,
-	        "customers": customers}
+	        "customers": customers, "memberships": memberships}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -280,35 +289,49 @@ def register_customer(property: str, full_name: str, phone: str | None = None,
 	return {"name": doc.name, "full_name": doc.full_name, "phone": doc.phone}
 
 
-def _take(property: str, amount: float, mode: str, reference: str) -> None:
+def _take(property: str, amount: float, mode: str, reference: str,
+          card_network: str | None = None, card_last4: str | None = None) -> None:
 	"""Money the desk takes goes in the cashier's till, like any other
 	payment, where the property uses tills. It is an operational receipt
 	(receipt()), not a room folio and not a tax invoice."""
 	if flt(amount) <= 0:
 		return
+	from pms_master.card_network import clean as clean_card
 	from pms_master.cashier import record_cashier_txn, tills_required
+	card_network, card_last4 = clean_card(mode, card_network, card_last4)
 	if tills_required(property):
 		record_cashier_txn(property, "Payment", mode or "Cash", flt(amount),
-		                   reference=reference[:140])
+		                   reference=reference[:140], card_network=card_network,
+		                   card_last4=card_last4)
 
 
 @frappe.whitelist(methods=["POST"])
 @require_perm("Property", "pms_sell_membership", scope={"customer": "Recreation Customer", "plan": "Recreation Plan"})
 def sell_membership(customer: str, plan: str, starts_on: str | None = None,
-                    paid: int = 1, mode: str = "Cash") -> dict:
-	return _sell(customer, plan, starts_on, paid, mode)
+                    paid: int = 1, mode: str = "Cash",
+                    payment_reference: str | None = None,
+                    card_network: str | None = None,
+                    card_last4: str | None = None) -> dict:
+	return _sell(customer, plan, starts_on, paid, mode,
+	             payment_reference=payment_reference,
+	             card_network=card_network, card_last4=card_last4)
 
 
 @frappe.whitelist(methods=["POST"])
 @require_perm("Property", "pms_renew_membership", scope={"membership": "Recreation Membership"})
-def renew_membership(membership: str, paid: int = 1, mode: str = "Cash") -> dict:
+def renew_membership(membership: str, paid: int = 1, mode: str = "Cash",
+                     payment_reference: str | None = None,
+                     card_network: str | None = None,
+                     card_last4: str | None = None) -> dict:
 	"""The same plan again, from the day after this one ends (or today,
 	when it has already lapsed)."""
 	old = frappe.get_doc("Recreation Membership", membership)
 	if old.status == "Cancelled":
 		frappe.throw(_("A cancelled membership can't be renewed. Sell a new one."))
 	start = max(getdate(add_days(old.ends_on, 1)), getdate(nowdate()))
-	return _sell(old.customer, old.plan, str(start), paid, mode, renewed_from=old.name)
+	return _sell(old.customer, old.plan, str(start), paid, mode,
+	             renewed_from=old.name, payment_reference=payment_reference,
+	             card_network=card_network, card_last4=card_last4)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -326,7 +349,8 @@ def cancel_membership(membership: str) -> dict:
 	return {"name": doc.name, "status": doc.status}
 
 
-def _sell(customer, plan, starts_on, paid, mode, renewed_from=None) -> dict:
+def _sell(customer, plan, starts_on, paid, mode, renewed_from=None,
+          payment_reference=None, card_network=None, card_last4=None) -> dict:
 	plan_doc = frappe.get_doc("Recreation Plan", plan)
 	if cint(plan_doc.get("disabled")):
 		frappe.throw(_("That plan is not available."))
@@ -334,6 +358,19 @@ def _sell(customer, plan, starts_on, paid, mode, renewed_from=None) -> dict:
 	if cust.property != plan_doc.property:
 		frappe.throw(_("That customer is not at this property."))
 	start = getdate(starts_on or nowdate())
+	end = _end(start, plan_doc.period)
+	for other in frappe.get_all(
+			"Recreation Membership", filters={"customer": customer, "plan": plan,
+			                                  "status": "Active"},
+			fields=["starts_on", "ends_on"]):
+		if getdate(other.starts_on) <= end and getdate(other.ends_on) >= start:
+			frappe.throw(_("This customer already has an active {0} membership until {1}.").format(
+				plan_doc.plan_name, other.ends_on))
+	network = last4 = None
+	if cint(paid):
+		# validate card details before anything is recorded
+		from pms_master.card_network import clean as clean_card
+		network, last4 = clean_card(mode or "Cash", card_network, card_last4)
 	doc = frappe.get_doc({
 		"doctype": "Recreation Membership",
 		"property": plan_doc.property,
@@ -342,7 +379,7 @@ def _sell(customer, plan, starts_on, paid, mode, renewed_from=None) -> dict:
 		"plan": plan,
 		"plan_name": plan_doc.plan_name,
 		"starts_on": start,
-		"ends_on": _end(start, plan_doc.period),
+		"ends_on": end,
 		"status": "Active",
 		"visits_used": 0,
 		"amount": flt(plan_doc.price),
@@ -351,7 +388,11 @@ def _sell(customer, plan, starts_on, paid, mode, renewed_from=None) -> dict:
 		"renewed_from": renewed_from,
 	}).insert()
 	if doc.paid:
-		_take(doc.property, doc.amount, doc.payment_mode, f"Membership {doc.name}")
+		ref = f"Membership {doc.name}"
+		if payment_reference:
+			ref = f"{ref} · {payment_reference.strip()}"[:140]
+		_take(doc.property, doc.amount, doc.payment_mode, ref,
+		      card_network=network, card_last4=last4)
 	return {"name": doc.name, "starts_on": str(doc.starts_on),
 	        "ends_on": str(doc.ends_on), "amount": doc.amount, "receipt": doc.name}
 

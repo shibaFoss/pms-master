@@ -330,6 +330,37 @@ class RecreationPhaseTwoTest(RecreationBase):
 		self.assertEqual(frappe.db.get_value("Recreation Membership", sold["name"],
 		                                     "visits_used"), 0)
 
+	def test_selling_an_already_active_plan_is_refused(self):
+		who = self.customer("UT Dup")
+		gym_plan = recreation.save_plan(PROP_A, "UT Dup Gym", "Month", 800,
+		                                facilities=[self.gym.name])["name"]
+		spa_room, _massage, _ana = self.spa()
+		spa_plan = recreation.save_plan(PROP_A, "UT Dup Spa", "Month", 2000,
+		                                facilities=[spa_room.name])["name"]
+		recreation.sell_membership(who, gym_plan, starts_on=TODAY)
+		with self.assertRaisesRegex(frappe.ValidationError, "already has an active"):
+			recreation.sell_membership(who, gym_plan, starts_on=TODAY)
+		# a different plan (another facility) can be sold alongside it
+		self.assertTrue(recreation.sell_membership(who, spa_plan, starts_on=TODAY)["name"])
+		# desk() reports both active subscriptions for the sell card warning
+		active = [m for m in recreation.desk(PROP_A)["memberships"] if m["customer"] == who]
+		self.assertEqual({m["plan"] for m in active}, {gym_plan, spa_plan})
+
+	def test_sell_card_payment_details_are_validated(self):
+		who = self.customer("UT Card")
+		plan = recreation.save_plan(PROP_A, "UT Card Plan", "Month", 800,
+		                            facilities=[self.gym.name])["name"]
+		with self.assertRaisesRegex(frappe.ValidationError, "Card network must be one of"):
+			recreation.sell_membership(who, plan, starts_on=TODAY, mode="Card",
+			                           card_network="NonsenseCard")
+		with self.assertRaisesRegex(frappe.ValidationError, "last 4 digits"):
+			recreation.sell_membership(who, plan, starts_on=TODAY, mode="Card",
+			                           card_network="Visa", card_last4="12")
+		sold = recreation.sell_membership(who, plan, starts_on=TODAY, mode="Card",
+		                                  card_network="visa", card_last4="4242",
+		                                  payment_reference="slip-99")
+		self.assertTrue(sold["name"])
+
 	def test_treatment_and_therapist_edit_and_disable(self):
 		room, massage, ana = self.spa()
 		recreation.save_treatment(PROP_A, "UT Massage Deluxe", 90, 1800,
