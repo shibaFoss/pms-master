@@ -81,7 +81,7 @@ class RecreationTest(RecreationBase):
 			recreation.check_in(self.gym.name, reservation=self.stay.name, complimentary=1)
 
 	def test_a_membership_covers_visits_until_its_limit(self):
-		customer = recreation.register_customer(PROP_A, "Walk In")["name"]
+		customer = recreation.register_customer(PROP_A, "Walk In", "+91 90000 00001")["name"]
 		plan = frappe.get_doc({
 			"doctype": "Recreation Plan", "property": PROP_A,
 			"plan_name": "UT Day", "period": "Day", "price": 500, "visit_limit": 1,
@@ -119,6 +119,56 @@ class RecreationTest(RecreationBase):
 		finally:
 			frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture
 
+	def test_facility_edit_and_maintenance_blocks_entry(self):
+		recreation.save_facility(PROP_A, "UT Gym", category="Gym", capacity=5,
+		                         access="Both", price=350, opens="06:00:00",
+		                         closes="22:00:00", slot_minutes=30, name=self.gym.name)
+		row = frappe.db.get_value("Recreation Facility", self.gym.name,
+		                          ["price", "capacity", "slot_minutes"], as_dict=True)
+		self.assertEqual((float(row.price), row.capacity, row.slot_minutes), (350.0, 5, 30))
+		recreation.save_facility(PROP_A, "UT Gym", status="Maintenance", name=self.gym.name)
+		with self.assertRaisesRegex(frappe.ValidationError, "not open"):
+			recreation.check_in(self.gym.name, reservation=self.stay.name, complimentary=1)
+		recreation.save_facility(PROP_A, "UT Gym", status="Open", name=self.gym.name)
+		self.assertEqual(
+			recreation.check_in(self.gym.name, reservation=self.stay.name,
+			                    complimentary=1)["payment_mode"], "Complimentary")
+
+	def test_customer_phone_required_unique_and_editable(self):
+		with self.assertRaisesRegex(frappe.ValidationError, "phone number is required"):
+			recreation.register_customer(PROP_A, "No Phone")
+		who = recreation.register_customer(PROP_A, "Phone Person", "+91 90000 77777")["name"]
+		with self.assertRaisesRegex(frappe.ValidationError, "phone number already exists"):
+			recreation.register_customer(PROP_A, "Phone Twin", "+91 90000 77777")
+		out = recreation.register_customer(PROP_A, "Phone Person Renamed",
+		                                   "+91 90000 77778", name=who)
+		self.assertEqual(out["phone"], "+91 90000 77778")
+		self.assertEqual(frappe.db.get_value("Recreation Customer", who, "full_name"),
+		                 "Phone Person Renamed")
+		other = recreation.register_customer(PROP_B, "Other Person", "+91 90000 77779")["name"]
+		with self.assertRaises(frappe.PermissionError):
+			recreation.register_customer(PROP_A, "Hijack", "+91 90000 77780", name=other)
+
+	def test_plan_edit_duplicate_name_and_disabled_cannot_be_sold(self):
+		plan = recreation.save_plan(PROP_A, "UT Edit Plan", "Month", 1000,
+		                            visit_limit=2, facilities=[self.gym.name])["name"]
+		with self.assertRaisesRegex(frappe.ValidationError, "already exists"):
+			recreation.save_plan(PROP_A, "UT Edit Plan", "Month", 1000)
+		recreation.save_plan(PROP_A, "UT Edit Plan", "Month", 1200, visit_limit=3,
+		                     facilities=[self.gym.name], name=plan)
+		row = frappe.db.get_value("Recreation Plan", plan,
+		                          ["price", "visit_limit"], as_dict=True)
+		self.assertEqual((float(row.price), row.visit_limit), (1200.0, 3))
+		cust = recreation.register_customer(PROP_A, "Plan Buyer", "+91 90000 55551")["name"]
+		sold = recreation.sell_membership(cust, plan, starts_on=TODAY)
+		self.assertEqual(sold["amount"], 1200.0)
+		recreation.save_plan(PROP_A, "UT Edit Plan", "Month", 1200, disabled=1, name=plan)
+		with self.assertRaisesRegex(frappe.ValidationError, "not available"):
+			recreation.sell_membership(cust, plan, starts_on=TODAY)
+		# a membership sold before disabling still covers entry
+		visit = recreation.check_in(self.gym.name, customer=cust)
+		self.assertEqual(visit["payment_mode"], "Membership")
+
 
 
 class RecreationPhaseTwoTest(RecreationBase):
@@ -137,7 +187,9 @@ class RecreationPhaseTwoTest(RecreationBase):
 		return room, massage, ana
 
 	def customer(self, name="UT Member"):
-		return recreation.register_customer(PROP_A, name)["name"]
+		self._cust_seq = getattr(self, "_cust_seq", 0) + 1
+		return recreation.register_customer(
+			PROP_A, name, f"+91 90000 100{self._cust_seq:02d}")["name"]
 
 	def test_rules_for_time_fields_and_month_ends(self):
 		from datetime import time, timedelta
@@ -259,6 +311,100 @@ class RecreationPhaseTwoTest(RecreationBase):
 		with self.assertRaisesRegex(frappe.ValidationError, "fully booked"):
 			recreation.book(pool.name, at, customer=self.customer("UT P3"))
 		self.assertEqual(recreation.slots(pool.name, d(1))[0]["free"], 0)
+
+	def test_cancel_membership_stops_covering_and_cannot_renew(self):
+		who = self.customer("UT Cancel")
+		plan = recreation.save_plan(PROP_A, "UT Cancel Plan", "Month", 800,
+		                            facilities=[self.gym.name])["name"]
+		sold = recreation.sell_membership(who, plan, starts_on=TODAY)
+		recreation.cancel_membership(sold["name"])
+		self.assertEqual(frappe.db.get_value("Recreation Membership", sold["name"], "status"),
+		                 "Cancelled")
+		with self.assertRaisesRegex(frappe.ValidationError, "already cancelled"):
+			recreation.cancel_membership(sold["name"])
+		with self.assertRaisesRegex(frappe.ValidationError, "cancelled"):
+			recreation.renew_membership(sold["name"])
+		# entry is no longer covered: the walk-in price applies
+		visit = recreation.check_in(self.gym.name, customer=who)
+		self.assertEqual(visit["payment_mode"], "Cash")
+		self.assertEqual(frappe.db.get_value("Recreation Membership", sold["name"],
+		                                     "visits_used"), 0)
+
+	def test_treatment_and_therapist_edit_and_disable(self):
+		room, massage, ana = self.spa()
+		recreation.save_treatment(PROP_A, "UT Massage Deluxe", 90, 1800,
+		                          facility=room.name, name=massage)
+		row = frappe.db.get_value("Recreation Treatment", massage,
+		                          ["treatment_name", "duration", "price"], as_dict=True)
+		self.assertEqual((row.treatment_name, row.duration, float(row.price)),
+		                 ("UT Massage Deluxe", 90, 1800.0))
+		recreation.save_treatment(PROP_A, "UT Massage Deluxe", 90, 1800,
+		                          facility=room.name, disabled=1, name=massage)
+		setup = recreation.spa_setup(PROP_A)
+		self.assertNotIn(massage, [x["name"] for x in setup["treatments"]])
+		with self.assertRaisesRegex(frappe.ValidationError, "not offered"):
+			recreation.book(room.name, f"{d(1)} 10:00:00", customer=self.customer("UT T"),
+			                treatment=massage, therapist=ana)
+		recreation.save_therapist(PROP_A, "UT Ana", disabled=1, name=ana)
+		setup = recreation.spa_setup(PROP_A)
+		self.assertNotIn(ana, [x["name"] for x in setup["therapists"]])
+
+	def test_reschedule_booking(self):
+		room, massage, ana = self.spa()
+		first = recreation.book(room.name, f"{d(1)} 10:00:00",
+		                        customer=self.customer("UT R1"),
+		                        treatment=massage, therapist=ana)
+		other = recreation.book(room.name, f"{d(1)} 12:00:00",
+		                        customer=self.customer("UT R2"),
+		                        treatment=massage, therapist=ana)
+		with self.assertRaises(frappe.ValidationError):
+			recreation.reschedule_booking(first["name"], room.name, f"{d(1)} 11:30:00",
+			                              customer=first and frappe.db.get_value(
+				                              "Recreation Booking", first["name"], "customer"),
+			                              treatment=massage, therapist=ana)
+		moved = recreation.reschedule_booking(
+			first["name"], room.name, f"{d(1)} 14:00:00",
+			customer=frappe.db.get_value("Recreation Booking", first["name"], "customer"),
+			treatment=massage, therapist=ana)
+		self.assertEqual(moved["starts_at"][:16], f"{d(1)} 14:00")
+		recreation.arrive(first["name"])
+		with self.assertRaisesRegex(frappe.ValidationError, "arrived"):
+			recreation.reschedule_booking(
+				first["name"], room.name, f"{d(1)} 16:00:00",
+				customer=frappe.db.get_value("Recreation Booking", first["name"], "customer"),
+				treatment=massage, therapist=ana)
+		self.assertEqual(frappe.db.get_value("Recreation Booking", other["name"], "status"),
+		                 "Booked")
+
+	def test_deletes_refuse_when_referenced_and_succeed_when_unused(self):
+		room, massage, ana = self.spa()
+		who = self.customer("UT Del")
+		plan = recreation.save_plan(PROP_A, "UT Del Plan", "Month", 800,
+		                            facilities=[self.gym.name])["name"]
+		sold = recreation.sell_membership(who, plan, starts_on=TODAY)
+		booking = recreation.book(room.name, f"{d(1)} 10:00:00", customer=who,
+		                          treatment=massage, therapist=ana)
+		for fn, arg in ((recreation.delete_facility, room.name),
+		                (recreation.delete_plan, plan),
+		                (recreation.delete_treatment, massage),
+		                (recreation.delete_therapist, ana),
+		                (recreation.delete_customer, who)):
+			with self.assertRaisesRegex(frappe.ValidationError, "cannot be deleted"):
+				fn(arg)
+		free_fac = recreation.save_facility(PROP_A, "UT Temp Gym")["name"]
+		free_plan = recreation.save_plan(PROP_A, "UT Temp Plan", "Day", 100)["name"]
+		free_treat = recreation.save_treatment(PROP_A, "UT Temp Treat", 30, 100)["name"]
+		free_ther = recreation.save_therapist(PROP_A, "UT Temp Ther")["name"]
+		free_cust = recreation.register_customer(PROP_A, "UT Temp Cust", "+91 90000 31337")["name"]
+		for fn, arg, dt in ((recreation.delete_facility, free_fac, "Recreation Facility"),
+		                    (recreation.delete_plan, free_plan, "Recreation Plan"),
+		                    (recreation.delete_treatment, free_treat, "Recreation Treatment"),
+		                    (recreation.delete_therapist, free_ther, "Recreation Therapist"),
+		                    (recreation.delete_customer, free_cust, "Recreation Customer")):
+			self.assertEqual(fn(arg)["deleted"], arg)
+			self.assertFalse(frappe.db.exists(dt, arg))
+		self.assertTrue(frappe.db.exists("Recreation Booking", booking["name"]))
+		self.assertTrue(frappe.db.exists("Recreation Membership", sold["name"]))
 
 	def test_receipts_and_the_report(self):
 		who = self.customer()

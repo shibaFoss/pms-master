@@ -149,8 +149,10 @@ def desk(property: str) -> dict:
 		order_by="started_at asc")
 	plans = frappe.get_all(
 		"Recreation Plan", filters={"property": property},
-		fields=["name", "plan_name", "facility", "period", "price", "visit_limit"],
+		fields=["name", "plan_name", "facility", "period", "price", "visit_limit", "disabled"],
 		order_by="plan_name asc")
+	for row in plans:
+		row["facilities"] = plan_facilities(row.name)
 	customers = frappe.get_all(
 		"Recreation Customer", filters={"property": property},
 		fields=["name", "full_name", "phone"],
@@ -203,7 +205,7 @@ def save_facility(property: str, facility_name: str, category: str = "Gym",
 def save_plan(property: str, plan_name: str, period: str = "Month",
               price: float = 0, visit_limit: int = 0,
               facility: str | None = None, name: str | None = None,
-              facilities=None) -> dict:
+              facilities=None, disabled: int | None = None) -> dict:
 	"""`facilities` (a list) is the access the plan gives: those facilities
 	only. Leave it and `facility` blank for every facility."""
 	if period not in PERIODS:
@@ -223,6 +225,13 @@ def save_plan(property: str, plan_name: str, period: str = "Month",
 		"facility": None,
 		"facilities": [{"facility": f} for f in picked],
 	}
+	if disabled is not None:
+		payload["disabled"] = cint(disabled)
+	same_name = frappe.db.get_value(
+		"Recreation Plan",
+		{"property": property, "plan_name": payload["plan_name"]}, "name")
+	if same_name and same_name != name:
+		frappe.throw(_("A plan with this name already exists for this property."))
 	if name and frappe.db.exists("Recreation Plan", name):
 		doc = frappe.get_doc("Recreation Plan", name)
 		if doc.property != property:
@@ -237,18 +246,38 @@ def save_plan(property: str, plan_name: str, period: str = "Month",
 
 @frappe.whitelist(methods=["POST"])
 @require_perm("Property", "pms_register_customer")
-def register_customer(property: str, full_name: str, phone: str | None = None) -> dict:
-	"""An external customer. This is not a hotel guest and not a stay."""
-	name = (full_name or "").strip()
-	if not name:
+def register_customer(property: str, full_name: str, phone: str | None = None,
+                      name: str | None = None) -> dict:
+	"""An external customer. This is not a hotel guest and not a stay.
+
+	Phone is required and unique per property: names repeat, so the
+	number is how staff tell similar customers apart. Pass `name` to
+	edit an existing customer instead of registering a new one."""
+	cust_name = (full_name or "").strip()
+	if not cust_name:
 		frappe.throw(_("The customer's name is required."))
+	number = (phone or "").strip()
+	if not number:
+		frappe.throw(_("A phone number is required for every customer, so people with similar names can be told apart."))
+	dup = frappe.db.get_value(
+		"Recreation Customer", {"property": property, "phone": number}, "name")
+	if dup and dup != name:
+		frappe.throw(_("A customer with this phone number already exists at this property."))
+	if name and frappe.db.exists("Recreation Customer", name):
+		doc = frappe.get_doc("Recreation Customer", name)
+		if doc.property != property:
+			frappe.throw(_("That customer belongs to another property."), frappe.PermissionError)
+		doc.full_name = cust_name
+		doc.phone = number
+		doc.save()
+		return {"name": doc.name, "full_name": doc.full_name, "phone": doc.phone}
 	doc = frappe.get_doc({
 		"doctype": "Recreation Customer",
 		"property": property,
-		"full_name": name,
-		"phone": (phone or "").strip() or None,
+		"full_name": cust_name,
+		"phone": number,
 	}).insert()
-	return {"name": doc.name, "full_name": doc.full_name}
+	return {"name": doc.name, "full_name": doc.full_name, "phone": doc.phone}
 
 
 def _take(property: str, amount: float, mode: str, reference: str) -> None:
@@ -282,8 +311,25 @@ def renew_membership(membership: str, paid: int = 1, mode: str = "Cash") -> dict
 	return _sell(old.customer, old.plan, str(start), paid, mode, renewed_from=old.name)
 
 
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "pms_sell_membership", scope={"membership": "Recreation Membership"})
+def cancel_membership(membership: str) -> dict:
+	"""Cancel an active membership. Its visits and payments stay in the
+	history; the pass simply stops covering entry from now on."""
+	doc = frappe.get_doc("Recreation Membership", membership)
+	if doc.status == "Cancelled":
+		frappe.throw(_("This membership is already cancelled."))
+	if doc.status == "Expired":
+		frappe.throw(_("This membership has already expired."))
+	doc.status = "Cancelled"
+	doc.save()
+	return {"name": doc.name, "status": doc.status}
+
+
 def _sell(customer, plan, starts_on, paid, mode, renewed_from=None) -> dict:
 	plan_doc = frappe.get_doc("Recreation Plan", plan)
+	if cint(plan_doc.get("disabled")):
+		frappe.throw(_("That plan is not available."))
 	cust = frappe.get_doc("Recreation Customer", customer)
 	if cust.property != plan_doc.property:
 		frappe.throw(_("That customer is not at this property."))
@@ -485,12 +531,17 @@ _OVERLAP = {
 }
 
 
-def _overlapping(field: str, value: str, starts, ends, lock: bool = True) -> int:
+def _overlapping(field: str, value: str, starts, ends, lock: bool = True,
+                 exclude: str | None = None) -> int:
 	"""Bookings of this facility (or therapist) that overlap the range,
 	read with a lock when booking so two desks can't both take the last
-	place."""
-	sql = _OVERLAP[field] + (" FOR UPDATE" if lock else "")
-	return len(frappe.db.sql(sql, {"value": value, "starts": starts, "ends": ends}))
+	place. `exclude` ignores one booking (itself, when rescheduling)."""
+	sql = _OVERLAP[field]
+	if exclude:
+		sql += " AND name != %(exclude)s"
+	sql += " FOR UPDATE" if lock else ""
+	return len(frappe.db.sql(sql, {"value": value, "starts": starts, "ends": ends,
+	                               "exclude": exclude}))
 
 
 def slots(facility: str, day: str | None = None) -> list[dict]:
@@ -521,15 +572,12 @@ def facility_slots(facility: str, day: str | None = None) -> list[dict]:
 	return slots(facility, day)
 
 
-@frappe.whitelist(methods=["POST"])
-@require_perm("Property", "pms_book", scope={"facility": "Recreation Facility",
-                             "customer": "Recreation Customer"})
-def book(facility: str, starts_at: str, reservation: str | None = None,
-         customer: str | None = None, treatment: str | None = None,
-         therapist: str | None = None, ends_at: str | None = None) -> dict:
-	"""Book a treatment (with a therapist, in a treatment room) or a pool /
-	court session. The end comes from the treatment's minutes or the
-	facility's session minutes unless given."""
+def _booking_terms(facility: str, starts_at: str, reservation: str | None = None,
+                 customer: str | None = None, treatment: str | None = None,
+                 therapist: str | None = None, ends_at: str | None = None,
+                 exclude: str | None = None) -> dict:
+	"""Validate a booking (or a reschedule) and work out its price. The
+	one place booking rules live: book() inserts, reschedule updates."""
 	fac = frappe.get_doc("Recreation Facility", facility)
 	# one booking at a time per room and per therapist: the overlap counts
 	# below run under these locks
@@ -558,9 +606,9 @@ def book(facility: str, starts_at: str, reservation: str | None = None,
 	if not (within_hours(starts.time(), as_time(fac.opens), as_time(fac.closes))
 	        and within_hours(ends.time(), as_time(fac.opens), as_time(fac.closes))):
 		frappe.throw(_("{0} is closed at that time.").format(fac.facility_name))
-	if _overlapping("facility", fac.name, starts, ends) >= int(fac.capacity or 1):
+	if _overlapping("facility", fac.name, starts, ends, exclude=exclude) >= int(fac.capacity or 1):
 		frappe.throw(_("{0} is fully booked then.").format(fac.facility_name))
-	if therapist and _overlapping("therapist", therapist, starts, ends):
+	if therapist and _overlapping("therapist", therapist, starts, ends, exclude=exclude):
 		frappe.throw(_("That therapist already has a booking then."))
 	if reservation:
 		res = frappe.db.get_value("Reservation", reservation,
@@ -575,14 +623,59 @@ def book(facility: str, starts_at: str, reservation: str | None = None,
 		if not cust or cust.property != fac.property:
 			frappe.throw(_("That customer is not at this property."))
 		who = cust.full_name
+	return {"facility": fac, "starts_at": starts, "ends_at": ends, "who": who,
+	        "price": flt(tr.price) if tr else flt(fac.price)}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "pms_book", scope={"facility": "Recreation Facility",
+                             "customer": "Recreation Customer"})
+def book(facility: str, starts_at: str, reservation: str | None = None,
+         customer: str | None = None, treatment: str | None = None,
+         therapist: str | None = None, ends_at: str | None = None) -> dict:
+	"""Book a treatment (with a therapist, in a treatment room) or a pool /
+	court session. The end comes from the treatment's minutes or the
+	facility's session minutes unless given."""
+	terms = _booking_terms(facility, starts_at, reservation, customer,
+	                       treatment, therapist, ends_at)
 	doc = frappe.get_doc({
-		"doctype": "Recreation Booking", "property": fac.property,
-		"facility": fac.name, "facility_name": fac.facility_name,
+		"doctype": "Recreation Booking", "property": terms["facility"].property,
+		"facility": terms["facility"].name,
+		"facility_name": terms["facility"].facility_name,
 		"treatment": treatment or None, "therapist": therapist or None,
-		"starts_at": starts, "ends_at": ends, "reservation": reservation,
-		"customer": customer, "who": who, "status": "Booked",
-		"price": flt(tr.price) if tr else flt(fac.price),
+		"starts_at": terms["starts_at"], "ends_at": terms["ends_at"],
+		"reservation": reservation, "customer": customer,
+		"who": terms["who"], "status": "Booked", "price": terms["price"],
 	}).insert()
+	return {"name": doc.name, "starts_at": str(doc.starts_at),
+	        "ends_at": str(doc.ends_at), "price": doc.price}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "pms_book", scope={"booking": "Recreation Booking",
+                                             "facility": "Recreation Facility",
+                                             "customer": "Recreation Customer"})
+def reschedule_booking(booking: str, facility: str, starts_at: str,
+                       reservation: str | None = None,
+                       customer: str | None = None, treatment: str | None = None,
+                       therapist: str | None = None, ends_at: str | None = None) -> dict:
+	"""Move a booking that has not happened yet: new time (and optionally
+	facility, treatment, therapist or person). Same rules as book(),
+	excluding the booking itself from the overlap counts."""
+	doc = frappe.get_doc("Recreation Booking", booking, for_update=True)
+	if doc.status != "Booked":
+		frappe.throw(_("That booking is already {0}.").format(_(doc.status).lower()))
+	terms = _booking_terms(facility, starts_at, reservation, customer,
+	                       treatment, therapist, ends_at, exclude=booking)
+	doc.update({
+		"facility": terms["facility"].name,
+		"facility_name": terms["facility"].facility_name,
+		"treatment": treatment or None, "therapist": therapist or None,
+		"starts_at": terms["starts_at"], "ends_at": terms["ends_at"],
+		"reservation": reservation, "customer": customer,
+		"who": terms["who"], "price": terms["price"],
+	})
+	doc.save()
 	return {"name": doc.name, "starts_at": str(doc.starts_at),
 	        "ends_at": str(doc.ends_at), "price": doc.price}
 
@@ -671,6 +764,56 @@ def spa_setup(property: str) -> dict:
 			"Recreation Therapist", filters={"property": property, "disabled": 0},
 			fields=["name", "therapist_name"], order_by="therapist_name asc"),
 	}
+
+
+def _delete_unused(doctype: str, name: str, references: dict) -> dict:
+	"""Delete a master record only when nothing refers to it. Used
+	records retire by disable/Maintenance/Cancel instead, so visits,
+	bookings and membership history stay intact."""
+	used = sum(frappe.db.count(dt, {field: name}) for dt, field in references.items())
+	if used:
+		frappe.throw(_("{0} is used by existing records and cannot be deleted. Disable it instead.").format(
+			frappe.db.get_value(doctype, name, "name") or doctype))
+	frappe.delete_doc(doctype, name, ignore_permissions=True)
+	return {"deleted": name}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "pms_save_facility", scope={"name": "Recreation Facility"})
+def delete_facility(name: str) -> dict:
+	return _delete_unused("Recreation Facility", name, {
+		"Recreation Visit": "facility", "Recreation Booking": "facility",
+		"Recreation Treatment": "facility", "Recreation Plan Facility": "facility",
+		"Recreation Plan": "facility"})
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "pms_save_plan", scope={"name": "Recreation Plan"})
+def delete_plan(name: str) -> dict:
+	return _delete_unused("Recreation Plan", name, {
+		"Recreation Membership": "plan"})
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "pms_spa_setup", scope={"name": "Recreation Treatment"})
+def delete_treatment(name: str) -> dict:
+	return _delete_unused("Recreation Treatment", name, {
+		"Recreation Booking": "treatment"})
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "pms_spa_setup", scope={"name": "Recreation Therapist"})
+def delete_therapist(name: str) -> dict:
+	return _delete_unused("Recreation Therapist", name, {
+		"Recreation Booking": "therapist"})
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "pms_register_customer", scope={"name": "Recreation Customer"})
+def delete_customer(name: str) -> dict:
+	return _delete_unused("Recreation Customer", name, {
+		"Recreation Membership": "customer", "Recreation Visit": "customer",
+		"Recreation Booking": "customer"})
 
 
 # ── QR passes ────────────────────────────────────────────────────────────────

@@ -10,7 +10,8 @@
   "facilities",
   "period",
   "price",
-  "visit_limit"
+  "visit_limit",
+  "disabled"
  ],
  "fields": [
   {
@@ -62,6 +63,13 @@
    "label": "Visit limit",
    "default": "0",
    "description": "0 means no limit during the period."
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled",
+   "default": "0",
+   "description": "Disabled plans cannot be sold. Memberships already sold keep working until they expire."
   }
  ],
  "links": [],
