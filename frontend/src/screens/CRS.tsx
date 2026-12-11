@@ -15,6 +15,7 @@ import { useCashierAuth } from "../lib/cashierAuth"
 import { shiftDate } from "../lib/stay"
 import { Input, Select } from "../components/ui/input"
 import { Banner } from "../components/ui/toast"
+import { PageHeader } from "../components/ui/page-header"
 
 
 interface RoomTypeAvail {
@@ -253,13 +254,13 @@ export default function CRS() {
   }
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-bold text-zinc-800">{t("Central reservations")}</h1>
-        <p className="text-xs text-zinc-500">
-          {t("Find a room across every property you manage, and book into whichever has space.")}
-        </p>
-      </div>
+    <>
+      <PageHeader
+        title="Central reservations"
+        description="Find a room across every property you manage, and book into whichever has space."
+        className="mb-4"
+      />
+      <div className="space-y-5">
 
       <Card>
         <CardContent className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-5">
@@ -486,7 +487,8 @@ export default function CRS() {
           </div>
         </Sheet>
       )}
-    </div>
+      </div>
+    </>
   )
 }
 

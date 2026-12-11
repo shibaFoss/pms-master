@@ -12,6 +12,7 @@ import { serverError } from "../lib/resource"
 import { useT, uiDateLocale } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import { Input, Select, controlClass } from "../components/ui/input"
+import { PageHeader } from "../components/ui/page-header"
 
 interface Row {
   name: string
@@ -224,11 +225,13 @@ export default function AllProperties() {
     (tab === "reports" && !rep)
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold text-zinc-900">{t("All properties")}</h1>
-        <p className="text-xs text-zinc-500">{t("Every property you have access to, in one list.")}</p>
-      </div>
+    <>
+      <PageHeader
+        title="All properties"
+        description="Every property you have access to, in one list."
+        className="mb-4"
+      />
+      <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         {tabs.map(([id, label]) => (
           <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}
@@ -447,6 +450,7 @@ export default function AllProperties() {
           )}
         </section>
       )}
-    </div>
+      </div>
+    </>
   )
 }
