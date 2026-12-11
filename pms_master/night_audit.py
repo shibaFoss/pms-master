@@ -1211,10 +1211,13 @@ def recover_stuck_business_date(property: str):
 @frappe.whitelist()
 @require_perm("Night Audit Run", "run_audit")
 def night_audit_history(property: str, limit: int = 20, from_date: str | None = None,
-                        to_date: str | None = None):
+                        to_date: str | None = None, search: str | None = None,
+                        status: str | None = None, trigger: str | None = None):
 	"""Night Audit Runs of a property, newest first, with whether each has a
 	saved audit pack. from_date/to_date narrow it to business dates in that
-	range (a year of nights fits under the cap)."""
+	range (a year of nights fits under the cap); search matches the audit
+	id, business date, status or trigger, and status/trigger filter exactly
+	(a blank trigger reads as Manual in the UI, so it matches Manual too)."""
 	from pms_master.crs import assert_property_access
 	assert_property_access(property)
 	limit = max(1, min(cint(limit) or 20, 400))
@@ -1222,7 +1225,9 @@ def night_audit_history(property: str, limit: int = 20, from_date: str | None = 
 		frappe.throw(frappe._("The start date is after the end date."))
 	args = {"p": property, "n": limit,
 	        "f": getdate(from_date) if from_date else None,
-	        "t": getdate(to_date) if to_date else None}
+	        "t": getdate(to_date) if to_date else None,
+	        "s": f"%{search}%" if search else None,
+	        "st": status or None, "tr": trigger or None}
 	rows = frappe.db.sql(
 		"""
 		SELECT name, business_date, status, room_charges_posted, amount_posted,
@@ -1233,6 +1238,12 @@ def night_audit_history(property: str, limit: int = 20, from_date: str | None = 
 		WHERE property = %(p)s AND status != 'Draft'
 		  AND (%(f)s IS NULL OR business_date >= %(f)s)
 		  AND (%(t)s IS NULL OR business_date <= %(t)s)
+		  AND (%(s)s IS NULL OR name LIKE %(s)s
+		       OR CAST(business_date AS CHAR) LIKE %(s)s
+		       OR status LIKE %(s)s OR IFNULL(run_trigger, '') LIKE %(s)s)
+		  AND (%(st)s IS NULL OR status = %(st)s)
+		  AND (%(tr)s IS NULL OR run_trigger = %(tr)s
+		       OR (%(tr)s = 'Manual' AND IFNULL(run_trigger, '') = ''))
 		ORDER BY business_date DESC, creation DESC
 		LIMIT %(n)s
 		""", args, as_dict=True)

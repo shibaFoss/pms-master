@@ -197,9 +197,15 @@ export const runNightAudit = (property: string) =>
     next_business_date?: string
   }>("pms_master.api.run_night_audit", { property })
 
-export const auditHistory = (property: string, limit = 60, from_date?: string, to_date?: string) =>
+export const auditHistory = (
+  property: string, limit = 60, from_date?: string, to_date?: string,
+  filters?: { search?: string; status?: string; trigger?: string },
+) =>
   call<RunRow[]>("pms_master.night_audit.night_audit_history", {
     property, limit, from_date: from_date || undefined, to_date: to_date || undefined,
+    search: filters?.search || undefined,
+    status: filters?.status || undefined,
+    trigger: filters?.trigger || undefined,
   })
 
 export const auditPack = (audit: string) =>

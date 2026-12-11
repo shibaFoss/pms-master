@@ -3,7 +3,7 @@
     history of past audits (a date range, exportable) with their packs. */
 
 import { useCallback, useEffect, useState } from "react"
-import { CheckCircle2, Download, FileText, MoonStar, TriangleAlert } from "lucide-react"
+import { CheckCircle2, Columns3, Download, FileText, MoonStar, TriangleAlert } from "lucide-react"
 import { Link, useNavigate } from "react-router-dom"
 import { getCurrentProperty } from "../lib/api"
 import { auditHistory, eodOverview, rebuildAuditPack, recoverStuckBusinessDate, type OverviewRow, type RunRow } from "../lib/eod"
@@ -15,12 +15,28 @@ import { cur, fmtAmount } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 import { fmtDay } from "./AuditPack"
 import { downloadCsv } from "../lib/csv"
-import { Input, Select } from "../components/ui/input"
+import { Input, SearchInput, Select } from "../components/ui/input"
 import { Banner } from "../components/ui/toast"
 import { PageHeader } from "../components/ui/page-header"
 
 const amount = (n: unknown) =>
   fmtAmount(n ?? 0)
+
+// Audit history columns: picker + CSV share this; "Posted" shows currency.
+const AUDIT_COLUMNS = [
+  { id: "business_date", label: "Business date", align: "start" as const, csv: (r: RunRow) => r.business_date },
+  { id: "status", label: "Status", align: "start" as const, csv: (r: RunRow) => r.status },
+  { id: "run_trigger", label: "Trigger", align: "start" as const, csv: (r: RunRow) => r.run_trigger || "Manual" },
+  { id: "room_charges_posted", label: "Room nights", align: "end" as const, csv: (r: RunRow) => r.room_charges_posted },
+  { id: "amount_posted", label: "Posted", align: "end" as const, csv: (r: RunRow) => r.amount_posted },
+  { id: "no_shows_flagged", label: "No-shows", align: "end" as const, csv: (r: RunRow) => r.no_shows_flagged },
+  { id: "exceptions", label: "Exceptions", align: "end" as const, csv: (r: RunRow) => r.exceptions || 0 },
+  { id: "pack", label: "Audit pack", align: "end" as const, csv: (r: RunRow) => (r.has_pack ? "Yes" : "No") },
+] as const
+type AuditColId = (typeof AUDIT_COLUMNS)[number]["id"]
+
+// ponytail: per browser, like Guests; default shows every column
+const AUDIT_COLS_KEY = "pms_master:cols:NightAuditHistory"
 
 function Count({ label, n, warn }: { label: string; n: number; warn?: boolean }) {
   const { t } = useT()
@@ -44,6 +60,18 @@ export default function EndOfDay() {
   const [from, setFrom] = useState("")
   const [to, setTo] = useState("")
   const [busy, setBusy] = useState<string | null>(null)
+  const [search, setSearch] = useState("")
+  const [debouncedSearch, setDebouncedSearch] = useState("")
+  const [statusFilter, setStatusFilter] = useState("")
+  const [triggerFilter, setTriggerFilter] = useState("")
+  const [histColsOpen, setHistColsOpen] = useState(false)
+  const [hiddenHistCols, setHiddenHistCols] = useState<Set<string>>(() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(AUDIT_COLS_KEY) || "[]"))
+    } catch {
+      return new Set()
+    }
+  })
 
   const loadOverview = useCallback(() => {
     eodOverview()
@@ -62,12 +90,37 @@ export default function EndOfDay() {
   const loadHistory = useCallback(() => {
     if (!histProp) return
     let stale = false
-    auditHistory(histProp, limit, from, to)
+    auditHistory(histProp, limit, from, to, { search: debouncedSearch, status: statusFilter, trigger: triggerFilter })
       .then((r) => { if (!stale) setHistory(r) })
       .catch(() => { if (!stale) setHistory([]) })
     return () => { stale = true }
-  }, [histProp, from, to, limit])
+  }, [histProp, from, to, limit, debouncedSearch, statusFilter, triggerFilter])
   useEffect(loadHistory, [loadHistory])
+
+  // debounce the search box (300ms, like Reservations)
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300)
+    return () => clearTimeout(timer)
+  }, [search])
+
+  const toggleHistCol = (id: string) =>
+    setHiddenHistCols((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else if (next.size < AUDIT_COLUMNS.length - 1) next.add(id)
+      try {
+        localStorage.setItem(AUDIT_COLS_KEY, JSON.stringify([...next]))
+      } catch {
+        /* private window: the choice lasts for this visit */
+      }
+      return next
+    })
+  const histShown = AUDIT_COLUMNS.filter((c) => !hiddenHistCols.has(c.id))
+  const histOn = (id: AuditColId) => !hiddenHistCols.has(id)
+  const histHead = (id: AuditColId) =>
+    id === "amount_posted"
+      ? t("Posted {cur}", { cur: cur() })
+      : t(AUDIT_COLUMNS.find((c) => c.id === id)?.label ?? id)
 
   async function recover(property: string) {
     setBusy(property)
@@ -100,9 +153,8 @@ export default function EndOfDay() {
   const exportHistory = () =>
     downloadCsv(
       `night-audits-${histProp}${from ? `-from-${from}` : ""}${to ? `-to-${to}` : ""}`,
-      [t("Business date"), t("Status"), t("Trigger"), t("Room nights"), t("Posted {cur}", { cur: cur() }), t("No-shows"), t("Exceptions")],
-      history.map((r) => [r.business_date, r.status, r.run_trigger || "Manual", r.room_charges_posted,
-        r.amount_posted, r.no_shows_flagged, r.exceptions || 0]),
+      histShown.map((c) => histHead(c.id)),
+      history.map((r) => histShown.map((c) => c.csv(r) as string | number | null)),
     )
 
   return (
@@ -211,9 +263,16 @@ export default function EndOfDay() {
       </div>
 
       <Card>
-        <CardHeader className="flex-wrap gap-x-4 gap-y-2">
+        <CardHeader>
           <CardTitle>{t("Audit history")}</CardTitle>
-          <div className="flex flex-wrap items-center gap-2">
+        </CardHeader>
+        <CardContent>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <SearchInput density="sm" className="w-56"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t("Date or audit…")}
+            />
             {(rows?.length ?? 0) > 1 && (
               <Select density="sm" fluid value={histProp}
                 onChange={(e) => setHistProp(e.target.value)}
@@ -224,6 +283,21 @@ export default function EndOfDay() {
                 ))}
               </Select>
             )}
+            <Select density="sm" fluid value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <option value="">{t("{label}: all", { label: t("Status") })}</option>
+              <option value="Completed">{t("Completed")}</option>
+              <option value="Completed with Warnings">{t("Completed with Warnings")}</option>
+            </Select>
+            <Select density="sm" fluid value={triggerFilter}
+              onChange={(e) => setTriggerFilter(e.target.value)}
+            >
+              <option value="">{t("{label}: all", { label: t("Trigger") })}</option>
+              <option value="Manual">{t("Manual")}</option>
+              <option value="Scheduled">{t("Scheduled")}</option>
+              <option value="System">{t("System")}</option>
+            </Select>
             <div className="flex items-center gap-1.5 text-sm text-zinc-500">
               <span className="text-xs">{t("From")}</span>
               <Input density="sm" fluid type="date" aria-label={t("From")} value={from} onChange={(e) => setFrom(e.target.value)} />
@@ -241,64 +315,117 @@ export default function EndOfDay() {
                 </button>
               )}
             </div>
-            <Button variant="outline" disabled={!history.length} onClick={exportHistory}>
-              <Download className="size-4" aria-hidden />
-              {t("Export CSV")}
-            </Button>
+            <div className="relative ml-auto flex items-center gap-2">
+              <button
+                onClick={exportHistory}
+                disabled={history.length === 0}
+                title={t("Download the current view as CSV (Excel-ready)")}
+                className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-sm text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700 disabled:opacity-50"
+              >
+                <Download className="size-4" aria-hidden />
+                {t("Export")}
+              </button>
+              <div className="relative">
+                <button
+                  onClick={() => setHistColsOpen((o) => !o)}
+                  title={t("Choose which columns this table shows")}
+                  aria-label={t("Configure table columns")}
+                  className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-sm text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700"
+                >
+                  <Columns3 className="size-4" aria-hidden />
+                  {t("Columns")}
+                </button>
+                {histColsOpen && (
+                  <div className="absolute right-0 z-30 mt-1 w-56 rounded-xl border border-zinc-200 bg-white p-2 shadow-xl">
+                    {AUDIT_COLUMNS.map((c) => (
+                      <label
+                        key={c.id}
+                        className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-zinc-50"
+                      >
+                        <input
+                          type="checkbox"
+                          className="size-4 accent-brand-600"
+                          checked={!hiddenHistCols.has(c.id)}
+                          onChange={() => toggleHistCol(c.id)}
+                        />
+                        {t(c.label)}
+                      </label>
+                    ))}
+                    <button
+                      className="mt-1 w-full rounded-lg px-2 py-1 text-left text-xs text-zinc-400 hover:text-zinc-600"
+                      onClick={() => setHistColsOpen(false)}
+                    >
+                      {t("Done")}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
-        </CardHeader>
-        <CardContent>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b bg-zinc-50 text-start text-xs font-medium uppercase tracking-wider text-zinc-500">
-                  <th className="py-2 pe-3 text-start">{t("Business date")}</th>
-                  <th className="py-2 pe-3 text-start">{t("Status")}</th>
-                  <th className="py-2 pe-3 text-start">{t("Trigger")}</th>
-                  <th className="py-2 pe-3 text-end">{t("Room nights")}</th>
-                  <th className="py-2 pe-3 text-end">{t("Posted {cur}", { cur: cur() })}</th>
-                  <th className="py-2 pe-3 text-end">{t("No-shows")}</th>
-                  <th className="py-2 pe-3 text-end">{t("Exceptions")}</th>
-                  <th className="py-2 text-end">{t("Audit pack")}</th>
+                <tr className="border-b border-zinc-200 text-start text-xs font-medium uppercase tracking-wider text-zinc-500">
+                  {histShown.map((c) => (
+                    <th key={c.id} className={`py-2 pe-3 ${c.align === "end" ? "text-end" : "text-start"}`}>
+                      {histHead(c.id)}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
                 {history.map((r) => (
                   <tr key={r.name}>
-                    <td className="py-2 pe-3 font-medium">{fmtDay(r.business_date)}</td>
-                    <td className="py-2 pe-3">
-                      <Badge tone={r.status === "Completed" ? "green" : "amber"}>{t(r.status)}</Badge>
-                    </td>
-                    <td className="py-2 pe-3 text-zinc-500">{t(r.run_trigger || "Manual")}</td>
-                    <td className="py-2 pe-3 text-end tabular-nums">{r.room_charges_posted}</td>
-                    <td className="py-2 pe-3 text-end tabular-nums">{amount(r.amount_posted)}</td>
-                    <td className="py-2 pe-3 text-end tabular-nums">{r.no_shows_flagged}</td>
-                    <td className="py-2 pe-3 text-end tabular-nums">{r.exceptions || 0}</td>
-                    <td className="py-2 text-end">
-                      {r.has_pack ? (
-                        <Link
-                          to={`/end-of-day/pack/${encodeURIComponent(r.name)}`}
-                          className="inline-flex items-center gap-1 text-brand-700 hover:underline"
-                        >
-                          <FileText className="size-4" aria-hidden />
-                          {t("Print")}
-                        </Link>
-                      ) : (
-                        <Button
-                          variant="ghost"
-                          className="h-8 px-2 text-xs"
-                          disabled={busy === r.name}
-                          onClick={() => rebuild(r.name)}
-                        >
-                          {busy === r.name ? t("Building…") : t("Rebuild pack")}
-                        </Button>
-                      )}
-                    </td>
+                    {histOn("business_date") && (
+                      <td className="py-2 pe-3 font-medium">{fmtDay(r.business_date)}</td>
+                    )}
+                    {histOn("status") && (
+                      <td className="py-2 pe-3">
+                        <Badge tone={r.status === "Completed" ? "green" : "amber"}>{t(r.status)}</Badge>
+                      </td>
+                    )}
+                    {histOn("run_trigger") && (
+                      <td className="py-2 pe-3 text-zinc-500">{t(r.run_trigger || "Manual")}</td>
+                    )}
+                    {histOn("room_charges_posted") && (
+                      <td className="py-2 pe-3 text-end tabular-nums">{r.room_charges_posted}</td>
+                    )}
+                    {histOn("amount_posted") && (
+                      <td className="py-2 pe-3 text-end tabular-nums">{amount(r.amount_posted)}</td>
+                    )}
+                    {histOn("no_shows_flagged") && (
+                      <td className="py-2 pe-3 text-end tabular-nums">{r.no_shows_flagged}</td>
+                    )}
+                    {histOn("exceptions") && (
+                      <td className="py-2 pe-3 text-end tabular-nums">{r.exceptions || 0}</td>
+                    )}
+                    {histOn("pack") && (
+                      <td className="py-2 text-end">
+                        {r.has_pack ? (
+                          <Link
+                            to={`/end-of-day/pack/${encodeURIComponent(r.name)}`}
+                            className="inline-flex items-center gap-1 text-brand-700 hover:underline"
+                          >
+                            <FileText className="size-4" aria-hidden />
+                            {t("Print")}
+                          </Link>
+                        ) : (
+                          <Button
+                            variant="ghost"
+                            className="h-8 px-2 text-xs"
+                            disabled={busy === r.name}
+                            onClick={() => rebuild(r.name)}
+                          >
+                            {busy === r.name ? t("Building…") : t("Rebuild pack")}
+                          </Button>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
                 {history.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="py-6 text-center text-zinc-400">
+                    <td colSpan={histShown.length} className="py-6 text-center text-zinc-400">
                       {t("No audits found.")}
                     </td>
                   </tr>
