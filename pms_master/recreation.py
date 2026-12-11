@@ -176,6 +176,11 @@ def save_facility(property: str, facility_name: str, category: str = "Gym",
 		"opens": opens or None,
 		"closes": closes or None,
 	}
+	same_name = frappe.db.get_value(
+		"Recreation Facility",
+		{"property": property, "facility_name": payload["facility_name"]}, "name")
+	if same_name and same_name != name:
+		frappe.throw(_("A facility with this name already exists for this property."))
 	if name and frappe.db.exists("Recreation Facility", name):
 		doc = frappe.get_doc("Recreation Facility", name)
 		if doc.property != property:

@@ -151,6 +151,19 @@ class RecreationPhaseTwoTest(RecreationBase):
 		self.gym.opens, self.gym.closes = "06:00:00", "22:00:00"
 		self.gym.save(ignore_permissions=True)
 		self.assertTrue(recreation._open_now(frappe.get_doc("Recreation Facility", self.gym.name)))
+		# nowtime() carries fractional seconds; they must still parse
+		self.assertEqual(recreation.as_time("13:55:58.564549"), time(13, 55, 58))
+		self.assertTrue(recreation.within_hours(
+			recreation.as_time("13:55:58.564549"), time(6), time(22)))
+
+	def test_a_second_facility_with_the_same_name_is_refused(self):
+		with self.assertRaisesRegex(frappe.ValidationError, "already exists"):
+			recreation.save_facility(PROP_A, "UT Gym")
+		# saving the same facility under its own name is fine
+		out = recreation.save_facility(PROP_A, "UT Gym", name=self.gym.name)
+		self.assertEqual(out["name"], self.gym.name)
+		# the same name at another property is a different facility
+		self.assertTrue(recreation.save_facility(PROP_B, "UT Gym")["name"])
 
 	def test_a_plan_opens_only_its_facilities_and_renews_from_its_end(self):
 		pool = frappe.get_doc({
