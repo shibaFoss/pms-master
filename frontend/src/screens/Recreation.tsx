@@ -25,7 +25,7 @@ import { downloadCsv } from "../lib/csv"
 import {
   Ban, BarChart3, CalendarCheck, Check, CloudFog, Columns3, CreditCard, Download, Dumbbell, Flame,
   Flower2, LayoutDashboard, LogIn, LogOut, MapPin, Pencil, Plus, Printer, QrCode,
-  RefreshCw, Sparkles, Trash2, Trophy, UserPlus, UserX, Users, Waves, X,
+  RefreshCw, Sparkles, Trash2, Trophy, UserX, Users, Waves, X,
 } from "lucide-react"
 
 const ADMIN = ["Hotel Admin", "System Manager", "Administrator"]
@@ -196,6 +196,7 @@ export default function Recreation() {
   const [who, setWho] = useState("")
   const [comp, setComp] = useState(false)
   const [plan, setPlan] = useState("")
+  const [memberQuery, setMemberQuery] = useState("")
   const [customer, setCustomer] = useState("")
   const [facQuery, setFacQuery] = useState("")
   const [facCategory, setFacCategory] = useState("")
@@ -313,6 +314,11 @@ export default function Recreation() {
       </div>
     )
   }
+
+  const filteredCustomers = (desk?.customers ?? []).filter((c) => {
+    const q = memberQuery.trim().toLowerCase()
+    return !q || `${c.full_name} ${c.phone ?? ""}`.toLowerCase().includes(q)
+  })
 
   const guest = who.startsWith("res:")
   const TABS = [
@@ -476,16 +482,29 @@ export default function Recreation() {
       <Card>
         <CardHeader className="flex-wrap gap-x-4 gap-y-2">
           <CardTitle>{t("Sell membership")}</CardTitle>
-          <Button variant="outline" size="sm" onClick={() => setCustomerSheet("new")}>
-            <UserPlus className="size-4" aria-hidden />
-            {t("New customer")}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <SearchInput density="sm" className="w-56"
+              value={memberQuery}
+              placeholder={t("Name or phone…")}
+              onChange={(e) => {
+                setMemberQuery(e.target.value)
+                const needle = e.target.value.trim().toLowerCase()
+                if (customer && !(desk?.customers ?? []).some(
+                  (c) => c.name === customer && `${c.full_name} ${c.phone ?? ""}`.toLowerCase().includes(needle))) {
+                  setCustomer("")
+                }
+              }}
+            />
+            <Button onClick={() => setCustomerSheet("new")}>
+              <Plus className="size-4" aria-hidden />{t("Add customer")}
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="grid gap-2 sm:grid-cols-3">
             <Select density="md" value={customer} onChange={(e) => setCustomer(e.target.value)}>
               <option value="">{t("Customer")}</option>
-              {(desk?.customers ?? []).map((c) => (
+              {filteredCustomers.map((c) => (
                 <option key={c.name} value={c.name}>{customerLabel(c)}</option>
               ))}
             </Select>
@@ -500,6 +519,9 @@ export default function Recreation() {
               {payModes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
             </Select>
           </div>
+          {memberQuery.trim() && filteredCustomers.length === 0 && (
+            <p className="text-xs text-zinc-500">{t("No matching customer. Add a new customer or clear the search.")}</p>
+          )}
           <Button variant="solid" disabled={busy || !customer || !plan}
             onClick={() => act(() => call("pms_master.recreation.sell_membership", { customer, plan, paid: 1, mode }))}>
             <CreditCard className="size-4" aria-hidden />
@@ -690,7 +712,7 @@ export default function Recreation() {
             const wasNew = customerSheet === "new"
             setCustomerSheet(null)
             load()
-            if (wasNew) setCustomer(savedName)
+            if (wasNew) { setMemberQuery(""); setCustomer(savedName) }
           }}
         />
       )}
