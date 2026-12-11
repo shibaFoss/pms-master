@@ -156,7 +156,7 @@ def desk(property: str) -> dict:
 		row["facilities"] = plan_facilities(row.name)
 	customers = frappe.get_all(
 		"Recreation Customer", filters={"property": property},
-		fields=["name", "full_name", "phone"],
+		fields=["name", "full_name", "phone", "creation"],
 		order_by="modified desc", limit=200)
 	memberships = [
 		{**m, "starts_on": str(m.starts_on), "ends_on": str(m.ends_on)}
