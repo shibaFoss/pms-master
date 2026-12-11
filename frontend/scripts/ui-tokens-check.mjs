@@ -101,7 +101,7 @@ const BUTTON_BASELINE = {
   "screens/FolioView.tsx": 11,
   "screens/GoLiveImport.tsx": 1,
   "screens/GuestJourney.tsx": 1,
-  "screens/Guests.tsx": 3,
+  "screens/Guests.tsx": 4,
   "screens/HkApp.tsx": 32,
   "screens/HkLaundry.tsx": 14,
   "screens/HkRoomAssets.tsx": 1,

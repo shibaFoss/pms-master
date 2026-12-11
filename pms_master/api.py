@@ -4070,8 +4070,14 @@ def gstr1_rows(from_date: str, to_date: str, property: str | None = None):
 
 @frappe.whitelist()
 @require_perm("Guest", "handle_guests")
-def guests_with_stats(search: str | None = None):
-	"""Guest list with stay stats - the CRM index."""
+def guests_with_stats(search: str | None = None, guest_filter: str | None = None,
+                      last_from: str | None = None, last_to: str | None = None):
+	"""Guest list with stay stats - the CRM index.
+
+	guest_filter mirrors the list's filter dropdown: "vip" (VIP profiles
+	only), "stayed" / "never" (has a last-stay date or not, matching the
+	Last stay column). last_from/last_to bound that same date.
+	"""
 	from pms_master.authz import guest_scope_sql
 	scope_sql, params = guest_scope_sql("g")
 	where = f"WHERE {scope_sql}"
@@ -4080,6 +4086,20 @@ def guests_with_stats(search: str | None = None):
 	if search:
 		where += " AND (g.full_name LIKE %(q)s OR g.phone LIKE %(q)s)"
 		params["q"] = f"%{search}%"
+	if guest_filter == "vip":
+		where += " AND g.vip = 1"
+	having = []
+	if guest_filter == "stayed":
+		having.append("MAX(r.check_in_date) IS NOT NULL")
+	elif guest_filter == "never":
+		having.append("MAX(r.check_in_date) IS NULL")
+	if last_from:
+		having.append("MAX(r.check_in_date) >= %(last_from)s")
+		params["last_from"] = last_from
+	if last_to:
+		having.append("MAX(r.check_in_date) <= %(last_to)s")
+		params["last_to"] = last_to
+	having_sql = f"HAVING {' AND '.join(having)}" if having else ""
 	return frappe.db.sql(  # nosemgrep: frappe-sql-format-injection -- values are parameterized; interpolated text is a constant or whitelisted identifier, not user input
 		f"""
 		SELECT
@@ -4093,6 +4113,7 @@ def guests_with_stats(search: str | None = None):
 		LEFT JOIN `tabReservation` r ON r.guest = g.name{join_scope}
 		{where}
 		GROUP BY g.name
+		{having_sql}
 		ORDER BY lifetime_value DESC, g.modified DESC
 		LIMIT 200
 		""",

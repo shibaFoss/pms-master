@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Columns3, Download, Search, Star } from "lucide-react"
+import { Columns3, Download, Star } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { call } from "../lib/api"
 import { Badge } from "../components/ui/badge"
@@ -8,9 +8,9 @@ import { useT } from "../lib/i18n"
 import {
   Card,
   CardContent,
-  CardHeader,
 } from "../components/ui/card"
-import { Input } from "../components/ui/input"
+import { Button } from "../components/ui/button"
+import { Input, SearchInput, Select } from "../components/ui/input"
 import { PageHeader } from "../components/ui/page-header"
 
 interface GuestRow {
@@ -71,6 +71,9 @@ export default function Guests() {
   const on = (id: ColId) => !hidden.has(id)
   const [rows, setRows] = useState<GuestRow[]>([])
   const [search, setSearch] = useState("")
+  const [guestFilter, setGuestFilter] = useState("")
+  const [lastFrom, setLastFrom] = useState("")
+  const [lastTo, setLastTo] = useState("")
   const [page, setPage] = useState(0)
   const PAGE = 25
   const navigate = useNavigate()
@@ -79,13 +82,16 @@ export default function Guests() {
     const timer = setTimeout(() => {
       call<GuestRow[]>("pms_master.api.guests_with_stats", {
         search: search || undefined,
+        guest_filter: guestFilter || undefined,
+        last_from: lastFrom || undefined,
+        last_to: lastTo || undefined,
       }).then((r) => {
         setRows(r)
         setPage(0)
       })
     }, 250)
     return () => clearTimeout(timer)
-  }, [search])
+  }, [search, guestFilter, lastFrom, lastTo])
 
   const visible = rows.slice(page * PAGE, page * PAGE + PAGE)
 
@@ -110,8 +116,50 @@ export default function Guests() {
         className="mb-4"
       />
     <Card>
-      <CardHeader>
-        <div className="ms-auto flex items-center gap-2">
+      <CardContent>
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <SearchInput density="sm" className="w-56"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t("Name or phone…")}
+          />
+          <Select density="sm" fluid
+            value={guestFilter}
+            onChange={(e) => setGuestFilter(e.target.value)}
+          >
+            <option value="">{t("{label}: all", { label: t("Guest") })}</option>
+            <option value="vip">{t("VIP only")}</option>
+            <option value="stayed">{t("Has stayed")}</option>
+            <option value="never">{t("Never stayed")}</option>
+          </Select>
+          <div className="flex items-center gap-1.5 text-sm text-zinc-500">
+            <span className="text-xs">{t("Last stay")}</span>
+            <Input density="sm" fluid
+              type="date"
+              aria-label={`${t("Last stay")} ${t("from")}`}
+              value={lastFrom}
+              onChange={(e) => setLastFrom(e.target.value)}
+            />
+            <span className="text-xs">{t("to")}</span>
+            <Input density="sm" fluid
+              type="date"
+              aria-label={`${t("Last stay")} ${t("to")}`}
+              value={lastTo}
+              onChange={(e) => setLastTo(e.target.value)}
+            />
+            {(lastFrom || lastTo) && (
+              <button
+                className="text-xs text-zinc-400 hover:text-zinc-600"
+                onClick={() => {
+                  setLastFrom("")
+                  setLastTo("")
+                }}
+              >
+                {t("Clear")}
+              </button>
+            )}
+          </div>
+          <div className="relative ml-auto flex items-center gap-2">
         <button
           onClick={exportCsv}
           disabled={rows.length === 0}
@@ -156,19 +204,8 @@ export default function Guests() {
             </div>
           )}
         </div>
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute left-2.5 top-2 size-4 text-zinc-400"
-            aria-hidden
-          />
-          <Input density="sm" fluid className="pl-8 pr-3" placeholder={t("Name or phone…")}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+          </div>
         </div>
-        </div>
-      </CardHeader>
-      <CardContent>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -228,6 +265,27 @@ export default function Guests() {
             </tbody>
           </table>
         </div>
+        {(page > 0 || rows.length > PAGE) && (
+          <div className="mt-3 flex items-center justify-between text-sm text-zinc-500">
+            <span>{t("Page {n}", { n: page + 1 })}</span>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                disabled={page === 0}
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+              >
+                {t("Prev")}
+              </Button>
+              <Button
+                variant="outline"
+                disabled={(page + 1) * PAGE >= rows.length}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                {t("Next")}
+              </Button>
+            </div>
+          </div>
+        )}
       </CardContent>
     </Card>
     </>
