@@ -454,16 +454,18 @@ export default function TapeChart() {
             </option>
           ))}
         </Select>
-        <div className="inline-flex rounded-lg border border-zinc-200 p-0.5 text-sm">
+        <div role="tablist" className="flex rounded-lg border border-zinc-200 bg-white p-0.5">
           {(["day", "hour"] as const).map((m) => (
             <button
               key={m}
+              role="tab"
+              aria-selected={mode === m}
               onClick={() => setMode(m)}
               className={cn(
-                "rounded-md px-2.5 py-1 font-medium transition",
+                "rounded-md px-4 py-1.5 text-sm font-medium",
                 mode === m
-                  ? "bg-brand-50 text-brand-700"
-                  : "text-zinc-500 hover:text-zinc-700",
+                  ? "bg-brand-600 text-white"
+                  : "text-zinc-600 hover:bg-zinc-50",
               )}
             >
               {m === "day" ? t("Days") : t("Hourly")}
