@@ -821,18 +821,18 @@ export default function EndOfDayWizard() {
         />
       )}
 
-      <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
+      <div className="flex flex-wrap items-start justify-between gap-3 print:hidden">
         <div>
           <Link to="/end-of-day" className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-800">
             <ArrowLeft className="size-3.5" aria-hidden />
             {t("Night Audit")}
           </Link>
-          <h1 className="text-xl font-semibold text-zinc-900">
+          <h1 className="font-display text-2xl font-semibold text-ink">
             {state.ran
               ? t("{d} closed", { d: fmtDay(state.business_date) })
               : t("Close {d}", { d: fmtDay(state.business_date) })}
           </h1>
-          <p className="text-sm text-zinc-500">
+          <p className="mt-0.5 text-sm text-zinc-500">
             {state.property_name} · {t("property time {now}", { now: state.property_now.slice(11, 16) })}
           </p>
         </div>

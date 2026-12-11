@@ -97,6 +97,7 @@ const BUTTON_BASELINE = {
   "screens/CashierTill.tsx": 1,
   "screens/Dashboard.tsx": 2,
   "screens/Developers.tsx": 1,
+  "screens/EndOfDay.tsx": 1,
   "screens/EndOfDayWizard.tsx": 1,
   "screens/FolioView.tsx": 11,
   "screens/GoLiveImport.tsx": 1,

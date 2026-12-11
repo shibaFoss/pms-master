@@ -17,6 +17,7 @@ import { fmtDay } from "./AuditPack"
 import { downloadCsv } from "../lib/csv"
 import { Input, Select } from "../components/ui/input"
 import { Banner } from "../components/ui/toast"
+import { PageHeader } from "../components/ui/page-header"
 
 const amount = (n: unknown) =>
   fmtAmount(n ?? 0)
@@ -24,7 +25,7 @@ const amount = (n: unknown) =>
 function Count({ label, n, warn }: { label: string; n: number; warn?: boolean }) {
   const { t } = useT()
   return (
-    <div className="rounded-lg border border-zinc-200 px-3 py-2">
+    <div className="rounded-xl border border-zinc-200 px-3 py-2">
       <div className="text-xs uppercase tracking-wider text-zinc-500">{t(label)}</div>
       <div className={`mt-0.5 text-lg font-semibold tabular-nums ${n && warn ? "text-rose-600" : "text-zinc-900"}`}>
         {n}
@@ -105,13 +106,13 @@ export default function EndOfDay() {
     )
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-lg font-semibold text-zinc-900">{t("Night Audit")}</h1>
-        <p className="text-sm text-zinc-500">
-          {t("Close each property's business date. The automatic audit does the same at the time set in Settings, Front Desk.")}
-        </p>
-      </div>
+    <>
+      <PageHeader
+        title="Night Audit"
+        description="Close each property's business date. The automatic audit does the same at the time set in Settings, Front Desk."
+        className="mb-4"
+      />
+      <div className="space-y-4">
       {err && <Banner kind="error">{translate(err)}</Banner>}
       {!rows && !err && <p className="text-sm text-zinc-400">{t("Loading…")}</p>}
       <div className="grid gap-4 lg:grid-cols-2">
@@ -120,7 +121,7 @@ export default function EndOfDay() {
             <CardHeader>
               <div>
                 <CardTitle>{r.property_name}</CardTitle>
-                <p className="mt-0.5 text-xs text-zinc-500">
+                <p className="mt-0.5 text-xs text-zinc-400">
                   {t("Business date {bd} · property time {now}", {
                     bd: fmtDay(r.business_date),
                     now: r.property_now.slice(11, 16),
@@ -153,7 +154,7 @@ export default function EndOfDay() {
                 </Badge>
               )}
             </CardHeader>
-            <CardContent className="pt-3">
+            <CardContent>
               {r.stuck_date && (
                 <Banner kind="error" className="mb-3">
                   {t("The night audit already closed {d}, but the business date did not move. Advance it without posting again.", {
@@ -210,7 +211,7 @@ export default function EndOfDay() {
       </div>
 
       <Card>
-        <CardHeader className="flex-wrap gap-2">
+        <CardHeader className="flex-wrap gap-x-4 gap-y-2">
           <CardTitle>{t("Audit history")}</CardTitle>
           <div className="flex flex-wrap items-center gap-2">
             {(rows?.length ?? 0) > 1 && (
@@ -223,25 +224,34 @@ export default function EndOfDay() {
                 ))}
               </Select>
             )}
-            <label className="flex items-center gap-1 text-sm text-zinc-500">
-              {t("From")}
-              <Input density="md" fluid type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-            </label>
-            <label className="flex items-center gap-1 text-sm text-zinc-500">
-              {t("To")}
-              <Input density="md" fluid type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-            </label>
+            <div className="flex items-center gap-1.5 text-sm text-zinc-500">
+              <span className="text-xs">{t("From")}</span>
+              <Input density="sm" fluid type="date" aria-label={t("From")} value={from} onChange={(e) => setFrom(e.target.value)} />
+              <span className="text-xs">{t("to")}</span>
+              <Input density="sm" fluid type="date" aria-label={t("To")} value={to} onChange={(e) => setTo(e.target.value)} />
+              {(from || to) && (
+                <button
+                  className="text-xs text-zinc-400 hover:text-zinc-600"
+                  onClick={() => {
+                    setFrom("")
+                    setTo("")
+                  }}
+                >
+                  {t("Clear")}
+                </button>
+              )}
+            </div>
             <Button variant="outline" disabled={!history.length} onClick={exportHistory}>
               <Download className="size-4" aria-hidden />
               {t("Export CSV")}
             </Button>
           </div>
         </CardHeader>
-        <CardContent className="pt-2">
+        <CardContent>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-zinc-200 text-start text-xs font-medium uppercase tracking-wider text-zinc-500">
+                <tr className="border-b bg-zinc-50 text-start text-xs font-medium uppercase tracking-wider text-zinc-500">
                   <th className="py-2 pe-3 text-start">{t("Business date")}</th>
                   <th className="py-2 pe-3 text-start">{t("Status")}</th>
                   <th className="py-2 pe-3 text-start">{t("Trigger")}</th>
@@ -303,6 +313,7 @@ export default function EndOfDay() {
           )}
         </CardContent>
       </Card>
-    </div>
+      </div>
+    </>
   )
 }
