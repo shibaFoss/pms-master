@@ -2004,6 +2004,16 @@ function Members({ customers, property, plans, memberships, facilities, payModes
     memberships
       .filter((m) => m.customer === custId && m.status === "Active" && m.paid && m.starts_on <= todayStr && m.ends_on >= todayStr)
       .reduce((sum, m) => sum + (m.amount || 0), 0)
+  const priceLabelOf = (custId: string) => {
+    const suffix: Record<string, string> = { Day: t("/day"), Week: t("/week"), Month: t("/month"), Year: t("/year") }
+    return memberships
+      .filter((m) => m.customer === custId && m.status === "Active" && m.paid && m.starts_on <= todayStr && m.ends_on >= todayStr)
+      .map((m) => {
+        const per = plans.find((pl) => pl.name === m.plan)?.period ?? ""
+        return `${fmtMoney(m.amount)}${suffix[per] ?? ""}`
+      })
+      .join(", ")
+  }
   const visitsLeftOf = (custId: string): number | "Unlimited" | null => {
     const cur = memberships.filter((m) =>
       m.customer === custId && m.status === "Active" && m.paid && m.starts_on <= todayStr && m.ends_on >= todayStr)
@@ -2129,12 +2139,12 @@ function Members({ customers, property, plans, memberships, facilities, payModes
               </thead>
               <tbody className="divide-y divide-zinc-100">
                 {visibleMembers.map((c) => (
-                  <tr key={c.name}
-                    className={cn("hover:bg-zinc-50", customer === c.name && "bg-brand-50")}>
+                  <tr key={c.name} onClick={() => onCustomerChange(c.name)}
+                    className={cn("cursor-pointer hover:bg-zinc-50", customer === c.name && "bg-brand-50")}>
                     {!hiddenMemberCols.has("customer") && <td className="py-2.5 pr-4 font-medium">{c.full_name}</td>}
                     {!hiddenMemberCols.has("phone") && <td className="py-2.5 pr-4 text-zinc-500">{c.phone || "-"}</td>}
                     {!hiddenMemberCols.has("membership") && <td className="py-2.5 pr-4 text-zinc-500">{currentPlansOf(c.name).join(", ") || "—"}</td>}
-                    {!hiddenMemberCols.has("price") && <td className="py-2.5 pr-4 text-right tabular-nums">{priceOf(c.name) ? fmtMoney(priceOf(c.name)) : "-"}</td>}
+                    {!hiddenMemberCols.has("price") && <td className="whitespace-nowrap py-2.5 pr-4 text-right tabular-nums">{priceLabelOf(c.name) || "—"}</td>}
                     {!hiddenMemberCols.has("visits") && <td className="py-2.5 pr-4 text-right tabular-nums">{visitsOf(c.name)}</td>}
                     {!hiddenMemberCols.has("visits_left") && <td className="py-2.5 pr-4 text-right tabular-nums">{visitsLeftOf(c.name) ?? "—"}</td>}
                     {!hiddenMemberCols.has("valid_until") && <td className="whitespace-nowrap py-2.5 pr-4">{validUntilOf(c.name) || "—"}</td>}
@@ -2142,10 +2152,9 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                     {!hiddenMemberCols.has("since") && <td className="whitespace-nowrap py-2.5 pr-4 text-zinc-500">{(c.creation || "").slice(0, 10) || "-"}</td>}
                     {!hiddenMemberCols.has("count") && <td className="py-2.5 pr-4 text-right tabular-nums">{countOf(c.name)}</td>}
                     <td className="py-2.5 pr-4 text-right">
-                      <Button variant="ghost" size="sm"
-                        aria-label={t("Open details")} title={t("Open details")}
+                      <Button variant="ghost" size="sm" title={t("Open details")}
                         onClick={() => { onCustomerChange(c.name); setPanelOpen(true) }}>
-                        <PanelRightOpen className="size-4" aria-hidden />
+                        <PanelRightOpen className="size-4" aria-hidden />{t("Details")}
                       </Button>
                     </td>
                   </tr>
