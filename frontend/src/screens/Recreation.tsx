@@ -125,6 +125,13 @@ const PLAN_COLUMNS = [
   { id: "facilities", label: "Facilities", csv: (_pl: Plan) => "" },
   { id: "status", label: "Status", csv: (pl: Plan) => (pl.disabled ? "Disabled" : "Active") },
 ] as const
+const MEMBER_COLUMNS = [
+  { id: "customer", label: "Customer", csv: (c: Customer) => c.full_name },
+  { id: "phone", label: "Phone", csv: (c: Customer) => c.phone || "" },
+  { id: "membership", label: "Membership", csv: (_c: Customer) => "" },
+  { id: "visits", label: "Visits used", csv: (_c: Customer) => 0 },
+] as const
+const MEMBER_COLS_KEY = "pms_master:cols:RecreationMembers"
 const FAC_COLS_KEY = "pms_master:cols:RecreationFacilities"
 const PLAN_COLS_KEY = "pms_master:cols:RecreationPlans"
 const PAGE = 25
@@ -1944,6 +1951,9 @@ function Members({ customers, property, plans, memberships, facilities, payModes
   const [ledger, setLedger] = useState<Ledger | null>(null)
   const [pass, setPass] = useState<{ code: string; qr: string } | null>(null)
   const [custSheet, setCustSheet] = useState<Customer | "new" | null>(null)
+  const [memberStatus, setMemberStatus] = useState("")
+  const [hiddenMemberCols, setHiddenMemberCols] = useState<Set<string>>(() => loadColSet(MEMBER_COLS_KEY))
+  const [memberColsOpen, setMemberColsOpen] = useState(false)
   const [panelOpen, setPanelOpen] = useState(false)
   const [memberPage, setMemberPage] = useState(0)
   const [histPage, setHistPage] = useState(0)
@@ -1957,19 +1967,36 @@ function Members({ customers, property, plans, memberships, facilities, payModes
     call<Ledger>("pms_master.recreation.membership_ledger", { customer }).then(setLedger).catch((e) => onError(serverError(e)))
   }, [customer, onError])
   useEffect(load, [load])
-  useEffect(() => setMemberPage(0), [memberQuery])
+  useEffect(() => setMemberPage(0), [memberQuery, memberStatus])
   useEffect(() => setHistPage(0), [customer])
 
   const selected = customers.find((c) => c.name === customer)
+  const todayStr = todayPlus(0)
   const memberList = customers.filter((c) => {
     const q = memberQuery.trim().toLowerCase()
-    return !q || `${c.full_name} ${c.phone ?? ""}`.toLowerCase().includes(q)
+    if (q && !`${c.full_name} ${c.phone ?? ""}`.toLowerCase().includes(q)) return false
+    if (!memberStatus) return true
+    const rows = memberships.filter((m) => m.customer === c.name)
+    const hasCurrent = rows.some((m) => m.status === "Active" && m.starts_on <= todayStr && m.ends_on >= todayStr)
+    return memberStatus === "active" ? hasCurrent : memberStatus === "none" ? rows.length === 0 : !hasCurrent
   })
-  const todayStr = todayPlus(0)
+  const memberShown = MEMBER_COLUMNS.filter((c) => !hiddenMemberCols.has(c.id))
+  const visitsOf = (custId: string) =>
+    memberships.filter((m) => m.customer === custId).reduce((sum, m) => sum + (m.visits_used || 0), 0)
   const currentPlansOf = (custId: string) =>
     memberships
       .filter((m) => m.customer === custId && m.status === "Active" && m.starts_on <= todayStr && m.ends_on >= todayStr)
       .map((m) => m.plan_name)
+  function exportMembers() {
+    downloadCsv(
+      `members-${new Date().toISOString().slice(0, 10)}`,
+      memberShown.map((c) => t(c.label)),
+      memberList.map((c) => memberShown.map((col) =>
+        (col.id === "membership" ? currentPlansOf(c.name).join(", ")
+          : col.id === "visits" ? visitsOf(c.name)
+          : col.csv(c)) as string | number | null)),
+    )
+  }
   const visibleMembers = memberList.slice(memberPage * 10, memberPage * 10 + 10)
   const visibleEntries = (ledger?.entries ?? []).slice(histPage * 20, histPage * 20 + 20)
   function pagerRow(page: number, setPage: (n: number) => void, total: number, size: number) {
@@ -2025,6 +2052,23 @@ function Members({ customers, property, plans, memberships, facilities, payModes
               }
             }}
           />
+          <Select density="sm" fluid value={memberStatus}
+            onChange={(e) => setMemberStatus(e.target.value)}
+          >
+            <option value="">{t("{label}: all", { label: t("Membership") })}</option>
+            <option value="active">{t("With active membership")}</option>
+            <option value="none">{t("No membership")}</option>
+            <option value="past">{t("Past membership only")}</option>
+          </Select>
+          <ExportColumns
+            onExport={exportMembers}
+            exportDisabled={memberList.length === 0}
+            open={memberColsOpen}
+            onToggleOpen={() => setMemberColsOpen((o) => !o)}
+            columns={MEMBER_COLUMNS}
+            hidden={hiddenMemberCols}
+            onToggleCol={(id) => toggleColIn(setHiddenMemberCols, MEMBER_COLS_KEY, MEMBER_COLUMNS.length, id)}
+          />
           <Button onClick={() => setCustSheet("new")}>
             <Plus className="size-4" aria-hidden />{t("Add customer")}
           </Button>
@@ -2036,18 +2080,19 @@ function Members({ customers, property, plans, memberships, facilities, payModes
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
-                  <th className="py-2 pr-4">{t("Customer")}</th>
-                  <th className="py-2 pr-4">{t("Phone")}</th>
-                  <th className="py-2 pr-4">{t("Membership")}</th>
+                  {memberShown.map((c) => (
+                    <th key={c.id} className={`py-2 pr-4${c.id === "visits" ? " text-right" : ""}`}>{t(c.label)}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
                 {visibleMembers.map((c) => (
                   <tr key={c.name} onClick={() => { onCustomerChange(c.name); setPanelOpen(true) }}
                     className={cn("cursor-pointer hover:bg-zinc-50", customer === c.name && "bg-brand-50")}>
-                    <td className="py-2.5 pr-4 font-medium">{c.full_name}</td>
-                    <td className="py-2.5 pr-4 text-zinc-500">{c.phone || "-"}</td>
-                    <td className="py-2.5 pr-4 text-zinc-500">{currentPlansOf(c.name).join(", ") || "—"}</td>
+                    {!hiddenMemberCols.has("customer") && <td className="py-2.5 pr-4 font-medium">{c.full_name}</td>}
+                    {!hiddenMemberCols.has("phone") && <td className="py-2.5 pr-4 text-zinc-500">{c.phone || "-"}</td>}
+                    {!hiddenMemberCols.has("membership") && <td className="py-2.5 pr-4 text-zinc-500">{currentPlansOf(c.name).join(", ") || "—"}</td>}
+                    {!hiddenMemberCols.has("visits") && <td className="py-2.5 pr-4 text-right tabular-nums">{visitsOf(c.name)}</td>}
                   </tr>
                 ))}
               </tbody>
