@@ -11,7 +11,11 @@ import { toFullPath } from "../lib/routing"
 import { serverError } from "../lib/resource"
 import { useT, uiDateLocale } from "../lib/i18n"
 import { cn } from "../lib/utils"
-import { Input, Select } from "../components/ui/input"
+import { Input, SearchInput, Select } from "../components/ui/input"
+import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
+import { Button } from "../components/ui/button"
+import { Columns3, Download } from "lucide-react"
+import { downloadCsv } from "../lib/csv"
 import { BarChart3, BedDouble, CalendarCheck, CalendarDays, LayoutDashboard } from "lucide-react"
 import { PageHeader } from "../components/ui/page-header"
 
@@ -112,32 +116,154 @@ function open(row: Row) {
   window.location.assign(toFullPath(`/reservations?open=${encodeURIComponent(row.name)}`))
 }
 
-function Rows({ rows }: { rows: Row[] }) {
+// Table columns per list, Guests-style: id, label, CSV value; the cell
+// renders in the table below. The picker persists per browser.
+const ROW_COLUMNS = [
+  { id: "property", label: "Property", csv: (r: Row) => r.property_name },
+  { id: "guest", label: "Guest", csv: (r: Row) => r.guest_name || r.name },
+  { id: "room", label: "Room", csv: (r: Row) => r.room_number || "" },
+  { id: "check_in", label: "Check-in", csv: (r: Row) => r.check_in_date },
+  { id: "check_out", label: "Check-out", csv: (r: Row) => r.check_out_date },
+  { id: "status", label: "Status", csv: (r: Row) => r.status },
+] as const
+const ROOM_COLUMNS = [
+  { id: "property", label: "Property", csv: (r: RoomBoardRow) => r.property_name },
+  { id: "room", label: "Room", csv: (r: RoomBoardRow) => r.room_number || r.name },
+  { id: "room_type", label: "Room type", csv: (r: RoomBoardRow) => r.room_type || "" },
+  { id: "status", label: "Status", csv: (r: RoomBoardRow) => r.occupancy_status || "" },
+  { id: "owner", label: "Owner", csv: (r: RoomBoardRow) => r.owners.join(", ") },
+] as const
+const REPORT_COLUMNS = [
+  { id: "property", label: "Property", csv: (r: ReportsData["properties"][number]) => r.property_name },
+  { id: "units", label: "Rooms", csv: (r: ReportsData["properties"][number]) => r.units },
+  { id: "room_nights", label: "Room nights", csv: (r: ReportsData["properties"][number]) => r.room_nights },
+  { id: "occupancy", label: "Occupancy", csv: (r: ReportsData["properties"][number]) => r.occupancy_pct },
+  { id: "revenue", label: "Room revenue", csv: (r: ReportsData["properties"][number]) => r.revenue },
+] as const
+
+type ColDef = { id: string; label: string }
+const ROW_COLS_KEY = "pms_master:cols:PortfolioReservations"
+const ROOM_COLS_KEY = "pms_master:cols:PortfolioRooms"
+const REPORT_COLS_KEY = "pms_master:cols:PortfolioReports"
+const PAGE = 25
+
+function loadColSet(key: string): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(key) || "[]"))
+  } catch {
+    return new Set()
+  }
+}
+
+function toggleColIn(
+  setter: React.Dispatch<React.SetStateAction<Set<string>>>,
+  key: string, total: number, id: string,
+) {
+  setter((prev) => {
+    const next = new Set(prev)
+    if (next.has(id)) next.delete(id)
+    else if (next.size < total - 1) next.add(id)
+    try {
+      localStorage.setItem(key, JSON.stringify([...next]))
+    } catch {
+      /* private window: the choice lasts for this visit */
+    }
+    return next
+  })
+}
+
+/** Guests Export + Columns buttons, verbatim: raw buttons, right-aligned,
+ *  picker persists via the caller's hidden set. One instance per table. */
+function ExportColumns({ onExport, exportDisabled, open, onToggleOpen, columns, hidden, onToggleCol }: {
+  onExport: () => void
+  exportDisabled: boolean
+  open: boolean
+  onToggleOpen: () => void
+  columns: readonly ColDef[]
+  hidden: Set<string>
+  onToggleCol: (id: string) => void
+}) {
   const { t } = useT()
-  if (!rows.length) return <p className="px-3 py-3 text-sm text-zinc-500">{t("Nothing to show.")}</p>
+  return (
+    <div className="relative ml-auto flex items-center gap-2">
+      <button
+        onClick={onExport}
+        disabled={exportDisabled}
+        title={t("Download the current view as CSV (Excel-ready)")}
+        className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-sm text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700 disabled:opacity-50"
+      >
+        <Download className="size-4" aria-hidden />
+        {t("Export")}
+      </button>
+      <div className="relative">
+        <button
+          onClick={onToggleOpen}
+          title={t("Choose which columns this table shows")}
+          aria-label={t("Configure table columns")}
+          className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-sm text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700"
+        >
+          <Columns3 className="size-4" aria-hidden />
+          {t("Columns")}
+        </button>
+        {open && (
+          <div className="absolute right-0 z-30 mt-1 w-56 rounded-xl border border-zinc-200 bg-white p-2 shadow-xl">
+            {columns.map((c) => (
+              <label
+                key={c.id}
+                className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-zinc-50"
+              >
+                <input
+                  type="checkbox"
+                  className="size-4 accent-brand-600"
+                  checked={!hidden.has(c.id)}
+                  onChange={() => onToggleCol(c.id)}
+                />
+                {t(c.label)}
+              </label>
+            ))}
+            <button
+              className="mt-1 w-full rounded-lg px-2 py-1 text-left text-xs text-zinc-400 hover:text-zinc-600"
+              onClick={onToggleOpen}
+            >
+              {t("Done")}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function RowsTable({ rows, hidden }: { rows: Row[]; hidden: Set<string> }) {
+  const { t } = useT()
+  const shown = ROW_COLUMNS.filter((c) => !hidden.has(c.id))
+  const on = (id: string) => !hidden.has(id)
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
-        <thead className="text-xs text-zinc-500">
-          <tr>
-            {[t("Property"), t("Guest"), t("Room"), t("Dates"), t("Status")].map((h) => (
-              <th key={h} className="px-3 py-2 text-start font-medium">{h}</th>
+        <thead>
+          <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
+            {shown.map((c) => (
+              <th key={c.id} className="py-2 pr-4">{t(c.label)}</th>
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="divide-y divide-zinc-100">
           {rows.map((r) => (
-            <tr key={r.name} className="border-t border-zinc-100">
-              <td className="px-3 py-2">{r.property_name}</td>
-              <td className="px-3 py-2">
-                <button type="button" className="text-start font-medium text-brand-700 hover:underline"
-                  onClick={() => open(r)}>
-                  {r.guest_name || r.name}
-                </button>
-              </td>
-              <td className="px-3 py-2">{r.room_number || "-"}</td>
-              <td className="whitespace-nowrap px-3 py-2">{short(r.check_in_date)} - {short(r.check_out_date)}</td>
-              <td className="whitespace-nowrap px-3 py-2">{t(r.status)}</td>
+            <tr key={r.name} className="hover:bg-zinc-50">
+              {on("property") && <td className="py-2.5 pr-4">{r.property_name}</td>}
+              {on("guest") && (
+                <td className="py-2.5 pr-4">
+                  <button type="button" className="text-start font-medium text-brand-700 hover:underline"
+                    onClick={() => open(r)}>
+                    {r.guest_name || r.name}
+                  </button>
+                </td>
+              )}
+              {on("room") && <td className="py-2.5 pr-4">{r.room_number || "-"}</td>}
+              {on("check_in") && <td className="whitespace-nowrap py-2.5 pr-4">{short(r.check_in_date)}</td>}
+              {on("check_out") && <td className="whitespace-nowrap py-2.5 pr-4">{short(r.check_out_date)}</td>}
+              {on("status") && <td className="whitespace-nowrap py-2.5 pr-4">{t(r.status)}</td>}
             </tr>
           ))}
         </tbody>
@@ -162,6 +288,13 @@ export default function AllProperties() {
   const [cal, setCal] = useState<CalendarData | null>(null)
   const [rep, setRep] = useState<ReportsData | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [roomQuery, setRoomQuery] = useState("")
+  const [resPage, setResPage] = useState(0)
+  const [roomPage, setRoomPage] = useState(0)
+  const [hiddenRowCols, setHiddenRowCols] = useState<Set<string>>(() => loadColSet(ROW_COLS_KEY))
+  const [hiddenRoomCols, setHiddenRoomCols] = useState<Set<string>>(() => loadColSet(ROOM_COLS_KEY))
+  const [hiddenRepCols, setHiddenRepCols] = useState<Set<string>>(() => loadColSet(REPORT_COLS_KEY))
+  const [openCols, setOpenCols] = useState<string | null>(null)
 
   useEffect(() => {
     call<string[]>("pms_master.portfolio.owners").then(setOwners).catch((e) => setError(serverError(e)))
@@ -206,9 +339,55 @@ export default function AllProperties() {
     }
   }, [tab, owner, query, status, roomStatus, fromDate, toDate])
 
-  const sections: [string, Row[]][] = board
-    ? [[t("Arrivals"), board.arrivals], [t("In house"), board.in_house], [t("Departures"), board.departures]]
+  const sections = board
+    ? [
+        { key: "arrivals", title: t("Arrivals"), rows: board.arrivals },
+        { key: "in-house", title: t("In house"), rows: board.in_house },
+        { key: "departures", title: t("Departures"), rows: board.departures },
+      ]
     : []
+
+  // any search/filter change resets to the first page
+  useEffect(() => setResPage(0), [query, status, owner, tab])
+  useEffect(() => setRoomPage(0), [roomQuery, roomStatus, owner, tab])
+
+  const filteredRooms = (roomRows ?? []).filter((r) => {
+    const q = roomQuery.trim().toLowerCase()
+    if (!q) return true
+    return [r.property_name, r.room_number ?? "", r.room_type ?? "", r.occupancy_status ?? "", r.owners.join(" ")]
+      .some((v) => v.toLowerCase().includes(q))
+  })
+  const visibleRes = (list ?? []).slice(resPage * PAGE, resPage * PAGE + PAGE)
+  const visibleRooms = filteredRooms.slice(roomPage * PAGE, roomPage * PAGE + PAGE)
+
+  const rowShown = ROW_COLUMNS.filter((c) => !hiddenRowCols.has(c.id))
+  const roomShown = ROOM_COLUMNS.filter((c) => !hiddenRoomCols.has(c.id))
+  const repShown = REPORT_COLUMNS.filter((c) => !hiddenRepCols.has(c.id))
+  const toggleOpen = (key: string) => setOpenCols((o) => (o === key ? null : key))
+
+  function exportRows(key: string, rows: Row[]) {
+    downloadCsv(
+      `portfolio-${key}-${new Date().toISOString().slice(0, 10)}`,
+      rowShown.map((c) => t(c.label)),
+      rows.map((r) => rowShown.map((c) => c.csv(r) as string | number | null)),
+    )
+  }
+  function pager(page: number, setPage: (n: number) => void, total: number) {
+    if (page === 0 && total <= PAGE) return null
+    return (
+      <div className="mt-3 flex items-center justify-between text-sm text-zinc-500">
+        <span>{t("Page {n}", { n: page + 1 })}</span>
+        <div className="flex gap-2">
+          <Button variant="outline" disabled={page === 0} onClick={() => setPage(Math.max(0, page - 1))}>
+            {t("Prev")}
+          </Button>
+          <Button variant="outline" disabled={(page + 1) * PAGE >= total} onClick={() => setPage(page + 1)}>
+            {t("Next")}
+          </Button>
+        </div>
+      </div>
+    )
+  }
 
   const tabs: { id: PortfolioTab; label: string; icon: typeof BedDouble }[] = [
     { id: "today", label: "Today", icon: LayoutDashboard },
@@ -264,83 +443,136 @@ export default function AllProperties() {
           <option value="">{t("All owners")}</option>
           {owners.map((o) => <option key={o} value={o}>{o}</option>)}
         </Select>
-        {tab === "reservations" && (
-          <>
-            <Input density="md" fluid type="search"  value={query} aria-label={t("Search")}
-              placeholder={t("Guest, room or reference")} onChange={(e) => setQuery(e.target.value)}/>
-            <Select density="md" fluid aria-label={t("Status")}  value={status}
-              onChange={(e) => setStatus(e.target.value)}>
-              <option value="">{t("All statuses")}</option>
-              {["Confirmed", "Checked In", "Checked Out", "Cancelled", "No Show"].map((s) => (
-                <option key={s} value={s}>{t(s)}</option>
-              ))}
-            </Select>
-          </>
-        )}
-        {tab === "rooms" && (
-          <Select density="md" fluid aria-label={t("Status")}  value={roomStatus}
-            onChange={(e) => setRoomStatus(e.target.value)}>
-            <option value="">{t("All statuses")}</option>
-            {["Vacant Clean", "Vacant Dirty", "Occupied", "Blocked"].map((s) => (
-              <option key={s} value={s}>{t(s)}</option>
-            ))}
-          </Select>
-        )}
-        {(tab === "calendar" || tab === "reports") && (
+        {(tab === "calendar") && (
           <Input density="md" fluid type="date" aria-label={t("From")}  value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}/>
-        )}
-        {tab === "reports" && (
-          <Input density="md" fluid type="date" aria-label={t("To")}  value={toDate}
-            onChange={(e) => setToDate(e.target.value)}/>
         )}
         </div>
       </div>
       {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
       {!error && loading && <p className="text-sm text-zinc-500">{t("Loading…")}</p>}
-      {tab === "today" && sections.map(([title, rows]) => (
-        <section key={title} className="rounded-lg border border-zinc-200 bg-white">
-          <h2 className="px-3 pt-3 text-sm font-semibold text-zinc-900">{title} ({rows.length})</h2>
-          <Rows rows={rows} />
-        </section>
+      {tab === "today" && sections.map((sec) => (
+        <Card key={sec.key}>
+          <CardHeader className="flex-wrap gap-x-4 gap-y-2">
+            <CardTitle>{`${sec.title} (${sec.rows.length})`}</CardTitle>
+            <ExportColumns
+              onExport={() => exportRows(`today-${sec.key}`, sec.rows)}
+              exportDisabled={sec.rows.length === 0}
+              open={openCols === sec.key}
+              onToggleOpen={() => toggleOpen(sec.key)}
+              columns={ROW_COLUMNS}
+              hidden={hiddenRowCols}
+              onToggleCol={(id) => toggleColIn(setHiddenRowCols, ROW_COLS_KEY, ROW_COLUMNS.length, id)}
+            />
+          </CardHeader>
+          <CardContent>
+            {sec.rows.length ? (
+              <RowsTable rows={sec.rows} hidden={hiddenRowCols} />
+            ) : (
+              <p className="text-sm text-zinc-500">{t("Nothing to show.")}</p>
+            )}
+          </CardContent>
+        </Card>
       ))}
       {tab === "reservations" && list && (
-        <section className="rounded-lg border border-zinc-200 bg-white">
-          <Rows rows={list} />
-          {list.length >= 200 && (
-            <p className="px-3 py-2 text-xs text-zinc-500">{t("Showing the first 200. Search to narrow the list.")}</p>
-          )}
-        </section>
+        <Card>
+          <CardContent>
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <SearchInput density="sm" className="w-56"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t("Guest, room or reference")}
+              />
+              <Select density="sm" fluid value={status}
+                onChange={(e) => setStatus(e.target.value)}
+              >
+                <option value="">{t("{label}: all", { label: t("Status") })}</option>
+                {["Confirmed", "Checked In", "Checked Out", "Cancelled", "No Show"].map((s) => (
+                  <option key={s} value={s}>{t(s)}</option>
+                ))}
+              </Select>
+              <ExportColumns
+                onExport={() => exportRows("reservations", list)}
+                exportDisabled={list.length === 0}
+                open={openCols === "reservations"}
+                onToggleOpen={() => toggleOpen("reservations")}
+                columns={ROW_COLUMNS}
+                hidden={hiddenRowCols}
+                onToggleCol={(id) => toggleColIn(setHiddenRowCols, ROW_COLS_KEY, ROW_COLUMNS.length, id)}
+              />
+            </div>
+            {list.length ? (
+              <RowsTable rows={visibleRes} hidden={hiddenRowCols} />
+            ) : (
+              <p className="text-sm text-zinc-500">{t("Nothing to show.")}</p>
+            )}
+            {list.length >= 200 && (
+              <p className="py-2 text-xs text-zinc-500">{t("Showing the first 200. Search to narrow the list.")}</p>
+            )}
+            {pager(resPage, setResPage, list.length)}
+          </CardContent>
+        </Card>
       )}
       {tab === "rooms" && roomRows && (
-        <section className="rounded-lg border border-zinc-200 bg-white">
-          {!roomRows.length ? (
-            <p className="px-3 py-3 text-sm text-zinc-500">{t("Nothing to show.")}</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="text-xs text-zinc-500">
-                  <tr>
-                    {[t("Property"), t("Room"), t("Room type"), t("Status"), t("Owner")].map((h) => (
-                      <th key={h} className="px-3 py-2 text-start font-medium">{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {roomRows.map((r) => (
-                    <tr key={r.name} className="border-t border-zinc-100">
-                      <td className="px-3 py-2">{r.property_name}</td>
-                      <td className="px-3 py-2 font-medium">{r.room_number || r.name}</td>
-                      <td className="px-3 py-2 text-zinc-500">{r.room_type || "-"}</td>
-                      <td className="px-3 py-2">{r.occupancy_status ? t(r.occupancy_status) : "-"}</td>
-                      <td className="px-3 py-2 text-zinc-500">{r.owners.join(", ") || "-"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+        <Card>
+          <CardContent>
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <SearchInput density="sm" className="w-56"
+                value={roomQuery}
+                onChange={(e) => setRoomQuery(e.target.value)}
+                placeholder={t("Property, room or type…")}
+              />
+              <Select density="sm" fluid value={roomStatus}
+                onChange={(e) => setRoomStatus(e.target.value)}
+              >
+                <option value="">{t("{label}: all", { label: t("Status") })}</option>
+                {["Vacant Clean", "Vacant Dirty", "Occupied", "Blocked"].map((s) => (
+                  <option key={s} value={s}>{t(s)}</option>
+                ))}
+              </Select>
+              <ExportColumns
+                onExport={() => downloadCsv(
+                  `portfolio-rooms-${new Date().toISOString().slice(0, 10)}`,
+                  roomShown.map((c) => t(c.label)),
+                  filteredRooms.map((r) => roomShown.map((c) => c.csv(r) as string | number | null)),
+                )}
+                exportDisabled={filteredRooms.length === 0}
+                open={openCols === "rooms"}
+                onToggleOpen={() => toggleOpen("rooms")}
+                columns={ROOM_COLUMNS}
+                hidden={hiddenRoomCols}
+                onToggleCol={(id) => toggleColIn(setHiddenRoomCols, ROOM_COLS_KEY, ROOM_COLUMNS.length, id)}
+              />
             </div>
-          )}
-        </section>
+            {filteredRooms.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
+                      {roomShown.map((c) => (
+                        <th key={c.id} className="py-2 pr-4">{t(c.label)}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100">
+                    {visibleRooms.map((r) => (
+                      <tr key={r.name} className="hover:bg-zinc-50">
+                        {!hiddenRoomCols.has("property") && <td className="py-2.5 pr-4">{r.property_name}</td>}
+                        {!hiddenRoomCols.has("room") && <td className="py-2.5 pr-4 font-medium">{r.room_number || r.name}</td>}
+                        {!hiddenRoomCols.has("room_type") && <td className="py-2.5 pr-4 text-zinc-500">{r.room_type || "-"}</td>}
+                        {!hiddenRoomCols.has("status") && <td className="py-2.5 pr-4">{r.occupancy_status ? t(r.occupancy_status) : "-"}</td>}
+                        {!hiddenRoomCols.has("owner") && <td className="py-2.5 pr-4 text-zinc-500">{r.owners.join(", ") || "-"}</td>}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="text-sm text-zinc-500">{t("Nothing to show.")}</p>
+            )}
+            {pager(roomPage, setRoomPage, filteredRooms.length)}
+          </CardContent>
+        </Card>
       )}
       {tab === "calendar" && cal && (
         <div className="space-y-4">
@@ -355,7 +587,7 @@ export default function AllProperties() {
                 <div className="overflow-x-auto p-3">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="text-zinc-500">
+                      <tr className="border-b border-zinc-200 text-zinc-500">
                         <th className="py-1.5 pe-3 text-start font-medium">{t("Room")}</th>
                         {cal.dates.map((d) => (
                           <th key={d} className="px-1.5 py-1.5 text-center font-medium">{short(d)}</th>
@@ -429,47 +661,85 @@ export default function AllProperties() {
         </div>
       )}
       {tab === "reports" && rep && (
-        <section className="rounded-lg border border-zinc-200 bg-white">
-          {!rep.properties.length ? (
-            <p className="px-3 py-3 text-sm text-zinc-500">{t("Nothing to show.")}</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="text-xs text-zinc-500">
-                  <tr>
-                    {[t("Property"), t("Rooms"), t("Room nights"), t("Occupancy"), t("Room revenue")].map((h) => (
-                      <th key={h} className="px-3 py-2 text-start font-medium">{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rep.properties.map((p) => (
-                    <tr key={p.property} className="border-t border-zinc-100">
-                      <td className="px-3 py-2 font-medium">{p.property_name}</td>
-                      <td className="px-3 py-2 tabular-nums">{p.units}</td>
-                      <td className="px-3 py-2 tabular-nums">{p.room_nights}</td>
-                      <td className="px-3 py-2 tabular-nums">{p.occupancy_pct}%</td>
-                      <td className="px-3 py-2 tabular-nums">
-                        {`${p.currency_symbol}${fmtAmount(p.revenue, p.currency)}`}
-                      </td>
-                    </tr>
-                  ))}
-                  <tr className="border-t border-zinc-200 bg-zinc-50 font-semibold">
-                    <td className="px-3 py-2">{t("Total")}</td>
-                    <td className="px-3 py-2 tabular-nums">{rep.totals.units}</td>
-                    <td className="px-3 py-2 tabular-nums">{rep.totals.room_nights}</td>
-                    <td className="px-3 py-2 tabular-nums">{rep.totals.occupancy_pct}%</td>
-                    <td className="px-3 py-2 tabular-nums">
-                      {rep.totals.revenue == null
-                        ? t("Mixed currencies")
-                        : `${rep.properties.find((p) => p.currency === rep.totals.currency)?.currency_symbol ?? ""}${fmtAmount(rep.totals.revenue, rep.totals.currency)}`}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+        <Card>
+          <CardContent>
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5 text-sm text-zinc-500">
+                <span className="text-xs">{t("From")}</span>
+                <Input density="sm" fluid type="date" aria-label={t("From")} value={fromDate}
+                  onChange={(e) => setFromDate(e.target.value)} />
+                <span className="text-xs">{t("to")}</span>
+                <Input density="sm" fluid type="date" aria-label={t("To")} value={toDate}
+                  onChange={(e) => setToDate(e.target.value)} />
+                <button
+                  className="text-xs text-zinc-400 hover:text-zinc-600"
+                  onClick={() => {
+                    setFromDate(iso(0))
+                    setToDate(iso(30))
+                  }}
+                >
+                  {t("Clear")}
+                </button>
+              </div>
+              <ExportColumns
+                onExport={() => downloadCsv(
+                  `portfolio-reports-${new Date().toISOString().slice(0, 10)}`,
+                  repShown.map((c) => t(c.label)),
+                  rep.properties.map((r) => repShown.map((c) => c.csv(r) as string | number | null)),
+                )}
+                exportDisabled={rep.properties.length === 0}
+                open={openCols === "reports"}
+                onToggleOpen={() => toggleOpen("reports")}
+                columns={REPORT_COLUMNS}
+                hidden={hiddenRepCols}
+                onToggleCol={(id) => toggleColIn(setHiddenRepCols, REPORT_COLS_KEY, REPORT_COLUMNS.length, id)}
+              />
             </div>
-          )}
-        </section>
+            {rep.properties.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
+                      {repShown.map((c) => (
+                        <th key={c.id} className="py-2 pr-4">{t(c.label)}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100">
+                    {rep.properties.map((p) => (
+                      <tr key={p.property} className="hover:bg-zinc-50">
+                        {!hiddenRepCols.has("property") && <td className="py-2.5 pr-4 font-medium">{p.property_name}</td>}
+                        {!hiddenRepCols.has("units") && <td className="py-2.5 pr-4 text-right tabular-nums">{p.units}</td>}
+                        {!hiddenRepCols.has("room_nights") && <td className="py-2.5 pr-4 text-right tabular-nums">{p.room_nights}</td>}
+                        {!hiddenRepCols.has("occupancy") && <td className="py-2.5 pr-4 text-right tabular-nums">{p.occupancy_pct}%</td>}
+                        {!hiddenRepCols.has("revenue") && (
+                          <td className="py-2.5 pr-4 text-right tabular-nums">
+                            {`${p.currency_symbol}${fmtAmount(p.revenue, p.currency)}`}
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                    <tr className="border-t border-zinc-200 bg-zinc-50 font-semibold">
+                      {!hiddenRepCols.has("property") && <td className="px-3 py-2.5">{t("Total")}</td>}
+                      {!hiddenRepCols.has("units") && <td className="py-2.5 pr-4 text-right tabular-nums">{rep.totals.units}</td>}
+                      {!hiddenRepCols.has("room_nights") && <td className="py-2.5 pr-4 text-right tabular-nums">{rep.totals.room_nights}</td>}
+                      {!hiddenRepCols.has("occupancy") && <td className="py-2.5 pr-4 text-right tabular-nums">{rep.totals.occupancy_pct}%</td>}
+                      {!hiddenRepCols.has("revenue") && (
+                        <td className="py-2.5 pr-4 text-right tabular-nums">
+                          {rep.totals.revenue == null
+                            ? t("Mixed currencies")
+                            : `${rep.properties.find((p) => p.currency === rep.totals.currency)?.currency_symbol ?? ""}${fmtAmount(rep.totals.revenue, rep.totals.currency)}`}
+                        </td>
+                      )}
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="text-sm text-zinc-500">{t("Nothing to show.")}</p>
+            )}
+          </CardContent>
+        </Card>
       )}
       </div>
     </>

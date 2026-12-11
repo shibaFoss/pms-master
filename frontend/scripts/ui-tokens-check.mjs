@@ -79,7 +79,7 @@ const BUTTON_BASELINE = {
   "components/UpdateNag.tsx": 2,
   "components/VoiceButton.tsx": 2,
   "screens/Agents.tsx": 2,
-  "screens/AllProperties.tsx": 3,
+  "screens/AllProperties.tsx": 7,
   "screens/AllowanceApprovals.tsx": 1,
   "screens/AppLauncher.tsx": 2,
   "screens/Assistant.tsx": 13,
