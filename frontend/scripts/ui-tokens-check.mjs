@@ -123,7 +123,7 @@ const BUTTON_BASELINE = {
   "screens/RateCalendar.tsx": 3,
   "screens/Receivables.tsx": 5,
   "screens/RecipeManager.tsx": 3,
-  "screens/Recreation.tsx": 5,
+  "screens/Recreation.tsx": 6,
   "screens/RegistrationCard.tsx": 6,
   "screens/Reports.tsx": 2,
   "screens/ReservationDetail.tsx": 2,

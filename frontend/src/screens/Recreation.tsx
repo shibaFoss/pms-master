@@ -12,7 +12,7 @@ import { call, getCurrentProperty, serverError } from "../lib/api"
 import { listResource } from "../lib/resource"
 import { useAuth } from "../lib/auth"
 import { useT } from "../lib/i18n"
-import { Input, Select } from "../components/ui/input"
+import { Input, SearchInput, Select } from "../components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Button } from "../components/ui/button"
 import { PageHeader } from "../components/ui/page-header"
@@ -21,8 +21,9 @@ import { Sheet } from "../components/ui/sheet"
 import { Dialog } from "../components/ui/dialog"
 import { Field } from "../components/ui/field"
 import { cn } from "../lib/utils"
+import { downloadCsv } from "../lib/csv"
 import {
-  Ban, BarChart3, CalendarCheck, Check, ChevronRight, CloudFog, CreditCard, Dumbbell, Flame,
+  Ban, BarChart3, CalendarCheck, Check, CloudFog, Columns3, CreditCard, Download, Dumbbell, Flame,
   Flower2, LayoutDashboard, LogIn, LogOut, MapPin, Pencil, Plus, Printer, QrCode,
   RefreshCw, Sparkles, Trash2, Trophy, UserPlus, UserX, Users, Waves, X,
 } from "lucide-react"
@@ -73,6 +74,115 @@ interface Stay { name: string; guest_name: string }
 const stayLabel = (s: Stay) => `${s.guest_name} · ${s.name}`
 const customerLabel = (c: Customer) => (c.phone ? `${c.full_name} · ${c.phone}` : c.full_name)
 
+const FACILITY_COLUMNS = [
+  { id: "facility", label: "Facility", csv: (f: Facility) => f.facility_name },
+  { id: "category", label: "Category", csv: (f: Facility) => f.category },
+  { id: "access", label: "Access", csv: (f: Facility) => f.access },
+  { id: "capacity", label: "Capacity", csv: (f: Facility) => f.capacity },
+  { id: "price", label: "Price", csv: (f: Facility) => f.price },
+  { id: "hours", label: "Hours", csv: (f: Facility) => (f.opens && f.closes ? `${f.opens.slice(0, 5)}-${f.closes.slice(0, 5)}` : "") },
+  { id: "inside", label: "Inside", csv: (f: Facility) => f.inside },
+  { id: "status", label: "Status", csv: (f: Facility) => (f.status === "Open" ? (f.open_now ? "Open now" : "Closed now") : "Maintenance") },
+] as const
+const PLAN_COLUMNS = [
+  { id: "plan", label: "Plan", csv: (pl: Plan) => pl.plan_name },
+  { id: "period", label: "Period", csv: (pl: Plan) => pl.period },
+  { id: "price", label: "Price", csv: (pl: Plan) => pl.price },
+  { id: "visit_limit", label: "Visit limit", csv: (pl: Plan) => pl.visit_limit },
+  { id: "facilities", label: "Facilities", csv: (_pl: Plan) => "" },
+  { id: "status", label: "Status", csv: (pl: Plan) => (pl.disabled ? "Disabled" : "Active") },
+] as const
+const FAC_COLS_KEY = "pms_master:cols:RecreationFacilities"
+const PLAN_COLS_KEY = "pms_master:cols:RecreationPlans"
+const PAGE = 25
+
+function loadColSet(key: string): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(key) || "[]"))
+  } catch {
+    return new Set()
+  }
+}
+
+function toggleColIn(
+  setter: React.Dispatch<React.SetStateAction<Set<string>>>,
+  key: string, total: number, id: string,
+) {
+  setter((prev) => {
+    const next = new Set(prev)
+    if (next.has(id)) next.delete(id)
+    else if (next.size < total - 1) next.add(id)
+    try {
+      localStorage.setItem(key, JSON.stringify([...next]))
+    } catch {
+      /* private window: the choice lasts for this visit */
+    }
+    return next
+  })
+}
+
+/** Guests Export + Columns buttons, verbatim: raw buttons, right-aligned,
+ *  picker persists via the caller's hidden set. One instance per table. */
+function ExportColumns({ onExport, exportDisabled, open, onToggleOpen, columns, hidden, onToggleCol }: {
+  onExport: () => void
+  exportDisabled: boolean
+  open: boolean
+  onToggleOpen: () => void
+  columns: readonly { id: string; label: string }[]
+  hidden: Set<string>
+  onToggleCol: (id: string) => void
+}) {
+  const { t } = useT()
+  return (
+    <div className="relative ml-auto flex items-center gap-2">
+      <button
+        onClick={onExport}
+        disabled={exportDisabled}
+        title={t("Download the current view as CSV (Excel-ready)")}
+        className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-sm text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700 disabled:opacity-50"
+      >
+        <Download className="size-4" aria-hidden />
+        {t("Export")}
+      </button>
+      <div className="relative">
+        <button
+          onClick={onToggleOpen}
+          title={t("Choose which columns this table shows")}
+          aria-label={t("Configure table columns")}
+          className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-sm text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700"
+        >
+          <Columns3 className="size-4" aria-hidden />
+          {t("Columns")}
+        </button>
+        {open && (
+          <div className="absolute right-0 z-30 mt-1 w-56 rounded-xl border border-zinc-200 bg-white p-2 shadow-xl">
+            {columns.map((c) => (
+              <label
+                key={c.id}
+                className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-zinc-50"
+              >
+                <input
+                  type="checkbox"
+                  className="size-4 accent-brand-600"
+                  checked={!hidden.has(c.id)}
+                  onChange={() => onToggleCol(c.id)}
+                />
+                {t(c.label)}
+              </label>
+            ))}
+            <button
+              className="mt-1 w-full rounded-lg px-2 py-1 text-left text-xs text-zinc-400 hover:text-zinc-600"
+              onClick={onToggleOpen}
+            >
+              {t("Done")}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 export default function Recreation() {
   const { t } = useT()
   const { roles } = useAuth()
@@ -87,6 +197,17 @@ export default function Recreation() {
   const [comp, setComp] = useState(false)
   const [plan, setPlan] = useState("")
   const [customer, setCustomer] = useState("")
+  const [facQuery, setFacQuery] = useState("")
+  const [facCategory, setFacCategory] = useState("")
+  const [facStatus, setFacStatus] = useState("")
+  const [facPage, setFacPage] = useState(0)
+  const [hiddenFacCols, setHiddenFacCols] = useState<Set<string>>(() => loadColSet(FAC_COLS_KEY))
+  const [facColsOpen, setFacColsOpen] = useState(false)
+  const [planQuery, setPlanQuery] = useState("")
+  const [planStatus, setPlanStatus] = useState("")
+  const [planPage, setPlanPage] = useState(0)
+  const [hiddenPlanCols, setHiddenPlanCols] = useState<Set<string>>(() => loadColSet(PLAN_COLS_KEY))
+  const [planColsOpen, setPlanColsOpen] = useState(false)
   const [facSheet, setFacSheet] = useState<Facility | "new" | null>(null)
   const [planSheet, setPlanSheet] = useState<Plan | "new" | null>(null)
   const [customerSheet, setCustomerSheet] = useState<Customer | "new" | null>(null)
@@ -132,6 +253,65 @@ export default function Recreation() {
     } finally {
       setBusy(false)
     }
+  }
+
+  useEffect(() => setFacPage(0), [facQuery, facCategory, facStatus])
+  useEffect(() => setPlanPage(0), [planQuery, planStatus])
+
+  const facsAll = desk?.facilities ?? []
+  const filteredFacs = facsAll.filter((f) => {
+    const q = facQuery.trim().toLowerCase()
+    return (!q || `${f.facility_name} ${f.category}`.toLowerCase().includes(q))
+      && (!facCategory || f.category === facCategory)
+      && (!facStatus || f.status === facStatus)
+  })
+  const visibleFacs = filteredFacs.slice(facPage * PAGE, facPage * PAGE + PAGE)
+  const facShown = FACILITY_COLUMNS.filter((c) => !hiddenFacCols.has(c.id))
+  const facCategories = [...new Set(facsAll.map((f) => f.category))]
+
+  const plansAll = desk?.plans ?? []
+  const planFacNames = (pl: Plan) =>
+    pl.facilities?.length
+      ? pl.facilities.map((fname) => facsAll.find((x) => x.name === fname)?.facility_name ?? fname).join(", ")
+      : ""
+  const filteredPlans = plansAll.filter((pl) => {
+    const q = planQuery.trim().toLowerCase()
+    return (!q || `${pl.plan_name} ${planFacNames(pl)}`.toLowerCase().includes(q))
+      && (planStatus === "" || (planStatus === "disabled" ? !!pl.disabled : !pl.disabled))
+  })
+  const visiblePlans = filteredPlans.slice(planPage * PAGE, planPage * PAGE + PAGE)
+  const planShown = PLAN_COLUMNS.filter((c) => !hiddenPlanCols.has(c.id))
+
+  function exportFacilities() {
+    downloadCsv(
+      `facilities-${new Date().toISOString().slice(0, 10)}`,
+      facShown.map((c) => t(c.label)),
+      filteredFacs.map((f) => facShown.map((c) => c.csv(f) as string | number | null)),
+    )
+  }
+  function exportPlans() {
+    downloadCsv(
+      `membership-plans-${new Date().toISOString().slice(0, 10)}`,
+      planShown.map((c) => t(c.label)),
+      filteredPlans.map((pl) => planShown.map((c) =>
+        (c.id === "facilities" ? planFacNames(pl) : c.csv(pl)) as string | number | null)),
+    )
+  }
+  function pager(page: number, setPage: (n: number) => void, total: number) {
+    if (page === 0 && total <= PAGE) return null
+    return (
+      <div className="mt-3 flex items-center justify-between text-sm text-zinc-500">
+        <span>{t("Page {n}", { n: page + 1 })}</span>
+        <div className="flex gap-2">
+          <Button variant="outline" disabled={page === 0} onClick={() => setPage(Math.max(0, page - 1))}>
+            {t("Prev")}
+          </Button>
+          <Button variant="outline" disabled={(page + 1) * PAGE >= total} onClick={() => setPage(page + 1)}>
+            {t("Next")}
+          </Button>
+        </div>
+      </div>
+    )
   }
 
   const guest = who.startsWith("res:")
@@ -332,67 +512,151 @@ export default function Recreation() {
         <Card>
           <CardHeader className="flex-wrap gap-x-4 gap-y-2">
             <CardTitle>{t("Facilities")}</CardTitle>
-            <Button variant="outline" size="sm" onClick={() => setFacSheet("new")}>
+            <Button onClick={() => setFacSheet("new")}>
               <Plus className="size-4" aria-hidden />{t("Add facility")}
             </Button>
           </CardHeader>
           <CardContent>
-            {(desk?.facilities ?? []).length ? (
-              <ul>
-                {(desk?.facilities ?? []).map((f) => (
-                  <li key={f.name} className="border-b border-zinc-100 last:border-0">
-                    <button type="button" onClick={() => setFacSheet(f)}
-                      className="flex w-full items-center justify-between gap-2 py-2.5 text-left hover:bg-zinc-50">
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-medium">{f.facility_name}</span>
-                        <span className="block truncate text-xs text-zinc-500">
-                          {f.category} · {t(f.access)}{f.price ? ` · ${f.price}` : ""} · {t("Capacity")} {f.capacity} · {f.status === "Open" ? (f.open_now ? t("Open now") : t("Closed now")) : t("Maintenance")}
-                        </span>
-                      </span>
-                      <ChevronRight className="size-4 shrink-0 text-zinc-400" aria-hidden />
-                    </button>
-                  </li>
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <SearchInput density="sm" className="w-56"
+                value={facQuery}
+                onChange={(e) => setFacQuery(e.target.value)}
+                placeholder={t("Name or category…")}
+              />
+              <Select density="sm" fluid value={facCategory}
+                onChange={(e) => setFacCategory(e.target.value)}
+              >
+                <option value="">{t("{label}: all", { label: t("Category") })}</option>
+                {facCategories.map((c) => (
+                  <option key={c} value={c}>{t(c)}</option>
                 ))}
-              </ul>
+              </Select>
+              <Select density="sm" fluid value={facStatus}
+                onChange={(e) => setFacStatus(e.target.value)}
+              >
+                <option value="">{t("{label}: all", { label: t("Status") })}</option>
+                <option value="Open">{t("Open")}</option>
+                <option value="Maintenance">{t("Maintenance")}</option>
+              </Select>
+              <ExportColumns
+                onExport={exportFacilities}
+                exportDisabled={filteredFacs.length === 0}
+                open={facColsOpen}
+                onToggleOpen={() => setFacColsOpen((o) => !o)}
+                columns={FACILITY_COLUMNS}
+                hidden={hiddenFacCols}
+                onToggleCol={(id) => toggleColIn(setHiddenFacCols, FAC_COLS_KEY, FACILITY_COLUMNS.length, id)}
+              />
+            </div>
+            {filteredFacs.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
+                      {facShown.map((c) => (
+                        <th key={c.id} className="py-2 pr-4">{t(c.label)}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100">
+                    {visibleFacs.map((f) => (
+                      <tr key={f.name} className="cursor-pointer hover:bg-zinc-50" onClick={() => setFacSheet(f)}>
+                        {!hiddenFacCols.has("facility") && <td className="py-2.5 pr-4 font-medium">{f.facility_name}</td>}
+                        {!hiddenFacCols.has("category") && <td className="py-2.5 pr-4">{t(f.category)}</td>}
+                        {!hiddenFacCols.has("access") && <td className="py-2.5 pr-4">{t(f.access)}</td>}
+                        {!hiddenFacCols.has("capacity") && <td className="py-2.5 pr-4 text-right tabular-nums">{f.capacity}</td>}
+                        {!hiddenFacCols.has("price") && <td className="py-2.5 pr-4 text-right tabular-nums">{f.price || "-"}</td>}
+                        {!hiddenFacCols.has("hours") && (
+                          <td className="whitespace-nowrap py-2.5 pr-4">
+                            {f.opens && f.closes ? `${f.opens.slice(0, 5)} – ${f.closes.slice(0, 5)}` : t("Always open")}
+                          </td>
+                        )}
+                        {!hiddenFacCols.has("inside") && <td className="py-2.5 pr-4 text-right tabular-nums">{f.inside}</td>}
+                        {!hiddenFacCols.has("status") && (
+                          <td className="whitespace-nowrap py-2.5 pr-4">
+                            {f.status === "Open" ? (f.open_now ? t("Open now") : t("Closed now")) : t("Maintenance")}
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             ) : (
               <p className="text-sm text-zinc-500">{t("Nothing to show.")}</p>
             )}
+            {pager(facPage, setFacPage, filteredFacs.length)}
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex-wrap gap-x-4 gap-y-2">
             <CardTitle>{t("Membership plans")}</CardTitle>
-            <Button variant="outline" size="sm" onClick={() => setPlanSheet("new")}>
+            <Button onClick={() => setPlanSheet("new")}>
               <Plus className="size-4" aria-hidden />{t("Add plan")}
             </Button>
           </CardHeader>
           <CardContent>
-            {(desk?.plans ?? []).length ? (
-              <ul>
-                {(desk?.plans ?? []).map((pl) => (
-                  <li key={pl.name} className="border-b border-zinc-100 last:border-0">
-                    <button type="button" onClick={() => setPlanSheet(pl)}
-                      className="flex w-full items-center justify-between gap-2 py-2.5 text-left hover:bg-zinc-50">
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-medium">
-                          {pl.plan_name}
-                          {!!pl.disabled && <span className="ms-2 text-xs font-medium text-amber-700">{t("Disabled")}</span>}
-                        </span>
-                        <span className="block truncate text-xs text-zinc-500">
-                          {t(pl.period)} · {pl.price} · {pl.visit_limit ? `${pl.visit_limit} ${t("visits")}` : t("Unlimited")}
-                          {pl.facilities?.length
-                            ? ` · ${pl.facilities.map((fname) => desk?.facilities.find((x) => x.name === fname)?.facility_name ?? fname).join(", ")}`
-                            : ` · ${t("Every facility")}`}
-                        </span>
-                      </span>
-                      <ChevronRight className="size-4 shrink-0 text-zinc-400" aria-hidden />
-                    </button>
-                  </li>
-                ))}
-              </ul>
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <SearchInput density="sm" className="w-56"
+                value={planQuery}
+                onChange={(e) => setPlanQuery(e.target.value)}
+                placeholder={t("Name or facility…")}
+              />
+              <Select density="sm" fluid value={planStatus}
+                onChange={(e) => setPlanStatus(e.target.value)}
+              >
+                <option value="">{t("{label}: all", { label: t("Status") })}</option>
+                <option value="active">{t("Active")}</option>
+                <option value="disabled">{t("Disabled")}</option>
+              </Select>
+              <ExportColumns
+                onExport={exportPlans}
+                exportDisabled={filteredPlans.length === 0}
+                open={planColsOpen}
+                onToggleOpen={() => setPlanColsOpen((o) => !o)}
+                columns={PLAN_COLUMNS}
+                hidden={hiddenPlanCols}
+                onToggleCol={(id) => toggleColIn(setHiddenPlanCols, PLAN_COLS_KEY, PLAN_COLUMNS.length, id)}
+              />
+            </div>
+            {filteredPlans.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
+                      {planShown.map((c) => (
+                        <th key={c.id} className="py-2 pr-4">{t(c.label)}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100">
+                    {visiblePlans.map((pl) => (
+                      <tr key={pl.name} className="cursor-pointer hover:bg-zinc-50" onClick={() => setPlanSheet(pl)}>
+                        {!hiddenPlanCols.has("plan") && <td className="py-2.5 pr-4 font-medium">{pl.plan_name}</td>}
+                        {!hiddenPlanCols.has("period") && <td className="py-2.5 pr-4">{t(pl.period)}</td>}
+                        {!hiddenPlanCols.has("price") && <td className="py-2.5 pr-4 text-right tabular-nums">{pl.price}</td>}
+                        {!hiddenPlanCols.has("visit_limit") && (
+                          <td className="py-2.5 pr-4 text-right tabular-nums">
+                            {pl.visit_limit ? pl.visit_limit : t("Unlimited")}
+                          </td>
+                        )}
+                        {!hiddenPlanCols.has("facilities") && (
+                          <td className="py-2.5 pr-4 text-zinc-500">{planFacNames(pl) || t("Every facility")}</td>
+                        )}
+                        {!hiddenPlanCols.has("status") && (
+                          <td className="whitespace-nowrap py-2.5 pr-4">
+                            {pl.disabled ? t("Disabled") : t("Active")}
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             ) : (
               <p className="text-sm text-zinc-500">{t("Nothing to show.")}</p>
             )}
+            {pager(planPage, setPlanPage, filteredPlans.length)}
           </CardContent>
         </Card>
         </>
