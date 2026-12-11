@@ -265,22 +265,22 @@ export default function CRS() {
       <Card>
         <CardContent className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-5">
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Check-in")}</span>
+            <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Check-in")}</span>
             <Input density="md" type="date"  value={checkIn}
               onChange={(e) => setCheckIn(e.target.value)}/>
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Nights")}</span>
+            <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Nights")}</span>
             <Input density="md" type="number" min={1}  value={nights}
               onChange={(e) => setNights(Math.max(1, Number(e.target.value)))}/>
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Adults")}</span>
+            <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Adults")}</span>
             <Input density="md" type="number" min={1}  value={adults}
               onChange={(e) => setAdults(Math.max(1, Number(e.target.value)))}/>
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Children")}</span>
+            <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Children")}</span>
             <Input density="md" type="number" min={0}  value={children}
               onChange={(e) => setChildren(Math.max(0, Number(e.target.value)))}/>
           </label>
