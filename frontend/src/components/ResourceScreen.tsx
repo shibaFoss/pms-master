@@ -21,7 +21,6 @@ import { useAuth } from "../lib/auth"
 import { downloadCsv } from "../lib/csv"
 import { Input, Select, SearchInput } from "./ui/input"
 import { Banner } from "./ui/toast"
-import { cn } from "../lib/utils"
 
 const BACKDATE_ROLES = ["Finance", "Hotel Admin", "System Manager", "Administrator"]
 
@@ -708,11 +707,12 @@ export function ResourceScreen({
 
   return (
     <Card>
-      {(!hideHeader || headerAction || config.allowCreate !== false) && (
+      {!hideHeader && (
       <CardHeader className="flex-wrap gap-x-4 gap-y-2">
         {/* the title and description take the room the buttons leave and wrap inside it, so a long description
-            never squeezes the buttons (a button's label stays on one line); on a phone the buttons drop below */}
-        {!hideHeader && (
+            never squeezes the buttons (a button's label stays on one line); on a phone the buttons drop below.
+            With hideHeader the page title sits above the card, and New + headerAction move into the search
+            toolbar row below so everything stays on one line. */}
         <div className="min-w-0 flex-1 basis-56">
           <CardTitle>{t(config.title)}</CardTitle>
           {config.description && (
@@ -721,8 +721,7 @@ export function ResourceScreen({
             </p>
           )}
         </div>
-        )}
-        <div className={cn("flex max-w-full flex-none flex-wrap items-center gap-2", hideHeader && "ms-auto")}>
+        <div className="flex max-w-full flex-none flex-wrap items-center gap-2">
           {headerAction}
           {config.allowCreate !== false && (
             <Button onClick={() => openEdit("new")}>
@@ -740,6 +739,13 @@ export function ResourceScreen({
           </Banner>
         )}
         <div className="mb-4 flex flex-wrap items-center gap-2">
+            {hideHeader && headerAction}
+            {hideHeader && config.allowCreate !== false && (
+              <Button onClick={() => openEdit("new")}>
+                <Plus className="size-4" aria-hidden />
+                {t("New")}
+              </Button>
+            )}
             {config.searchFields?.length ? (
               <SearchInput density="sm" className="w-56"
                   value={search}
