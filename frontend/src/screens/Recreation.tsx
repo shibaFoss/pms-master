@@ -67,6 +67,7 @@ interface ActiveMembership {
   name: string; customer: string; plan: string; plan_name: string
   starts_on: string; ends_on: string; visits_used: number
   status: string; paid: number; amount: number
+  visit_limit?: number; facilities_snapshot?: number; facilities?: string[]
 }
 interface SaleInfo {
   customerLabel: string; planLabel: string; amount: number
@@ -106,6 +107,17 @@ function periodEnd(start: string, period: string): string {
   return start
 }
 const customerLabel = (c: Customer) => (c.phone ? `${c.full_name} · ${c.phone}` : c.full_name)
+
+/** Snapshot-first coverage helpers: sold memberships keep the limit and
+ *  facilities they were sold with; legacy rows fall back to the live plan. */
+const membershipLimit = (m: ActiveMembership, plans: Plan[]) =>
+  m.visit_limit ?? plans.find((pl) => pl.name === m.plan)?.visit_limit ?? 0
+const isExhaustedM = (m: ActiveMembership, plans: Plan[]) => {
+  const lim = membershipLimit(m, plans)
+  return !!lim && m.visits_used >= lim
+}
+const isCoveringNow = (m: ActiveMembership, plans: Plan[], today: string) =>
+  m.status === "Active" && !!m.paid && m.starts_on <= today && m.ends_on >= today && !isExhaustedM(m, plans)
 
 const FACILITY_COLUMNS = [
   { id: "facility", label: "Facility", csv: (f: Facility) => f.facility_name },
@@ -242,11 +254,17 @@ function MembershipSummary({ memberships, customer, plans, onRenew, onCancel }: 
   const today = todayPlus(0)
   const rows = memberships.filter((m) => m.customer === customer)
   if (!customer || !rows.length) return null
-  const limitOf = (m: ActiveMembership) => plans.find((pl) => pl.name === m.plan)?.visit_limit ?? 0
+  const limitOf = (m: ActiveMembership) => membershipLimit(m, plans)
+  const usedUp = (m: ActiveMembership) =>
+    m.status === "Active" && m.paid && m.starts_on <= today && m.ends_on >= today && isExhaustedM(m, plans)
   const groups = [
     {
       key: "current", label: t("Current membership"),
-      items: rows.filter((m) => m.status === "Active" && m.starts_on <= today && m.ends_on >= today),
+      items: rows.filter((m) => isCoveringNow(m, plans, today)),
+    },
+    {
+      key: "usedup", label: t("Used up"),
+      items: rows.filter(usedUp),
     },
     {
       key: "upcoming", label: t("Upcoming"),
@@ -254,7 +272,8 @@ function MembershipSummary({ memberships, customer, plans, onRenew, onCancel }: 
     },
     {
       key: "past", label: t("Past"),
-      items: rows.filter((m) => !(m.status === "Active" && m.ends_on >= today)).slice(0, 3),
+      items: rows.filter((m) => !isCoveringNow(m, plans, today) && !usedUp(m)
+        && !(m.status === "Active" && m.starts_on > today)).slice(0, 3),
     },
   ]
   return (
@@ -313,28 +332,27 @@ function SellMembershipForm({ customers, plans, memberships, facilities, payMode
   const [network, setNetwork] = useState("")
   const [last4, setLast4] = useState("")
   const [reference, setReference] = useState("")
+  const [sellStart, setSellStart] = useState(todayPlus(0))
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState("")
 
   const enabledPlans = plans.filter((pl) => !pl.disabled)
   const planNow = planSel
-  const today = todayPlus(0)
   const selectedCustomer = customers.find((c) => c.name === customer)
   const selectedPlan = plans.find((pl) => pl.name === planNow)
   const blockers: { m: ActiveMembership; reason: "covering" | "exhausted" }[] = []
   if (customer && selectedPlan) {
-    const newEnd = periodEnd(today, selectedPlan.period)
+    const newEnd = periodEnd(sellStart, selectedPlan.period)
     const isLong = (per?: string) => ["Week", "Month", "Year"].includes(per ?? "")
     const newFacs = new Set(selectedPlan.facilities ?? [])
     for (const m of memberships) {
       if (m.customer !== customer || m.status !== "Active" || !m.paid) continue
-      if (m.starts_on > newEnd || m.ends_on < today) continue
+      if (m.starts_on > newEnd || m.ends_on < sellStart) continue
       const cand = plans.find((pl) => pl.name === m.plan)
       if (!cand) continue
-      const candFacs = new Set(cand.facilities ?? [])
+      const candFacs = new Set(m.facilities ?? cand.facilities ?? [])
       if (newFacs.size && candFacs.size && ![...newFacs].some((f) => candFacs.has(f))) continue
-      const exhausted = !!cand.visit_limit && m.visits_used >= cand.visit_limit
-      if (!exhausted) blockers.push({ m, reason: "covering" })
+      if (!isExhaustedM(m, plans)) blockers.push({ m, reason: "covering" })
       else if (isLong(cand.period) && isLong(selectedPlan.period)) blockers.push({ m, reason: "exhausted" })
     }
   }
@@ -349,7 +367,7 @@ function SellMembershipForm({ customers, plans, memberships, facilities, payMode
     try {
       const out = await call<{ name: string; starts_on: string; ends_on: string; amount: number; receipt?: string }>(
         "pms_master.recreation.sell_membership", {
-          customer, plan: planNow, paid: 1, mode,
+          customer, plan: planNow, starts_on: sellStart, paid: 1, mode,
           ...(refValue ? { payment_reference: refValue } : {}),
           ...cardArgs(mode, network, last4),
         })
@@ -392,6 +410,10 @@ function SellMembershipForm({ customers, plans, memberships, facilities, payMode
           {t("{plan} has no visits left. Cancel it (no refund) before selling another long pack for this service.", { plan: exhaustedBlocker.m.plan_name })}
         </p>
       )}
+      <Field label={t("Starts on")}>
+        <Input density="md" type="date" value={sellStart}
+          onChange={(e) => setSellStart(e.target.value)} />
+      </Field>
       <div className="grid gap-2 sm:grid-cols-2">
         <Select density="md" value={planNow} onChange={(e) => setPlanSel(e.target.value)}>
           <option value="">{t("Plan")}</option>
@@ -627,8 +649,8 @@ export default function Recreation() {
       if (!(m.starts_on <= today && m.ends_on >= today)) return false
       const pl = (desk?.plans ?? []).find((x) => x.name === m.plan)
       if (!pl) return false
-      if (pl.visit_limit && m.visits_used >= pl.visit_limit) return false
-      const facs = pl.facilities ?? []
+      if (isExhaustedM(m, desk?.plans ?? [])) return false
+      const facs = m.facilities ?? pl.facilities ?? []
       return !facs.length || facs.includes(wizFac.name)
     })
     cand.sort((a, b) => {
@@ -651,9 +673,9 @@ export default function Recreation() {
         if (m.starts_on > newEnd || m.ends_on < today) continue
         const cand = (desk?.plans ?? []).find((p) => p.name === m.plan)
         if (!cand) continue
-        const candFacs = new Set(cand.facilities ?? [])
+        const candFacs = new Set(m.facilities ?? cand.facilities ?? [])
         if (newFacs.size && candFacs.size && ![...newFacs].some((f) => candFacs.has(f))) continue
-        const exhausted = !!cand.visit_limit && m.visits_used >= cand.visit_limit
+        const exhausted = isExhaustedM(m, desk?.plans ?? [])
         if (!exhausted) wizSellBlockers.push({ m, reason: "covering" })
         else if (isLong(cand.period) && isLong(sel.period)) wizSellBlockers.push({ m, reason: "exhausted" })
       }
@@ -1957,6 +1979,12 @@ function Members({ customers, property, plans, memberships, facilities, payModes
   const [ledger, setLedger] = useState<Ledger | null>(null)
   const [pass, setPass] = useState<{ code: string; qr: string } | null>(null)
   const [custSheet, setCustSheet] = useState<Customer | "new" | null>(null)
+  const [renewTarget, setRenewTarget] = useState<ActiveMembership | null>(null)
+  const [renewMode, setRenewMode] = useState("Cash")
+  const [renewNetwork, setRenewNetwork] = useState("")
+  const [renewLast4, setRenewLast4] = useState("")
+  const [renewReference, setRenewReference] = useState("")
+  const [renewBusy, setRenewBusy] = useState(false)
   const [memberStatus, setMemberStatus] = useState("")
   const [hiddenMemberCols, setHiddenMemberCols] = useState<Set<string>>(() => {
     try {
@@ -1990,24 +2018,28 @@ function Members({ customers, property, plans, memberships, facilities, payModes
     if (q && !`${c.full_name} ${c.phone ?? ""}`.toLowerCase().includes(q)) return false
     if (!memberStatus) return true
     const rows = memberships.filter((m) => m.customer === c.name)
-    const hasCurrent = rows.some((m) => m.status === "Active" && m.starts_on <= todayStr && m.ends_on >= todayStr)
-    return memberStatus === "active" ? hasCurrent : memberStatus === "none" ? rows.length === 0 : !hasCurrent
+    const hasCurrent = rows.some((m) => isCoveringNow(m, plans, todayStr))
+    const hasUpcoming = rows.some((m) => m.status === "Active" && m.paid && m.starts_on > todayStr)
+    return memberStatus === "active" ? hasCurrent
+      : memberStatus === "none" ? rows.length === 0
+      : memberStatus === "upcoming" ? hasUpcoming && !hasCurrent
+      : !hasCurrent && !hasUpcoming
   })
   const memberShown = MEMBER_COLUMNS.filter((c) => !hiddenMemberCols.has(c.id))
   const visitsOf = (custId: string) =>
     memberships.filter((m) => m.customer === custId).reduce((sum, m) => sum + (m.visits_used || 0), 0)
   const currentPlansOf = (custId: string) =>
     memberships
-      .filter((m) => m.customer === custId && m.status === "Active" && m.paid && m.starts_on <= todayStr && m.ends_on >= todayStr)
+      .filter((m) => m.customer === custId && isCoveringNow(m, plans, todayStr))
       .map((m) => m.plan_name)
   const priceOf = (custId: string) =>
     memberships
-      .filter((m) => m.customer === custId && m.status === "Active" && m.paid && m.starts_on <= todayStr && m.ends_on >= todayStr)
+      .filter((m) => m.customer === custId && isCoveringNow(m, plans, todayStr))
       .reduce((sum, m) => sum + (m.amount || 0), 0)
   const priceLabelOf = (custId: string) => {
     const suffix: Record<string, string> = { Day: t("/day"), Week: t("/week"), Month: t("/month"), Year: t("/year") }
     return memberships
-      .filter((m) => m.customer === custId && m.status === "Active" && m.paid && m.starts_on <= todayStr && m.ends_on >= todayStr)
+      .filter((m) => m.customer === custId && isCoveringNow(m, plans, todayStr))
       .map((m) => {
         const per = plans.find((pl) => pl.name === m.plan)?.period ?? ""
         return `${fmtMoney(m.amount)}${suffix[per] ?? ""}`
@@ -2015,18 +2047,13 @@ function Members({ customers, property, plans, memberships, facilities, payModes
       .join(", ")
   }
   const visitsLeftOf = (custId: string): number | "Unlimited" | null => {
-    const cur = memberships.filter((m) =>
-      m.customer === custId && m.status === "Active" && m.paid && m.starts_on <= todayStr && m.ends_on >= todayStr)
+    const cur = memberships.filter((m) => m.customer === custId && isCoveringNow(m, plans, todayStr))
     if (!cur.length) return null
-    if (cur.some((m) => !(plans.find((pl) => pl.name === m.plan)?.visit_limit))) return "Unlimited"
-    return cur.reduce((sum, m) => {
-      const lim = plans.find((pl) => pl.name === m.plan)?.visit_limit || 0
-      return sum + Math.max(lim - m.visits_used, 0)
-    }, 0)
+    if (cur.some((m) => !membershipLimit(m, plans))) return "Unlimited"
+    return cur.reduce((sum, m) => sum + Math.max(membershipLimit(m, plans) - m.visits_used, 0), 0)
   }
   const validUntilOf = (custId: string) => {
-    const cur = memberships.filter((m) =>
-      m.customer === custId && m.status === "Active" && m.paid && m.starts_on <= todayStr && m.ends_on >= todayStr)
+    const cur = memberships.filter((m) => m.customer === custId && isCoveringNow(m, plans, todayStr))
     return cur.length ? cur.map((m) => m.ends_on).sort()[0] : ""
   }
   const paidOf = (custId: string) =>
@@ -2067,10 +2094,32 @@ function Members({ customers, property, plans, memberships, facilities, payModes
     )
   }
 
-  const renewMembership = (m: ActiveMembership) =>
-    call<{ receipt?: string }>("pms_master.recreation.renew_membership", { membership: m.name })
-      .then((out) => { if (out.receipt) onReceipt(out.receipt); load(); onChanged?.() })
-      .catch((e) => onError(serverError(e)))
+  const startRenew = (m: ActiveMembership) => {
+    setRenewTarget(m)
+    setRenewMode("Cash")
+    setRenewNetwork("")
+    setRenewLast4("")
+    setRenewReference("")
+  }
+  async function confirmRenew() {
+    if (!renewTarget) return
+    setRenewBusy(true)
+    try {
+      const out = await call<{ receipt?: string }>("pms_master.recreation.renew_membership", {
+        membership: renewTarget.name, mode: renewMode,
+        ...(renewReference.trim() ? { payment_reference: renewReference.trim() } : {}),
+        ...cardArgs(renewMode, renewNetwork, renewLast4),
+      })
+      if (out.receipt) onReceipt(out.receipt)
+      setRenewTarget(null)
+      load()
+      onChanged?.()
+    } catch (e) {
+      onError(serverError(e))
+    } finally {
+      setRenewBusy(false)
+    }
+  }
   async function doCancelM() {
     if (!confirmCancelM) return
     setActing(true)
@@ -2108,6 +2157,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
           >
             <option value="">{t("{label}: all", { label: t("Membership") })}</option>
             <option value="active">{t("With active membership")}</option>
+            <option value="upcoming">{t("Upcoming only")}</option>
             <option value="none">{t("No membership")}</option>
             <option value="past">{t("Past membership only")}</option>
           </Select>
@@ -2267,9 +2317,43 @@ function Members({ customers, property, plans, memberships, facilities, payModes
               memberships={memberships}
               customer={customer}
               plans={plans}
-              onRenew={renewMembership}
+              onRenew={startRenew}
               onCancel={setConfirmCancelM}
             />
+            {renewTarget && (
+              <div className="space-y-2 rounded-xl border border-zinc-200 px-3 py-2">
+                <p className="text-sm font-medium">
+                  {t("Renew {plan}", { plan: renewTarget.plan_name })}
+                </p>
+                <Select density="md" value={renewMode} onChange={(e) => setRenewMode(e.target.value)}
+                  aria-label={t("Paid by")}>
+                  {payModes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
+                </Select>
+                {isCard(renewMode) && (
+                  <CardNetworkPicker size="md" network={renewNetwork} last4={renewLast4}
+                    onChange={(patch) => {
+                      if (patch.network !== undefined) setRenewNetwork(patch.network)
+                      if (patch.last4 !== undefined) setRenewLast4(patch.last4)
+                    }} />
+                )}
+                {renewMode !== "Cash" && (
+                  <Field label={t("Reference")}>
+                    <Input density="md" value={renewReference}
+                      onChange={(e) => setRenewReference(e.target.value)}
+                      placeholder={t("Card slip / transfer ref (optional)")} />
+                  </Field>
+                )}
+                <div className="flex gap-2">
+                  <Button variant="ghost" size="sm" onClick={() => setRenewTarget(null)}>
+                    {t("Cancel")}
+                  </Button>
+                  <Button size="sm" disabled={renewBusy || !!cardProblem(renewMode, renewNetwork, renewLast4)}
+                    onClick={confirmRenew}>
+                    <RefreshCw className="size-4" aria-hidden />{t("Renew")}
+                  </Button>
+                </div>
+              </div>
+            )}
           <div className="space-y-2 border-t border-zinc-100 pt-3">
             <h3 className="text-sm font-semibold">{t("Sell membership")}</h3>
             <SellMembershipForm
