@@ -62,7 +62,7 @@ interface Plan {
   name: string; plan_name: string; period: string; price: number; visit_limit: number
   disabled?: number; facilities?: string[]; facility?: string | null
 }
-interface Customer { name: string; full_name: string; phone: string | null }
+interface Customer { name: string; full_name: string; phone: string | null; creation?: string | null }
 interface ActiveMembership {
   name: string; customer: string; plan: string; plan_name: string
   starts_on: string; ends_on: string; visits_used: number
@@ -130,6 +130,11 @@ const MEMBER_COLUMNS = [
   { id: "phone", label: "Phone", csv: (c: Customer) => c.phone || "" },
   { id: "membership", label: "Membership", csv: (_c: Customer) => "" },
   { id: "visits", label: "Visits used", csv: (_c: Customer) => 0 },
+  { id: "visits_left", label: "Visits left", csv: (_c: Customer) => "" },
+  { id: "valid_until", label: "Valid until", csv: (_c: Customer) => "" },
+  { id: "paid", label: "Paid", csv: (_c: Customer) => 0 },
+  { id: "since", label: "Member since", csv: (c: Customer) => (c.creation || "").slice(0, 10) },
+  { id: "count", label: "Memberships", csv: (_c: Customer) => 0 },
 ] as const
 const MEMBER_COLS_KEY = "pms_master:cols:RecreationMembers"
 const FAC_COLS_KEY = "pms_master:cols:RecreationFacilities"
@@ -1952,7 +1957,14 @@ function Members({ customers, property, plans, memberships, facilities, payModes
   const [pass, setPass] = useState<{ code: string; qr: string } | null>(null)
   const [custSheet, setCustSheet] = useState<Customer | "new" | null>(null)
   const [memberStatus, setMemberStatus] = useState("")
-  const [hiddenMemberCols, setHiddenMemberCols] = useState<Set<string>>(() => loadColSet(MEMBER_COLS_KEY))
+  const [hiddenMemberCols, setHiddenMemberCols] = useState<Set<string>>(() => {
+    try {
+      const raw = localStorage.getItem(MEMBER_COLS_KEY)
+      return raw ? new Set(JSON.parse(raw)) : new Set(["paid", "since", "count"])
+    } catch {
+      return new Set(["paid", "since", "count"])
+    }
+  })
   const [memberColsOpen, setMemberColsOpen] = useState(false)
   const [panelOpen, setPanelOpen] = useState(false)
   const [memberPage, setMemberPage] = useState(0)
@@ -1985,8 +1997,27 @@ function Members({ customers, property, plans, memberships, facilities, payModes
     memberships.filter((m) => m.customer === custId).reduce((sum, m) => sum + (m.visits_used || 0), 0)
   const currentPlansOf = (custId: string) =>
     memberships
-      .filter((m) => m.customer === custId && m.status === "Active" && m.starts_on <= todayStr && m.ends_on >= todayStr)
+      .filter((m) => m.customer === custId && m.status === "Active" && m.paid && m.starts_on <= todayStr && m.ends_on >= todayStr)
       .map((m) => m.plan_name)
+  const visitsLeftOf = (custId: string): number | "Unlimited" | null => {
+    const cur = memberships.filter((m) =>
+      m.customer === custId && m.status === "Active" && m.paid && m.starts_on <= todayStr && m.ends_on >= todayStr)
+    if (!cur.length) return null
+    if (cur.some((m) => !(plans.find((pl) => pl.name === m.plan)?.visit_limit))) return "Unlimited"
+    return cur.reduce((sum, m) => {
+      const lim = plans.find((pl) => pl.name === m.plan)?.visit_limit || 0
+      return sum + Math.max(lim - m.visits_used, 0)
+    }, 0)
+  }
+  const validUntilOf = (custId: string) => {
+    const cur = memberships.filter((m) =>
+      m.customer === custId && m.status === "Active" && m.paid && m.starts_on <= todayStr && m.ends_on >= todayStr)
+    return cur.length ? cur.map((m) => m.ends_on).sort()[0] : ""
+  }
+  const paidOf = (custId: string) =>
+    memberships.filter((m) => m.customer === custId && m.paid).reduce((sum, m) => sum + (m.amount || 0), 0)
+  const countOf = (custId: string) => memberships.filter((m) => m.customer === custId).length
+
   function exportMembers() {
     downloadCsv(
       `members-${new Date().toISOString().slice(0, 10)}`,
@@ -1994,6 +2025,10 @@ function Members({ customers, property, plans, memberships, facilities, payModes
       memberList.map((c) => memberShown.map((col) =>
         (col.id === "membership" ? currentPlansOf(c.name).join(", ")
           : col.id === "visits" ? visitsOf(c.name)
+          : col.id === "visits_left" ? (visitsLeftOf(c.name) ?? "")
+          : col.id === "valid_until" ? validUntilOf(c.name)
+          : col.id === "paid" ? paidOf(c.name)
+          : col.id === "count" ? countOf(c.name)
           : col.csv(c)) as string | number | null)),
     )
   }
@@ -2081,7 +2116,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
               <thead>
                 <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
                   {memberShown.map((c) => (
-                    <th key={c.id} className={`py-2 pr-4${c.id === "visits" ? " text-right" : ""}`}>{t(c.label)}</th>
+                    <th key={c.id} className={`py-2 pr-4${["visits", "visits_left", "paid", "count"].includes(c.id) ? " text-right" : ""}`}>{t(c.label)}</th>
                   ))}
                 </tr>
               </thead>
@@ -2093,6 +2128,11 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                     {!hiddenMemberCols.has("phone") && <td className="py-2.5 pr-4 text-zinc-500">{c.phone || "-"}</td>}
                     {!hiddenMemberCols.has("membership") && <td className="py-2.5 pr-4 text-zinc-500">{currentPlansOf(c.name).join(", ") || "—"}</td>}
                     {!hiddenMemberCols.has("visits") && <td className="py-2.5 pr-4 text-right tabular-nums">{visitsOf(c.name)}</td>}
+                    {!hiddenMemberCols.has("visits_left") && <td className="py-2.5 pr-4 text-right tabular-nums">{visitsLeftOf(c.name) ?? "—"}</td>}
+                    {!hiddenMemberCols.has("valid_until") && <td className="whitespace-nowrap py-2.5 pr-4">{validUntilOf(c.name) || "—"}</td>}
+                    {!hiddenMemberCols.has("paid") && <td className="py-2.5 pr-4 text-right tabular-nums">{paidOf(c.name) ? fmtMoney(paidOf(c.name)) : "-"}</td>}
+                    {!hiddenMemberCols.has("since") && <td className="whitespace-nowrap py-2.5 pr-4 text-zinc-500">{(c.creation || "").slice(0, 10) || "-"}</td>}
+                    {!hiddenMemberCols.has("count") && <td className="py-2.5 pr-4 text-right tabular-nums">{countOf(c.name)}</td>}
                   </tr>
                 ))}
               </tbody>
