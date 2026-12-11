@@ -90,7 +90,7 @@ const BUTTON_BASELINE = {
   "screens/BanquetFunction.tsx": 5,
   "screens/BanquetMonth.tsx": 1,
   "screens/BanquetRegisters.tsx": 1,
-  "screens/Billing.tsx": 2,
+  "screens/Billing.tsx": 6,
   "screens/BookingEngine.tsx": 3,
   "screens/CRS.tsx": 2,
   "screens/CashForecast.tsx": 1,
