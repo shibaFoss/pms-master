@@ -312,21 +312,9 @@ export default function Billing() {
       ) : null}
 
       <Card>
-        <CardHeader>
-          <div>
-            <CardTitle>{t("Folios")}</CardTitle>
-            <p className="mt-0.5 text-sm text-zinc-400">
-              {t("Click a folio to post charges, settle and print the GST invoice")}
-            </p>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {folioError && (
-            <Banner kind="error" className="mb-3">
-              {folioError}
-            </Banner>
-          )}
-          <div className="mb-4 flex flex-wrap items-center gap-2">
+        <CardHeader className="flex-wrap gap-x-4 gap-y-2">
+          <CardTitle>{t("Folios")}</CardTitle>
+          <div className="flex flex-wrap items-center gap-2">
             <SearchInput density="sm" className="w-56"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -384,7 +372,7 @@ export default function Billing() {
                 </button>
               )}
             </div>
-            <div className="relative ml-auto flex items-center gap-2">
+            <div className="relative flex items-center gap-2">
               <button
                 onClick={exportFolios}
                 disabled={folios.length === 0}
@@ -432,6 +420,13 @@ export default function Billing() {
               </div>
             </div>
           </div>
+        </CardHeader>
+        <CardContent>
+          {folioError && (
+            <Banner kind="error" className="mb-3">
+              {folioError}
+            </Banner>
+          )}
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
