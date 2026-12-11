@@ -554,7 +554,7 @@ export default function Recreation() {
                   <thead>
                     <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
                       {facShown.map((c) => (
-                        <th key={c.id} className="py-2 pr-4">{t(c.label)}</th>
+                        <th key={c.id} className={`py-2 pr-4${["capacity", "price", "inside"].includes(c.id) ? " text-right" : ""}`}>{t(c.label)}</th>
                       ))}
                     </tr>
                   </thead>
@@ -625,7 +625,7 @@ export default function Recreation() {
                   <thead>
                     <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
                       {planShown.map((c) => (
-                        <th key={c.id} className="py-2 pr-4">{t(c.label)}</th>
+                        <th key={c.id} className={`py-2 pr-4${["price", "visit_limit"].includes(c.id) ? " text-right" : ""}`}>{t(c.label)}</th>
                       ))}
                     </tr>
                   </thead>
