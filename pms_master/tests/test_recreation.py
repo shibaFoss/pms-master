@@ -709,6 +709,25 @@ class RecreationPhaseTwoTest(RecreationBase):
 		self.assertTrue(row["stale"])
 		recreation.check_out(visit["name"])
 
+	def test_upgrade_credits_unused_days(self):
+		who = self.customer("UT Up")
+		old_plan = recreation.save_plan(PROP_A, "UT Up Old", "Month", 800,
+		                                facilities=[self.gym.name])["name"]
+		new_plan = recreation.save_plan(PROP_A, "UT Up New", "Month", 1000,
+		                                facilities=[self.gym.name])["name"]
+		sold = recreation.sell_membership(who, old_plan, starts_on=TODAY)
+		out = recreation.upgrade_membership(sold["name"], new_plan)
+		self.assertEqual(float(out["credit_amount"]), 800.0)  # upgraded on day one
+		self.assertEqual(float(out["due_amount"]), 200.0)
+		self.assertEqual(frappe.db.get_value("Recreation Membership", sold["name"],
+		                                     "status"), "Cancelled")
+		self.assertEqual(float(frappe.db.get_value("Recreation Membership", out["name"],
+		                                           "amount")), 200.0)
+		visit = recreation.check_in(self.gym.name, customer=who)
+		self.assertEqual(visit["payment_mode"], "Membership")
+		with self.assertRaisesRegex(frappe.ValidationError, "already on this plan"):
+			recreation.upgrade_membership(out["name"], new_plan)
+
 	def test_treatment_and_therapist_edit_and_disable(self):
 		room, massage, ana = self.spa()
 		recreation.save_treatment(PROP_A, "UT Massage Deluxe", 90, 1800,
