@@ -347,7 +347,14 @@ class RecreationPhaseTwoTest(RecreationBase):
 		                                     "renewed_from"), sold["name"])
 		ledger = recreation.membership_ledger(who)
 		self.assertEqual([e["kind"] for e in ledger["entries"]].count("Renewal"), 1)
-		self.assertEqual(ledger["paid"], 900 + 900 + 200)
+		# Charged/Paid in the ledger are gross (net + GST snapshot), so
+		# Paid matches the cash received, not the before-GST plan prices
+		mem_tax = sum(float(r.tax_amount or 0) for r in frappe.get_all(
+			"Recreation Membership", filters={"customer": who, "paid": 1},
+			fields=["tax_amount"]))
+		visit_tax = float(frappe.db.get_value("Recreation Visit", gym["name"],
+		                                       "tax_amount") or 0)
+		self.assertEqual(ledger["paid"], 900 + 900 + 200 + mem_tax + visit_tax)
 
 	def test_expiry_marks_lapsed_memberships(self):
 		who = self.customer()
