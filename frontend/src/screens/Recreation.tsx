@@ -157,6 +157,16 @@ const MEMBER_COLUMNS = [
   { id: "count", label: "Memberships", csv: (_c: Customer) => 0 },
 ] as const
 const MEMBER_COLS_KEY = "pms_master:cols:RecreationMembers"
+const HISTORY_COLUMNS = [
+  { id: "date", label: "Date" },
+  { id: "type", label: "Type" },
+  { id: "detail", label: "Detail" },
+  { id: "visits_left", label: "Visits left" },
+  { id: "status", label: "Status" },
+  { id: "charged", label: "Charged" },
+  { id: "paid", label: "Paid" },
+] as const
+const HISTORY_COLS_KEY = "pms_master:cols:RecreationHistory"
 const FAC_COLS_KEY = "pms_master:cols:RecreationFacilities"
 const PLAN_COLS_KEY = "pms_master:cols:RecreationPlans"
 const PAGE = 25
@@ -2260,6 +2270,18 @@ function Members({ customers, property, plans, memberships, facilities, payModes
     }
   })
   const [memberColsOpen, setMemberColsOpen] = useState(false)
+  const [histQuery, setHistQuery] = useState("")
+  const [histKind, setHistKind] = useState("")
+  const [histStatus, setHistStatus] = useState("")
+  const [hiddenHistCols, setHiddenHistCols] = useState<Set<string>>(() => {
+    try {
+      const raw = localStorage.getItem(HISTORY_COLS_KEY)
+      return raw ? new Set(JSON.parse(raw)) : new Set()
+    } catch {
+      return new Set()
+    }
+  })
+  const [histColsOpen, setHistColsOpen] = useState(false)
   const [panelOpen, setPanelOpen] = useState(false)
   const [memberPage, setMemberPage] = useState(0)
   const [histPage, setHistPage] = useState(0)
@@ -2274,7 +2296,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
   }, [customer, onError])
   useEffect(load, [load])
   useEffect(() => setMemberPage(0), [memberQuery, memberStatus])
-  useEffect(() => setHistPage(0), [customer])
+  useEffect(() => setHistPage(0), [customer, histQuery, histKind, histStatus])
 
   const selected = customers.find((c) => c.name === customer)
   const todayStr = todayPlus(0)
@@ -2341,7 +2363,31 @@ function Members({ customers, property, plans, memberships, facilities, payModes
     )
   }
   const visibleMembers = memberList.slice(memberPage * 10, memberPage * 10 + 10)
-  const visibleEntries = (ledger?.entries ?? []).slice(histPage * 20, histPage * 20 + 20)
+  const histShown = HISTORY_COLUMNS.filter((c) => !hiddenHistCols.has(c.id))
+  const histKinds = [...new Set((ledger?.entries ?? []).map((e) => e.kind))]
+  const histStatuses = [...new Set((ledger?.entries ?? []).map((e) => e.status).filter(Boolean))] as string[]
+  const histEntries = (ledger?.entries ?? []).filter((e) => {
+    const q = histQuery.trim().toLowerCase()
+    if (q && !`${e.at} ${t(e.kind)} ${e.detail} ${e.status ?? ""}`.toLowerCase().includes(q)) return false
+    if (histKind && e.kind !== histKind) return false
+    if (histStatus && (e.status ?? "") !== histStatus) return false
+    return true
+  })
+  function exportHistory() {
+    downloadCsv(
+      `history-${new Date().toISOString().slice(0, 10)}`,
+      histShown.map((c) => t(c.label)),
+      histEntries.map((e) => histShown.map((col) =>
+        (col.id === "date" ? e.at.slice(0, 10)
+          : col.id === "type" ? t(e.kind)
+          : col.id === "detail" ? e.detail
+          : col.id === "visits_left" ? (e.visits_left ?? "")
+          : col.id === "status" ? (e.status ? t(e.status) : "")
+          : col.id === "charged" ? e.charged
+          : e.paid) as string | number | null)),
+    )
+  }
+  const visibleEntries = histEntries.slice(histPage * 20, histPage * 20 + 20)
   function pagerRow(page: number, setPage: (n: number) => void, total: number, size: number) {
     if (page === 0 && total <= size) return null
     return (
@@ -2611,6 +2657,36 @@ function Members({ customers, property, plans, memberships, facilities, payModes
         {selected && (
           <span className="text-sm text-zinc-500">{selected.full_name} · {selected.phone || "-"}</span>
         )}
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchInput density="sm" className="w-56"
+            value={histQuery}
+            placeholder={t("Search history…")}
+            onChange={(e) => setHistQuery(e.target.value)}
+          />
+          <Select density="sm" fluid value={histKind}
+            onChange={(e) => setHistKind(e.target.value)}
+          >
+            <option value="">{t("{label}: all", { label: t("Type") })}</option>
+            {histKinds.map((k) => <option key={k} value={k}>{t(k)}</option>)}
+          </Select>
+          {histStatuses.length > 0 && (
+            <Select density="sm" fluid value={histStatus}
+              onChange={(e) => setHistStatus(e.target.value)}
+            >
+              <option value="">{t("{label}: all", { label: t("Status") })}</option>
+              {histStatuses.map((s) => <option key={s} value={s}>{t(s)}</option>)}
+            </Select>
+          )}
+          <ExportColumns
+            onExport={exportHistory}
+            exportDisabled={histEntries.length === 0}
+            open={histColsOpen}
+            onToggleOpen={() => setHistColsOpen((o) => !o)}
+            columns={HISTORY_COLUMNS}
+            hidden={hiddenHistCols}
+            onToggleCol={(id) => toggleColIn(setHiddenHistCols, HISTORY_COLS_KEY, HISTORY_COLUMNS.length, id)}
+          />
+        </div>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         {customer ? (
@@ -2620,27 +2696,25 @@ function Members({ customers, property, plans, memberships, facilities, payModes
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
-                    <th className="py-2 pr-4">{t("Date")}</th>
-                    <th className="py-2 pr-4">{t("What")}</th>
-                    <th className="py-2 pr-4 text-right">{t("Charged")}</th>
-                    <th className="py-2 pr-4 text-right">{t("Paid")}</th>
-                    <th className="py-2 pr-4" />
+                    {histShown.map((c) => (
+                      <th key={c.id} className={`py-2 pr-4${["charged", "paid", "visits_left"].includes(c.id) ? " text-right" : ""}`}>{t(c.label)}</th>
+                    ))}
+                    <th className="py-2 pr-4"><span className="sr-only">{t("Receipt")}</span></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100">
                   {visibleEntries.map((e) => (
                     <tr key={e.ref} className="hover:bg-zinc-50">
-                      <td className="whitespace-nowrap py-2.5 pr-4">{e.at.slice(0, 10)}</td>
-                      <td className="py-2.5 pr-4">
-                        {t(e.kind)} · {e.detail}
-                        {e.visits_left != null ? ` · ${t("{n} visits left", { n: e.visits_left })}` : ""}
-                        {e.status && e.status !== "Active" ? ` · ${t(e.status)}` : ""}
-                      </td>
-                      <td className="py-2.5 pr-4 text-right tabular-nums">{e.charged ? fmtMoney(e.charged) : "-"}</td>
-                      <td className="py-2.5 pr-4 text-right tabular-nums">{e.paid ? fmtMoney(e.paid) : "-"}</td>
+                      {!hiddenHistCols.has("date") && <td className="whitespace-nowrap py-2.5 pr-4">{e.at.slice(0, 10)}</td>}
+                      {!hiddenHistCols.has("type") && <td className="whitespace-nowrap py-2.5 pr-4 font-medium">{t(e.kind)}</td>}
+                      {!hiddenHistCols.has("detail") && <td className="py-2.5 pr-4">{e.detail}</td>}
+                      {!hiddenHistCols.has("visits_left") && <td className="py-2.5 pr-4 text-right tabular-nums">{e.visits_left ?? "—"}</td>}
+                      {!hiddenHistCols.has("status") && <td className="whitespace-nowrap py-2.5 pr-4">{e.status ? t(e.status) : "—"}</td>}
+                      {!hiddenHistCols.has("charged") && <td className="py-2.5 pr-4 text-right tabular-nums">{e.charged ? fmtMoney(e.charged) : "-"}</td>}
+                      {!hiddenHistCols.has("paid") && <td className="py-2.5 pr-4 text-right tabular-nums">{e.paid ? fmtMoney(e.paid) : "-"}</td>}
                       <td className="py-2.5 pr-4 text-right">
                         {e.paid > 0 && (
-                          <Button variant="ghost" size="sm" onClick={() => onReceipt(e.ref)}>
+                          <Button variant="ghost" onClick={() => onReceipt(e.ref)}>
                             <Printer className="size-4" aria-hidden />{t("Receipt")}
                           </Button>
                         )}
@@ -2650,12 +2724,15 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                 </tbody>
               </table>
             </div>
+            {histEntries.length === 0 && (
+              <p className="text-sm text-zinc-500">{t("No matching history.")}</p>
+            )}
             <p className="text-zinc-600">
               {t("Charged {v0} · paid {v1} · owed {v2}", {
                 v0: String(fmtMoney(ledger.charged)), v1: String(fmtMoney(ledger.paid)), v2: String(fmtMoney(ledger.owed)),
               })}
             </p>
-              {pagerRow(histPage, setHistPage, ledger.entries.length, 20)}
+              {pagerRow(histPage, setHistPage, histEntries.length, 20)}
             </>
           ) : (
             <p className="text-sm text-zinc-500">{t("Loading…")}</p>
