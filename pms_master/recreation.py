@@ -259,6 +259,7 @@ def desk(property: str) -> dict:
 		order_by="plan_name asc")
 	for row in plans:
 		row["facilities"] = plan_facilities(row.name)
+		row["treatments"] = plan_treatments(row.name)
 	customers = frappe.get_all(
 		"Recreation Customer", filters={"property": property},
 		fields=["name", "full_name", "phone", "creation",

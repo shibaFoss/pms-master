@@ -73,6 +73,7 @@ interface Visit {
   started_at?: string
 }
 interface Plan {
+  treatments?: string[]
   name: string; plan_name: string; period: string; price: number; visit_limit: number
   disabled?: number; facilities?: string[]; facility?: string | null
 }
@@ -82,7 +83,7 @@ interface ActiveMembership {
   starts_on: string; ends_on: string; visits_used: number
   status: string; paid: number; amount: number
   visit_limit?: number; facilities_snapshot?: number; facilities?: string[]
-  frozen_until?: string | null; refunded?: number; tax_amount?: number
+  frozen_until?: string | null; refunded?: number; tax_amount?: number; treatments?: string[]
 }
 interface SaleInfo {
   customerLabel: string; planLabel: string; amount: number
@@ -195,6 +196,14 @@ const THERAPIST_COLUMNS = [
   { id: "status", label: "Status" },
 ] as const
 const THERAPIST_COLS_KEY = "pms_master:cols:RecreationTherapists"
+const RESOURCE_COLUMNS = [
+  { id: "resource", label: "Resource" },
+  { id: "facility", label: "Facility" },
+  { id: "category", label: "Category" },
+  { id: "capacity", label: "Simultaneous bookings" },
+  { id: "status", label: "Status" },
+] as const
+const RESOURCE_COLS_KEY = "pms_master:cols:RecreationResources"
 const TREATMENT_COLUMNS = [
   { id: "treatment", label: "Treatment" },
   { id: "duration", label: "Duration" },
@@ -660,13 +669,19 @@ export default function Recreation() {
   const [planPage, setPlanPage] = useState(0)
   const [hiddenPlanCols, setHiddenPlanCols] = useState<Set<string>>(() => loadColSet(PLAN_COLS_KEY))
   const [planColsOpen, setPlanColsOpen] = useState(false)
-  const [spaAll, setSpaAll] = useState<Spa>({ treatments: [], therapists: [] })
+  const [spaAll, setSpaAll] = useState<Spa>({ treatments: [], therapists: [], resources: [] })
   const [therQuery, setTherQuery] = useState("")
   const [therStatus, setTherStatus] = useState("")
   const [therPage, setTherPage] = useState(0)
   const [hiddenTherCols, setHiddenTherCols] = useState<Set<string>>(() => loadColSet(THERAPIST_COLS_KEY))
   const [therColsOpen, setTherColsOpen] = useState(false)
   const [therSheet, setTherSheet] = useState<Spa["therapists"][number] | "new" | null>(null)
+  const [resQuery, setResQuery] = useState("")
+  const [resFacF, setResFacF] = useState("")
+  const [resPage, setResPage] = useState(0)
+  const [hiddenResCols, setHiddenResCols] = useState<Set<string>>(() => loadColSet(RESOURCE_COLS_KEY))
+  const [resColsOpen, setResColsOpen] = useState(false)
+  const [resSheet, setResSheet] = useState<NonNullable<Spa["resources"]>[number] | "new" | null>(null)
   const [bkToday, setBkToday] = useState({ booked: 0, arrived: 0 })
   const [bkStartMode, setBkStartMode] = useState<"appointment" | "session">("appointment")
   const [bkWizardKey, setBkWizardKey] = useState(0)
@@ -772,6 +787,7 @@ export default function Recreation() {
   useEffect(() => setPlanPage(0), [planQuery, planStatus])
   useEffect(() => setTherPage(0), [therQuery, therStatus])
   useEffect(() => setTreatPage(0), [treatQuery, treatStatus, treatFacFilter])
+  useEffect(() => setResPage(0), [resQuery, resFacF])
 
   const facsAll = desk?.facilities ?? []
   const filteredFacs = facsAll.filter((f) => {
@@ -811,6 +827,26 @@ export default function Recreation() {
   })
   const treatShown = TREATMENT_COLUMNS.filter((c) => !hiddenTreatCols.has(c.id))
   const visibleTreatments = filteredTreatments.slice(treatPage * PAGE, treatPage * PAGE + PAGE)
+  const filteredResources = (spaAll.resources ?? []).filter((r) => {
+    const q = resQuery.trim().toLowerCase()
+    const facName = r.facility ? (facsAll.find((f) => f.name === r.facility)?.facility_name ?? r.facility) : ""
+    return (!q || `${r.resource_name} ${r.category ?? ""} ${facName}`.toLowerCase().includes(q))
+      && (!resFacF || r.facility === resFacF)
+  })
+  const resShown = RESOURCE_COLUMNS.filter((c) => !hiddenResCols.has(c.id))
+  const visibleResources = filteredResources.slice(resPage * PAGE, resPage * PAGE + PAGE)
+  function exportResources() {
+    downloadCsv(
+      `resources-${new Date().toISOString().slice(0, 10)}`,
+      resShown.map((c) => t(c.label)),
+      filteredResources.map((r) => resShown.map((col) =>
+        (col.id === "resource" ? r.resource_name
+          : col.id === "facility" ? (r.facility ? (facsAll.find((f) => f.name === r.facility)?.facility_name ?? r.facility) : "")
+          : col.id === "category" ? (r.category ?? "")
+          : col.id === "capacity" ? r.capacity
+          : r.disabled ? t("Disabled") : t("Active")) as string | number | null)),
+    )
+  }
   function exportTherapists() {
     downloadCsv(
       `therapists-${new Date().toISOString().slice(0, 10)}`,
@@ -1373,6 +1409,83 @@ export default function Recreation() {
               <p className="text-sm text-zinc-500">{t("Nothing to show.")}</p>
             )}
             {pager(therPage, setTherPage, filteredTherapists.length)}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex-wrap gap-x-4 gap-y-2">
+            <CardTitle>{t("Resources")}</CardTitle>
+            <div className="flex flex-wrap items-center gap-2">
+              <SearchInput density="sm" className="w-56"
+                value={resQuery}
+                onChange={(e) => setResQuery(e.target.value)}
+                placeholder={t("Name or category…")}
+              />
+              <Select density="sm" fluid value={resFacF}
+                onChange={(e) => setResFacF(e.target.value)}
+              >
+                <option value="">{t("{label}: all", { label: t("Facility") })}</option>
+                {facsAll.filter((f) => f.status === "Open").map((f) => (
+                  <option key={f.name} value={f.name}>{f.facility_name}</option>
+                ))}
+              </Select>
+              <ExportColumns
+                onExport={exportResources}
+                exportDisabled={filteredResources.length === 0}
+                open={resColsOpen}
+                onToggleOpen={() => setResColsOpen((o) => !o)}
+                columns={RESOURCE_COLUMNS}
+                hidden={hiddenResCols}
+                onToggleCol={(id) => toggleColIn(setHiddenResCols, RESOURCE_COLS_KEY, RESOURCE_COLUMNS.length, id)}
+              />
+              <Button onClick={() => setResSheet("new")}>
+                <Plus className="size-4" aria-hidden />{t("Add resource")}
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {filteredResources.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
+                      {resShown.map((c) => (
+                        <th key={c.id} className={`py-2 pr-4${c.id === "capacity" ? " text-right" : ""}`}>{t(c.label)}</th>
+                      ))}
+                      <th className="py-2 pr-4"><span className="sr-only">{t("Edit")}</span></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100">
+                    {visibleResources.map((r) => (
+                      <tr key={r.name} className="hover:bg-zinc-50">
+                        {!hiddenResCols.has("resource") && <td className="py-2.5 pr-4 font-medium">{r.resource_name}</td>}
+                        {!hiddenResCols.has("facility") && (
+                          <td className="py-2.5 pr-4">
+                            {r.facility ? (facsAll.find((f) => f.name === r.facility)?.facility_name ?? r.facility) : "—"}
+                          </td>
+                        )}
+                        {!hiddenResCols.has("category") && <td className="py-2.5 pr-4 text-zinc-500">{r.category || "—"}</td>}
+                        {!hiddenResCols.has("capacity") && <td className="py-2.5 pr-4 text-right tabular-nums">{r.capacity}</td>}
+                        {!hiddenResCols.has("status") && (
+                          <td className="py-2.5 pr-4">
+                            {r.disabled
+                              ? <span className="font-medium text-amber-700">{t("Disabled")}</span>
+                              : <span className="text-zinc-500">{t("Active")}</span>}
+                          </td>
+                        )}
+                        <td className="py-2.5 pr-4 text-right">
+                          <Button variant="ghost" onClick={() => setResSheet(r)}>
+                            <Pencil className="size-4" aria-hidden />{t("Edit")}
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="text-sm text-zinc-500">{t("Nothing to show.")}</p>
+            )}
+            {pager(resPage, setResPage, filteredResources.length)}
           </CardContent>
         </Card>
       </>)}
@@ -2034,6 +2147,16 @@ export default function Recreation() {
         </Card>
       )}
       </>}
+      {resSheet && (
+        <ResourceSheet
+          key={resSheet === "new" ? "new" : resSheet.name}
+          resource={resSheet === "new" ? null : resSheet}
+          property={property}
+          facilities={facsAll.filter((f) => f.status === "Open")}
+          onClose={() => setResSheet(null)}
+          onSaved={() => { setResSheet(null); load() }}
+        />
+      )}
       {therSheet && (
         <TherapistSheet
           key={therSheet === "new" ? "new" : therSheet.name}
@@ -2069,6 +2192,7 @@ export default function Recreation() {
           key={planSheet === "new" ? "new" : planSheet.name}
           plan={planSheet === "new" ? null : planSheet}
           property={property}
+          treatments={spaAll.treatments}
           facilities={desk?.facilities ?? []}
           onClose={() => setPlanSheet(null)}
           onSaved={() => { setPlanSheet(null); load() }}
@@ -2096,14 +2220,15 @@ export default function Recreation() {
 interface Booking {
   name: string; facility: string; facility_name: string; treatment: string | null; therapist: string | null
   starts_at: string; ends_at: string; who: string; status: string; price: number
-  reservation: string | null; customer: string | null; visit?: string | null
+  reservation: string | null; customer: string | null; visit?: string | null; resource?: string | null
   paid?: number; payment_mode?: string | null; tax_amount?: number; refunded?: number
   collected_amount?: number; visit_status?: string | null
   service_started_at?: string | null; service_completed_at?: string | null
 }
 interface Spa {
   treatments: { name: string; treatment_name: string; duration: number; price: number; facility: string | null; disabled: number; category?: string | null; description?: string | null; therapist_required?: number; prep_minutes?: number; cleanup_minutes?: number; max_people?: number }[]
-  therapists: { name: string; therapist_name: string; disabled: number; opens?: string | null; closes?: string | null; treatments?: string[]; working_days?: string | null; breaks?: string | null }[]
+  therapists: { name: string; therapist_name: string; disabled: number; opens?: string | null; closes?: string | null; treatments?: string[]; working_days?: string | null; breaks?: string | null; leave?: { leave_from: string; leave_to: string; reason?: string | null }[] }[]
+  resources?: { name: string; resource_name: string; facility: string | null; category?: string | null; capacity: number; disabled: number }[]
 }
 interface Slot { starts_at: string; ends_at: string; free: number }
 
@@ -2124,7 +2249,7 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
   const navigate = useNavigate()
   const [day, setDay] = useState(() => todayPlus(0))
   const [rows, setRows] = useState<Booking[]>([])
-  const [spa, setSpa] = useState<Spa>({ treatments: [], therapists: [] })
+  const [spa, setSpa] = useState<Spa>({ treatments: [], therapists: [], resources: [] })
   const [facility, setFacility] = useState("")
   const [treatment, setTreatment] = useState("")
   const [therapist, setTherapist] = useState("")
@@ -2144,6 +2269,10 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
   const [bkPersonKind, setBkPersonKind] = useState<"guest" | "customer">("guest")
   const [bkBookingMode, setBkBookingMode] = useState<"appointment" | "session">(startMode ?? "appointment")
   const [bkPayKind, setBkPayKind] = useState<"full" | "partial">("full")
+  const [bkResource, setBkResource] = useState("")
+  const [bkUsePackage, setBkUsePackage] = useState(true)
+  const [bkViewMode, setBkViewMode] = useState<"list" | "day" | "week">("list")
+  const [weekRows, setWeekRows] = useState<Booking[]>([])
   const [bkCollectAmt, setBkCollectAmt] = useState("")
   const [bkQuery, setBkQuery] = useState("")
   const [bkStatusF, setBkStatusF] = useState("")
@@ -2196,6 +2325,15 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
   const bkAnyMapped = spa.therapists.some((x) => (x.treatments?.length ?? 0) > 0)
   const bkTherapists = spa.therapists.filter((x) => !x.disabled
     && (!treatment || !bkAnyMapped || (x.treatments ?? []).includes(treatment)))
+  const bkResourcesAtFac = (spa.resources ?? []).filter((r) => !r.disabled && r.facility === facility)
+  const bkPackageCover = !bkGuest && bkBookingMode === "appointment" && !!treatment && !!bkCust
+    && memberships.some((m) => m.customer === bkCust.name && m.status === "Active" && m.paid
+      && m.starts_on <= todayPlus(0) && m.ends_on >= todayPlus(0)
+      && !(m.frozen_until && m.frozen_until >= todayPlus(0))
+      && (m.treatments ?? []).includes(treatment)
+      && (!bkTreatObj?.facility || !(m.facilities?.length) || m.facilities.includes(bkTreatObj.facility))
+      && (!m.visit_limit || m.visits_used < m.visit_limit))
+  const bkUsePackageEff = bkPackageCover && bkUsePackage
   const bkPrice = bkTreatObj ? bkTreatObj.price : (fac?.price ?? 0)
   const bkNet = bkPrice * bookPeople
   const bkRate = servicesRate ?? 0
@@ -2203,7 +2341,7 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
   const bkGross = bkNet + bkTax
   const bkFree = !!fac && ((fac.access === "Complimentary" && !treatment) || bkPrice === 0
     || (bkGuest && bkComp && fac.access === "Both"))
-  const bkCollectEff = !editing && !bkFree && (!bkGuest || bkCollect)
+  const bkCollectEff = !editing && !bkFree && !bkUsePackageEff && (!bkGuest || bkCollect)
   const editingPaid = editing ? !!rows.find((r) => r.name === editing)?.paid : false
   const bkCardSuffix = isCard(bkMode) && bkNetwork
     ? ` · ${bkNetwork}${bkLast4 ? ` ····${bkLast4}` : ""}` : ""
@@ -2260,6 +2398,20 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
     }
   }, [slots, selectedSlot])
   useEffect(() => {
+    if (bkViewMode !== "week") return
+    const base = new Date(`${day}T00:00:00`)
+    const monday = new Date(base)
+    monday.setDate(base.getDate() - ((base.getDay() + 6) % 7))
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(monday)
+      d.setDate(monday.getDate() + i)
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+    })
+    Promise.all(days.map((d) => call<Booking[]>("pms_master.recreation.bookings", { property, day: d })
+      .catch(() => [] as Booking[])))
+      .then((all) => setWeekRows(all.flat()))
+  }, [bkViewMode, day, property])
+  useEffect(() => {
     if (refundTarget) {
       refundRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })
     }
@@ -2305,6 +2457,8 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
     setBkComp(false)
     setBkPayKind("full")
     setBkCollectAmt("")
+    setBkResource("")
+    setBkUsePackage(true)
     setBkMode("Cash")
     setBkNetwork("")
     setBkLast4("")
@@ -2328,6 +2482,7 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
       if (editing) {
         await call("pms_master.recreation.reschedule_booking", {
           booking: editing, facility, starts_at: startsAt,
+          resource: bkResource || undefined,
           reservation: bkGuest ? who.slice(4) : undefined,
           customer: !bkGuest ? who.slice(4) : undefined,
           treatment: treatment || undefined, therapist: therapist || undefined,
@@ -2345,6 +2500,7 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
             customer: !bkGuest ? who.slice(4) : undefined,
             treatment: treatment || undefined, therapist: therapist || undefined,
             people: bookPeople,
+            resource: bkResource || undefined,
             collect: bkCollectEff ? 1 : 0,
             complimentary: bkGuest && bkComp ? 1 : 0,
             mode: bkCollectEff ? bkMode : "Cash",
@@ -2353,7 +2509,9 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
           })
         const outcome = bkFree
           ? t("Free — complimentary")
-          : out.payment_mode === "Folio"
+          : out.payment_mode === "Membership"
+            ? t("Covered by membership")
+            : out.payment_mode === "Folio"
             ? `${fmtMoney(out.gross_amount)} ${t("(incl. GST)")} ${t("charged to the folio")}`
             : bkGuest && bkPayKind === "partial"
               ? `${fmtMoney(out.gross_amount)} ${t("(incl. GST)")} ${t("paid now by")} ${t(bkMode)}${bkCardSuffix} · ${fmtMoney(Math.max(bkGross - (Number(bkCollectAmt) || 0), 0))} ${t("(incl. GST)")} ${t("charged to the folio")}`
@@ -2387,6 +2545,8 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
     setBkResult(null)
     setBkError("")
     setBkBookingMode(b.treatment ? "appointment" : "session")
+    setBkResource(b.resource ?? "")
+    setBkUsePackage(true)
     setOpenMenu(null)
     flow.goTo("service")
     formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
@@ -2474,6 +2634,27 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
     </div>
   )
 
+  const bkToneBg: Record<string, string> = {
+    Booked: "bg-brand-50 border-brand-200 text-brand-800",
+    Arrived: "bg-emerald-50 border-emerald-200 text-emerald-800",
+    "In Progress": "bg-amber-50 border-amber-200 text-amber-800",
+    Completed: "bg-zinc-100 border-zinc-200 text-zinc-500",
+    Cancelled: "bg-zinc-50 border-zinc-200 text-zinc-400 line-through opacity-60",
+    "No Show": "bg-rose-50 border-rose-200 text-rose-700 opacity-70",
+  }
+  const bkWeekDays = (() => {
+    const base = new Date(`${day}T00:00:00`)
+    const monday = new Date(base)
+    monday.setDate(base.getDate() - ((base.getDay() + 6) % 7))
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(monday)
+      d.setDate(monday.getDate() + i)
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+    })
+  })()
+  const bkWeekFiltered = weekRows.filter((b) => (!bkStatusF || b.status === bkStatusF)
+    && (!bkFacF || b.facility === bkFacF)
+    && (!bkTypeF || (bkTypeF === "appointment" ? !!b.treatment : !b.treatment)))
   const statusTone: Record<string, string> = {
     Booked: "bg-brand-50 text-brand-700",
     Arrived: "bg-emerald-50 text-emerald-700",
@@ -2523,7 +2704,7 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
                       </span>
                     </Button>
                     <Button variant="ghost" role="radio" aria-checked={bkBookingMode === "session"}
-                      onClick={() => { setBkBookingMode("session"); setTreatment(""); setTherapist(""); setSelectedSlot(null) }}
+                      onClick={() => { setBkBookingMode("session"); setTreatment(""); setTherapist(""); setSelectedSlot(null); setBkResource("") }}
                       className={cn(
                         "h-auto w-full justify-start rounded-xl border px-3 py-2 text-start",
                         bkBookingMode === "session"
@@ -2541,7 +2722,7 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
                   {bkFacilities.map((f) => {
                     const Icon = CATEGORY_ICON[f.category] ?? MapPin
                     return (
-                      <Button key={f.name} variant="ghost" onClick={() => { setFacility(f.name); setSelectedSlot(null); setTreatment(""); setTherapist("") }}
+                      <Button key={f.name} variant="ghost" onClick={() => { setFacility(f.name); setSelectedSlot(null); setTreatment(""); setTherapist(""); setBkResource("") }}
                         className={cn(
                           "h-auto w-full justify-start rounded-xl border px-3 py-2 text-start",
                           facility === f.name
@@ -2601,6 +2782,18 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
                 )}
                 {bkBookingMode === "session" && (
                   <p className="text-xs text-zinc-500">{t("Session booking — no treatment or therapist.")}</p>
+                )}
+                {bkResourcesAtFac.length > 0 && (
+                  <Field label={t("Resource")} hint={t("Auto-assign picks the first free one.")}>
+                    <Select density="md" value={bkResource} onChange={(e) => setBkResource(e.target.value)}>
+                      <option value="">{t("Auto-assign")}</option>
+                      {bkResourcesAtFac.map((r) => (
+                        <option key={r.name} value={r.name}>
+                          {r.resource_name}{r.category ? ` · ${r.category}` : ""}{r.capacity > 1 ? ` · ×${r.capacity}` : ""}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
                 )}
               </div>
             )}
@@ -2779,6 +2972,9 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
                     `${day} ${slots.length ? (selectedSlot ?? "").slice(11, 16) : time}`]
                     .filter(Boolean).join(" · ")}
                 </p>
+                {bkUsePackageEff && (
+                  <p className="text-sm text-zinc-600">{t("Covered by membership — no charge today.")}</p>
+                )}
                 {editing ? (
                   <p className="text-sm text-zinc-600">
                     {editingPaid
@@ -2873,6 +3069,34 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
                       </>
                     )}
                   </div>
+                ) : bkPackageCover ? (
+                  <div className="space-y-3">
+                    <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t("How does the customer pay?")}>
+                      <Button variant="ghost" role="radio" aria-checked={bkUsePackage}
+                        onClick={() => setBkUsePackage(true)}
+                        className={cn(
+                          "h-auto w-full justify-start rounded-xl border px-3 py-2 text-start",
+                          bkUsePackage
+                            ? "border-brand-600 bg-brand-50 text-brand-800"
+                            : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
+                        )}>
+                        <span className="block text-sm font-medium">{t("Use membership credit")}</span>
+                        <span className="block text-xs text-zinc-500">{t("Covered by membership")}</span>
+                      </Button>
+                      <Button variant="ghost" role="radio" aria-checked={!bkUsePackage}
+                        onClick={() => setBkUsePackage(false)}
+                        className={cn(
+                          "h-auto w-full justify-start rounded-xl border px-3 py-2 text-start",
+                          !bkUsePackage
+                            ? "border-brand-600 bg-brand-50 text-brand-800"
+                            : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
+                        )}>
+                        <span className="block text-sm font-medium">{t("Collect payment now")}</span>
+                        <span className="block text-xs text-zinc-500">{t("paid now by")} {t(bkMode)}</span>
+                      </Button>
+                    </div>
+                    {!bkUsePackage && bkPayExtras}
+                  </div>
                 ) : (
                   bkFree
                     ? <p className="text-sm text-zinc-600">{t("Free — complimentary")}</p>
@@ -2948,6 +3172,14 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
               <option value="appointment">{t("Appointment")}</option>
               <option value="session">{t("Session")}</option>
             </Select>
+            <span className="flex gap-1" role="group" aria-label={t("View")}>
+              <Button variant={bkViewMode === "list" ? "solid" : "ghost"} size="sm" aria-pressed={bkViewMode === "list"}
+                onClick={() => setBkViewMode("list")}>{t("List")}</Button>
+              <Button variant={bkViewMode === "day" ? "solid" : "ghost"} size="sm" aria-pressed={bkViewMode === "day"}
+                onClick={() => setBkViewMode("day")}>{t("Day")}</Button>
+              <Button variant={bkViewMode === "week" ? "solid" : "ghost"} size="sm" aria-pressed={bkViewMode === "week"}
+                onClick={() => setBkViewMode("week")}>{t("Week")}</Button>
+            </span>
             <ExportColumns
               onExport={exportBookings}
               exportDisabled={bkFiltered.length === 0}
@@ -2960,7 +3192,76 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
           </div>
         </CardHeader>
         <CardContent>
-          {bkFiltered.length ? (
+          {bkViewMode === "day" ? (
+            <div className="overflow-x-auto">
+              <div className="flex min-w-max">
+                <div className="w-12 shrink-0">
+                  <div className="h-9 border-b border-zinc-200" />
+                  <div className="relative" style={{ height: 704 }}>
+                    {Array.from({ length: 17 }, (_, i) => 6 + i).map((h) => (
+                      <span key={h} className="absolute right-1 text-xs text-zinc-400" style={{ top: (h - 6) * 44 - 6 }}>
+                        {String(h).padStart(2, "0")}:00
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                {openFacilities.map((f) => (
+                  <div key={f.name} className="w-44 shrink-0 border-l border-zinc-100">
+                    <div className="h-9 truncate border-b border-zinc-200 px-2 py-2 text-xs font-medium">{f.facility_name}</div>
+                    <div className="relative" style={{ height: 704 }}>
+                      {Array.from({ length: 17 }, (_, i) => 6 + i).map((h) => (
+                        <div key={h} className="absolute inset-x-0 border-t border-zinc-100" style={{ top: (h - 6) * 44 }} />
+                      ))}
+                      {bkFiltered.filter((b) => b.facility === f.name).map((b) => {
+                        const mins = (ts: string) => { const [h, m] = ts.slice(11, 16).split(":").map(Number); return h * 60 + m }
+                        const top = Math.max((mins(b.starts_at) - 360) * 44 / 60, 0)
+                        const height = Math.max((mins(b.ends_at) - mins(b.starts_at)) * 44 / 60, 26)
+                        return (
+                          <Button key={b.name} variant="ghost" onClick={() => setBkView(b)}
+                            className={cn("absolute inset-x-1 h-auto justify-start whitespace-normal rounded-md border px-1.5 py-1 text-left leading-tight", bkToneBg[b.status] ?? "bg-zinc-50 border-zinc-200 text-zinc-700")}
+                            style={{ top, height }}>
+                            <span className="min-w-0">
+                              <span className="block truncate text-xs font-medium">{b.starts_at.slice(11, 16)}–{b.ends_at.slice(11, 16)} · {b.who}</span>
+                              <span className="block truncate text-xs opacity-70">
+                                {spa.treatments.find((x) => x.name === b.treatment)?.treatment_name ?? "Session"}
+                                {b.therapist ? ` · ${spa.therapists.find((x) => x.name === b.therapist)?.therapist_name ?? ""}` : ""}
+                              </span>
+                            </span>
+                          </Button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : bkViewMode === "week" ? (
+            <div className="flex min-w-max gap-2 overflow-x-auto">
+              {bkWeekDays.map((d) => (
+                <div key={d} className="w-40 shrink-0">
+                  <p className="mb-1 text-xs font-medium uppercase tracking-wider text-zinc-400">
+                    {new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { weekday: "short" })} · {d.slice(5)}
+                  </p>
+                  <div className="space-y-1">
+                    {bkWeekFiltered.filter((b) => b.starts_at.slice(0, 10) === d).map((b) => (
+                      <Button key={b.name} variant="ghost" onClick={() => setBkView(b)}
+                        className={cn("h-auto w-full justify-start whitespace-normal rounded-md border px-2 py-1 text-left leading-tight", bkToneBg[b.status] ?? "bg-zinc-50 border-zinc-200 text-zinc-700")}>
+                        <span className="min-w-0">
+                          <span className="block truncate text-xs font-medium">{b.starts_at.slice(11, 16)} · {b.who}</span>
+                          <span className="block truncate text-xs opacity-70">
+                            {b.facility_name}{b.treatment ? ` · ${spa.treatments.find((x) => x.name === b.treatment)?.treatment_name ?? ""}` : ""}
+                          </span>
+                        </span>
+                      </Button>
+                    ))}
+                    {!bkWeekFiltered.some((b) => b.starts_at.slice(0, 10) === d) && (
+                      <p className="text-xs text-zinc-400">—</p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : bkFiltered.length ? (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -3210,6 +3511,123 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
 const payModesOfBooking = ["Cash", "Card", "UPI", "Bank Transfer"]
 
 
+function ResourceSheet({ resource, property, facilities, onClose, onSaved }: {
+  resource: NonNullable<Spa["resources"]>[number] | null
+  property: string
+  facilities: Facility[]
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const { t } = useT()
+  const [name, setName] = useState(resource?.resource_name ?? "")
+  const [facId, setFacId] = useState(resource?.facility ?? "")
+  const [category, setCategory] = useState(resource?.category ?? "")
+  const [capacity, setCapacity] = useState(String(resource?.capacity ?? 1))
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState("")
+  const [confirmDel, setConfirmDel] = useState(false)
+
+  async function runSave(disabled: number) {
+    setBusy(true)
+    setErr("")
+    try {
+      await call("pms_master.recreation.save_resource", {
+        property, resource_name: name.trim(), facility: facId || undefined,
+        category: category.trim(), capacity: Number(capacity) || 1,
+        disabled, name: resource?.name,
+      })
+      onSaved()
+    } catch (e) {
+      setErr(serverError(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const save = () => runSave(resource?.disabled ? 1 : 0)
+  const toggleDisabled = () => runSave(resource?.disabled ? 0 : 1)
+  async function doDelete() {
+    if (!resource) return
+    setBusy(true)
+    setErr("")
+    try {
+      await call("pms_master.recreation.delete_resource", { name: resource.name })
+      onSaved()
+    } catch (e) {
+      setErr(serverError(e))
+    } finally {
+      setBusy(false)
+      setConfirmDel(false)
+    }
+  }
+
+  return (
+    <>
+    <Sheet
+      title={resource ? t("Edit resource") : t("New resource")}
+      onClose={onClose}
+      footer={(
+        <div className="flex items-center justify-between">
+          <div className="flex gap-2">
+            {resource && (
+              <Button variant="ghost" disabled={busy} onClick={() => setConfirmDel(true)}>
+                <Trash2 className="size-4 text-rose-500" aria-hidden />{t("Delete")}
+              </Button>
+            )}
+            {resource && (
+              <Button variant="ghost" disabled={busy} onClick={toggleDisabled}>
+                {resource.disabled
+                  ? <><Check className="size-4" aria-hidden />{t("Enable")}</>
+                  : <><Ban className="size-4" aria-hidden />{t("Disable")}</>}
+              </Button>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={onClose}>
+              <X className="size-4" aria-hidden />{t("Cancel")}
+            </Button>
+            <Button disabled={busy || !name.trim()} onClick={save}>
+              {busy ? t("Saving…") : <><Check className="size-4" aria-hidden />{t("Save")}</>}
+            </Button>
+          </div>
+        </div>
+      )}
+    >
+      <div className="space-y-3">
+        {err && <Banner kind="error">{err}</Banner>}
+        <Field label={t("Resource name")} required>
+          <Input density="md" value={name} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <Field label={t("Facility")} required>
+          <Select density="md" value={facId} onChange={(e) => setFacId(e.target.value)}>
+            <option value="">{t("Select")}</option>
+            {facilities.map((f) => <option key={f.name} value={f.name}>{f.facility_name}</option>)}
+          </Select>
+        </Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={t("Category")}>
+            <Input density="md" value={category} onChange={(e) => setCategory(e.target.value)} />
+          </Field>
+          <Field label={t("Simultaneous bookings")} hint={t("How many bookings can hold this resource at once.")}>
+            <Input density="md" type="number" min={1} value={capacity}
+              onChange={(e) => setCapacity(e.target.value)} />
+          </Field>
+        </div>
+      </div>
+    </Sheet>
+    {resource && confirmDel && (
+      <ConfirmAction
+        title={`${t("Delete")} ${resource.resource_name}`}
+        description={t("This cannot be undone. If it is used by existing bookings, the server will refuse — disable it instead.")}
+        confirmLabel={t("Delete")}
+        busy={busy}
+        onClose={() => setConfirmDel(false)}
+        onConfirm={doDelete}
+      />
+    )}
+    </>
+  )
+}
+
 function TreatmentSheet({ treatment, property, facilities, defaultFacility, onClose, onSaved }: {
   treatment: Spa["treatments"][number] | null
   property: string
@@ -3380,6 +3798,8 @@ function TherapistSheet({ therapist, property, treatments, onClose, onSaved }: {
   const [closes, setCloses] = useState((therapist?.closes ?? "").slice(0, 5))
   const [workDays, setWorkDays] = useState<number[]>(() => parseDays(therapist?.working_days))
   const [breaks, setBreaks] = useState(therapist?.breaks ?? "")
+  const [leaveRows, setLeaveRows] = useState<{ leave_from: string; leave_to: string; reason: string }[]>(
+    () => (therapist?.leave ?? []).map((x) => ({ leave_from: x.leave_from, leave_to: x.leave_to, reason: x.reason ?? "" })))
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState("")
   const [confirmDel, setConfirmDel] = useState(false)
@@ -3393,6 +3813,7 @@ function TherapistSheet({ therapist, property, treatments, onClose, onSaved }: {
         opens: opens || undefined, closes: closes || undefined,
         treatments: JSON.stringify(picked),
         working_days: workDays.join(","), breaks: breaks.trim(),
+        leave: leaveRows.filter((r) => r.leave_from && r.leave_to),
       })
       onSaved()
     } catch (e) {
@@ -3489,6 +3910,31 @@ function TherapistSheet({ therapist, property, treatments, onClose, onSaved }: {
           <Input density="md" value={breaks} onChange={(e) => setBreaks(e.target.value)}
             placeholder="13:00-14:00" />
         </Field>
+        <div className="space-y-2">
+          <p className="text-sm font-medium">{t("Leave")}</p>
+          {leaveRows.map((r, i) => (
+            <div key={i} className="flex flex-wrap items-center gap-2">
+              <Input density="md" type="date" className="w-36" value={r.leave_from}
+                aria-label={t("Leave from")}
+                onChange={(e) => setLeaveRows((cur) => cur.map((x, j) => (j === i ? { ...x, leave_from: e.target.value } : x)))} />
+              <Input density="md" type="date" className="w-36" value={r.leave_to}
+                aria-label={t("Leave to")}
+                onChange={(e) => setLeaveRows((cur) => cur.map((x, j) => (j === i ? { ...x, leave_to: e.target.value } : x)))} />
+              <div className="min-w-32 flex-1">
+                <Input density="md" value={r.reason} placeholder={t("Reason")}
+                  onChange={(e) => setLeaveRows((cur) => cur.map((x, j) => (j === i ? { ...x, reason: e.target.value } : x)))} />
+              </div>
+              <Button variant="ghost" size="sm" aria-label={t("Remove")}
+                onClick={() => setLeaveRows((cur) => cur.filter((_, j) => j !== i))}>
+                <Trash2 className="size-4" aria-hidden />
+              </Button>
+            </div>
+          ))}
+          <Button variant="outline" size="sm"
+            onClick={() => setLeaveRows((cur) => [...cur, { leave_from: "", leave_to: "", reason: "" }])}>
+            <Plus className="size-4" aria-hidden />{t("Add leave")}
+          </Button>
+        </div>
       </div>
     </Sheet>
     {therapist && confirmDel && (
@@ -4664,10 +5110,11 @@ function FacilitySheet({ facility, property, onClose, onSaved }: {
   )
 }
 
-function PlanSheet({ plan, property, facilities, onClose, onSaved }: {
+function PlanSheet({ plan, property, facilities, treatments, onClose, onSaved }: {
   plan: Plan | null
   property: string
   facilities: Facility[]
+  treatments: Spa["treatments"]
   onClose: () => void
   onSaved: () => void
 }) {
@@ -4678,6 +5125,7 @@ function PlanSheet({ plan, property, facilities, onClose, onSaved }: {
   const [limit, setLimit] = useState(String(plan?.visit_limit ?? 0))
   const [picked, setPicked] = useState<string[]>(
     plan?.facilities ?? (plan?.facility ? [plan.facility] : []))
+  const [pickedTreatments, setPickedTreatments] = useState<string[]>(plan?.treatments ?? [])
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState("")
   const [confirmDel, setConfirmDel] = useState(false)
@@ -4685,6 +5133,7 @@ function PlanSheet({ plan, property, facilities, onClose, onSaved }: {
   const payload = (disabled: number) => ({
     property, plan_name: name.trim(), period, price: Number(price) || 0,
     visit_limit: Number(limit) || 0, facilities: JSON.stringify(picked),
+    treatments: JSON.stringify(pickedTreatments),
     disabled, name: plan?.name,
   })
 
@@ -4770,6 +5219,17 @@ function PlanSheet({ plan, property, facilities, onClose, onSaved }: {
               onChange={(e) => setLimit(e.target.value)} />
           </Field>
         </div>
+        <fieldset className="flex flex-wrap gap-3 text-sm">
+          <legend className="mb-1 text-zinc-500">{t("Treatments covered (none ticked: treatments paid separately)")}</legend>
+          {treatments.map((x) => (
+            <label key={x.name} className="flex items-center gap-1.5">
+              <input type="checkbox" checked={pickedTreatments.includes(x.name)}
+                onChange={(e) => setPickedTreatments((cur) => e.target.checked
+                  ? [...cur, x.name] : cur.filter((y) => y !== x.name))} />
+              {x.treatment_name}
+            </label>
+          ))}
+        </fieldset>
         <fieldset className="flex flex-wrap gap-3 text-sm">
           <legend className="mb-1 text-zinc-500">{t("Opens (none ticked: every facility)")}</legend>
           {facilities.map((f) => (
