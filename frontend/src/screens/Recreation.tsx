@@ -323,16 +323,16 @@ function MembershipSummary({ memberships, customer, plans, onRenew, onCancel, on
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   <div className="min-w-0">
                     <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">{t("Valid")}</p>
-                    <p className="mt-0.5 text-sm font-medium">{fmtDate(m.starts_on)} – {fmtDate(m.ends_on)}</p>
+                    <p className="mt-0.5 text-xs font-medium">{fmtDate(m.starts_on)} – {fmtDate(m.ends_on)}</p>
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">{t("Visits used")}</p>
-                    <p className="mt-0.5 text-sm font-medium tabular-nums">{limit ? `${m.visits_used} / ${limit}` : t("Unlimited")}</p>
+                    <p className="mt-0.5 text-xs font-medium tabular-nums">{limit ? `${m.visits_used} / ${limit}` : t("Unlimited")}</p>
                   </div>
                   {planPeriod && (
                     <div className="min-w-0">
                       <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">{t("Period")}</p>
-                      <p className="mt-0.5 text-sm font-medium">{t(planPeriod)}</p>
+                      <p className="mt-0.5 text-xs font-medium">{t(planPeriod)}</p>
                     </div>
                   )}
                 </div>
@@ -2314,7 +2314,21 @@ function Members({ customers, property, plans, memberships, facilities, payModes
     )
   }
 
+  const actionPanelRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (renewTarget || freezeTarget || transferTarget || refundTarget || upTarget) {
+      actionPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })
+    }
+  }, [renewTarget, freezeTarget, transferTarget, refundTarget, upTarget])
+  const clearActionPanels = () => {
+    setRenewTarget(null)
+    setFreezeTarget(null)
+    setTransferTarget(null)
+    setRefundTarget(null)
+    setUpTarget(null)
+  }
   const startRenew = (m: ActiveMembership) => {
+    clearActionPanels()
     setRenewTarget(m)
     setRenewMode("Cash")
     setRenewNetwork("")
@@ -2341,6 +2355,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
     }
   }
   const startFreeze = (m: ActiveMembership) => {
+    clearActionPanels()
     setFreezeTarget(m)
     setFreezeUntil(todayPlus(7))
   }
@@ -2365,6 +2380,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
       .then(() => { load(); onChanged?.() })
       .catch((e) => onError(serverError(e)))
   const startTransfer = (m: ActiveMembership) => {
+    clearActionPanels()
     setTransferTarget(m)
     setTransferCustId("")
   }
@@ -2385,6 +2401,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
     }
   }
   const startRefund = (m: ActiveMembership) => {
+    clearActionPanels()
     setRefundTarget(m)
     setRefundMode("Cash")
     setRefundNetwork("")
@@ -2411,6 +2428,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
     }
   }
   const startUpgrade = (m: ActiveMembership) => {
+    clearActionPanels()
     setUpTarget(m)
     setUpPlanId("")
     setUpMode("Cash")
@@ -2606,7 +2624,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
       </CardContent>
     </Card>
     {panelOpen && selected && (
-      <Sheet panelClassName="md:max-w-2xl"
+      <Sheet panelClassName="md:max-w-xl"
         title={selected.full_name}
         description={`${t("Phone")} ${selected.phone || "-"}`}
         onClose={() => setPanelOpen(false)}
@@ -2678,8 +2696,9 @@ function Members({ customers, property, plans, memberships, facilities, payModes
               onRefund={startRefund}
               onUpgrade={startUpgrade}
             />
+            <div ref={actionPanelRef} className="scroll-mt-4 space-y-4">
             {renewTarget && (
-              <div className="space-y-2 rounded-xl border border-zinc-200 px-3 py-2">
+              <div className="space-y-2 rounded-xl border border-brand-300 bg-brand-50/40 px-3 py-2">
                 <p className="text-sm font-medium">
                   {t("Renew {plan}", { plan: renewTarget.plan_name })}
                 </p>
@@ -2711,7 +2730,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
               </div>
             )}
           {freezeTarget && (
-            <div className="space-y-2 rounded-xl border border-zinc-200 px-3 py-2">
+            <div className="space-y-2 rounded-xl border border-brand-300 bg-brand-50/40 px-3 py-2">
               <p className="text-sm font-medium">{t("Freeze {plan}", { plan: freezeTarget.plan_name })}</p>
               <Field label={t("Frozen until")}>
                 <Input density="md" type="date" value={freezeUntil} min={todayPlus(1)}
@@ -2729,7 +2748,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
             </div>
           )}
           {transferTarget && (
-            <div className="space-y-2 rounded-xl border border-zinc-200 px-3 py-2">
+            <div className="space-y-2 rounded-xl border border-brand-300 bg-brand-50/40 px-3 py-2">
               <p className="text-sm font-medium">{t("Transfer {plan}", { plan: transferTarget.plan_name })}</p>
               <Select density="md" value={transferCustId} onChange={(e) => setTransferCustId(e.target.value)}
                 aria-label={t("Customer")}>
@@ -2748,7 +2767,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
             </div>
           )}
           {refundTarget && (
-            <div className="space-y-2 rounded-xl border border-zinc-200 px-3 py-2">
+            <div className="space-y-2 rounded-xl border border-brand-300 bg-brand-50/40 px-3 py-2">
               <p className="text-sm font-medium">{t("Refund {plan}", { plan: refundTarget.plan_name })}</p>
               <p className="text-sm text-zinc-600">
                 {t("Refund")} {fmtMoney((refundTarget.amount || 0) + (refundTarget.tax_amount || 0))}
@@ -2779,7 +2798,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
             </div>
           )}
           {upTarget && (
-            <div className="space-y-2 rounded-xl border border-zinc-200 px-3 py-2">
+            <div className="space-y-2 rounded-xl border border-brand-300 bg-brand-50/40 px-3 py-2">
               <p className="text-sm font-medium">{t("Upgrade {plan}", { plan: upTarget.plan_name })}</p>
               <Select density="md" value={upPlanId} onChange={(e) => setUpPlanId(e.target.value)}
                 aria-label={t("Plan")}>
@@ -2821,6 +2840,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
               </div>
             </div>
           )}
+            </div>
           <div className="space-y-2 border-t border-zinc-100 pt-3">
             <h3 className="text-sm font-semibold">{t("Sell membership")}</h3>
             <SellMembershipForm
