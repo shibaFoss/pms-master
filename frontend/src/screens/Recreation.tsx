@@ -2129,6 +2129,10 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
   const bkGross = bkNet + bkTax
   const bkFree = !!fac && ((fac.access === "Complimentary" && !treatment) || bkPrice === 0
     || (bkGuest && bkComp && fac.access === "Both"))
+  // a spa booking is a treatment booking: with treatments on offer the
+  // service step cannot be skipped with just a facility picked
+  const bkTreatmentRequired = !!fac && fac.category === "Spa"
+    && spa.treatments.some((x) => !x.disabled)
   const bkCollectEff = !editing && !bkFree && (!bkGuest || bkCollect)
   const editingPaid = editing ? !!rows.find((r) => r.name === editing)?.paid : false
   const bkCardSuffix = isCard(bkMode) && bkNetwork
@@ -2346,11 +2350,14 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
   let bkOnContinue: (() => void) | undefined = flow.next
   if (flow.current === "service") {
     bkContinueDisabled = !facility || (!!therapist && !treatment)
+      || (bkTreatmentRequired && !treatment)
     bkDisabledReason = !facility
       ? t("Choose a facility to continue.")
       : therapist && !treatment
         ? t("Therapist needs a treatment — pick a treatment or remove the therapist.")
-        : undefined
+        : bkTreatmentRequired && !treatment
+          ? t("Pick a treatment to continue.")
+          : undefined
   } else if (flow.current === "person") {
     bkContinueDisabled = !who
     bkDisabledReason = who ? undefined : t("Choose who is coming in.")
@@ -2479,7 +2486,7 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
                     </Select>
                   </Field>
                 </div>
-                {!treatment && (
+                {!treatment && !bkTreatmentRequired && (
                   <p className="text-xs text-zinc-500">{t("Facility access only — no treatment selected.")}</p>
                 )}
               </div>
