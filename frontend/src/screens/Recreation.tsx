@@ -1827,19 +1827,15 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
   const [therapist, setTherapist] = useState("")
   const [time, setTime] = useState("10:00")
   const [who, setWho] = useState("")
+  const [whoQuery, setWhoQuery] = useState("")
   const [slots, setSlots] = useState<Slot[]>([])
+  const [selectedSlot, setSelectedSlot] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
-  const [editingTreatment, setEditingTreatment] = useState<string | null>(null)
-  const [treatDisabled, setTreatDisabled] = useState(0)
-  const [treatFacility, setTreatFacility] = useState("")
-  const [editingTherapist, setEditingTherapist] = useState<string | null>(null)
-  const [therDisabled, setTherDisabled] = useState(0)
-  const [confirmDelB, setConfirmDelB] = useState<{ kind: "treatment" | "therapist"; name: string; label: string } | null>(null)
-  const [newTreatment, setNewTreatment] = useState("")
-  const [newMinutes, setNewMinutes] = useState("60")
-  const [newPrice, setNewPrice] = useState("0")
-  const [newTherapist, setNewTherapist] = useState("")
   const [bookPeople, setBookPeople] = useState(1)
+  const [treatSheet, setTreatSheet] = useState<Spa["treatments"][number] | "new" | null>(null)
+  const [therSheet, setTherSheet] = useState<Spa["therapists"][number] | "new" | null>(null)
+  const [openMenu, setOpenMenu] = useState<string | null>(null)
+  const formRef = useRef<HTMLDivElement>(null)
   const fac = facilities.find((f) => f.name === facility)
   const openFacilities = facilities.filter((f) => f.status === "Open")
   const memberIds = new Set(memberships
@@ -1854,6 +1850,17 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
     else setSlots([])
   }, [property, day, facility, fac?.slot_minutes, onError])
   useEffect(load, [load])
+  useEffect(() => {
+    if (!openMenu) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpenMenu(null) }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [openMenu])
+  useEffect(() => {
+    if (selectedSlot && slots.length && !slots.some((s) => s.starts_at === selectedSlot)) {
+      setSelectedSlot(null)
+    }
+  }, [slots, selectedSlot])
 
   async function run(fn: () => Promise<unknown>) {
     onError("")
@@ -1865,15 +1872,29 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
     }
   }
 
-  const book = (startsAt: string) => run(() => call("pms_master.recreation.book", {
-    facility, starts_at: startsAt,
-    reservation: who.startsWith("res:") ? who.slice(4) : undefined,
-    customer: who.startsWith("cus:") ? who.slice(4) : undefined,
-    treatment: treatment || undefined, therapist: therapist || undefined,
-    people: bookPeople,
-  }))
+  const whoStays = stays.filter((s) => {
+    const q = whoQuery.trim().toLowerCase()
+    return !q || `${s.guest_name} ${s.phone ?? ""} ${s.room ?? ""} ${s.name}`.toLowerCase().includes(q)
+  })
+  const whoCustomers = customers.filter((c) => {
+    const q = whoQuery.trim().toLowerCase()
+    return !q || `${c.full_name} ${c.phone ?? ""}`.toLowerCase().includes(q)
+  })
 
-  const submitBooking = (startsAt: string) => {
+  const book = (startsAt: string) => run(async () => {
+    await call("pms_master.recreation.book", {
+      facility, starts_at: startsAt,
+      reservation: who.startsWith("res:") ? who.slice(4) : undefined,
+      customer: who.startsWith("cus:") ? who.slice(4) : undefined,
+      treatment: treatment || undefined, therapist: therapist || undefined,
+      people: bookPeople,
+    })
+    setSelectedSlot(null)
+  })
+
+  const submitBooking = () => {
+    const startsAt = slots.length ? selectedSlot : `${day} ${time}:00`
+    if (!startsAt) return
     if (!editing) return book(startsAt)
     return run(async () => {
       await call("pms_master.recreation.reschedule_booking", {
@@ -1883,162 +1904,162 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
         treatment: treatment || undefined, therapist: therapist || undefined,
       })
       setEditing(null)
+      setSelectedSlot(null)
     })
   }
   const startEdit = (b: Booking) => {
     setEditing(b.name)
     setFacility(b.facility)
-    setDay(b.starts_at.slice(0, 10))
     setTime(b.starts_at.slice(11, 16))
+    setSelectedSlot(b.starts_at)
     setWho(b.reservation ? `res:${b.reservation}` : b.customer ? `cus:${b.customer}` : "")
+    setWhoQuery("")
     setTreatment(b.treatment ?? "")
     setTherapist(b.therapist ?? "")
+    setOpenMenu(null)
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
   }
   const cancelEdit = () => {
     setEditing(null)
     setWho("")
+    setWhoQuery("")
     setTreatment("")
     setTherapist("")
-    setTime("10:00")
-    setDay(todayPlus(0))
-    setFacility(openFacilities[0]?.name ?? "")
+    setSelectedSlot(null)
+    setBookPeople(1)
   }
-  const resetTreatmentForm = () => {
-    setNewTreatment("")
-    setNewMinutes("60")
-    setNewPrice("0")
-    setTreatFacility("")
-    setTreatDisabled(0)
-    setEditingTreatment(null)
-  }
-  const saveTreatment = () => run(async () => {
-    await call("pms_master.recreation.save_treatment", {
-      property, treatment_name: newTreatment, duration: Number(newMinutes) || 60,
-      price: Number(newPrice) || 0, facility: (treatFacility || facility) || undefined,
-      disabled: editingTreatment ? treatDisabled : 0, name: editingTreatment || undefined,
-    })
-    resetTreatmentForm()
-  })
-  const toggleTreatment = (x: (typeof spa.treatments)[number]) => run(() =>
-    call("pms_master.recreation.save_treatment", {
-      property, treatment_name: x.treatment_name, duration: x.duration, price: x.price,
-      facility: x.facility || undefined, disabled: x.disabled ? 0 : 1, name: x.name,
-    }))
-  const resetTherapistForm = () => {
-    setNewTherapist("")
-    setTherDisabled(0)
-    setEditingTherapist(null)
-  }
-  const saveTherapist = () => run(async () => {
-    await call("pms_master.recreation.save_therapist", {
-      property, therapist_name: newTherapist,
-      disabled: editingTherapist ? therDisabled : 0, name: editingTherapist || undefined,
-    })
-    resetTherapistForm()
-  })
-  const toggleTherapist = (x: (typeof spa.therapists)[number]) => run(() =>
-    call("pms_master.recreation.save_therapist", {
-      property, therapist_name: x.therapist_name, disabled: x.disabled ? 0 : 1, name: x.name,
-    }))
-  const doDeleteB = async () => {
-    if (!confirmDelB) return
-    const { kind, name } = confirmDelB
-    await run(() => call(`pms_master.recreation.delete_${kind}`, { name }))
-    setConfirmDelB(null)
+
+  const statusTone: Record<string, string> = {
+    Booked: "bg-brand-50 text-brand-700",
+    Arrived: "bg-emerald-50 text-emerald-700",
+    "No Show": "bg-rose-50 text-rose-700",
+    Cancelled: "bg-zinc-100 text-zinc-600",
   }
 
   return (
     <div className="space-y-4">
       <Card>
-        <CardContent className="space-y-3">
+        <CardHeader className="flex-wrap gap-x-4 gap-y-2">
+          <CardTitle>{editing ? t("Edit booking") : t("New booking")}</CardTitle>
           {editing && (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-800">
-              <Pencil className="size-4" aria-hidden />
-              {t("Editing booking — pick a new time, then Save changes.")}
-              <Button variant="ghost" size="sm" onClick={cancelEdit}>
+            <Button variant="ghost" size="sm" onClick={cancelEdit}>
+              <X className="size-4" aria-hidden />{t("Cancel edit")}
+            </Button>
+          )}
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div ref={formRef} className="scroll-mt-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label={t("Who is it for?")} required>
+                <div className="space-y-2">
+                  <SearchInput density="md" className="w-full"
+                    value={whoQuery}
+                    placeholder={t("Name, phone or room…")}
+                    onChange={(e) => {
+                      setWhoQuery(e.target.value)
+                      const needle = e.target.value.trim().toLowerCase()
+                      if (who.startsWith("res:") && !stays.some(
+                        (s) => `res:${s.name}` === who && `${s.guest_name} ${s.phone ?? ""} ${s.room ?? ""} ${s.name}`.toLowerCase().includes(needle))) {
+                        setWho("")
+                      }
+                      if (who.startsWith("cus:") && !customers.some(
+                        (c) => `cus:${c.name}` === who && `${c.full_name} ${c.phone ?? ""}`.toLowerCase().includes(needle))) {
+                        setWho("")
+                      }
+                    }}
+                  />
+                  <Select density="md" value={who} onChange={(e) => setWho(e.target.value)}>
+                    <option value="">{t("Who is it for?")}</option>
+                    {whoStays.map((s) => <option key={s.name} value={`res:${s.name}`}>{stayLabel(s)}</option>)}
+                    {whoCustomers.map((c) => <option key={c.name} value={`cus:${c.name}`}>{customerLabel(c)}{memberIds.has(c.name) ? ` · ${t("member")}` : ""}</option>)}
+                  </Select>
+                </div>
+              </Field>
+              <Field label={t("Facility")} required>
+                <Select density="md" value={facility} onChange={(e) => { setFacility(e.target.value); setSelectedSlot(null) }}>
+                  {openFacilities.map((f) => <option key={f.name} value={f.name}>{f.facility_name}</option>)}
+                </Select>
+              </Field>
+              <Field label={t("Treatment")}>
+                <Select density="md" value={treatment} onChange={(e) => {
+                  setTreatment(e.target.value)
+                  const room = spa.treatments.find((x) => x.name === e.target.value)?.facility
+                  if (room) { setFacility(room); setSelectedSlot(null) }
+                }}>
+                  <option value="">{t("No treatment (a session)")}</option>
+                  {spa.treatments.filter((x) => !x.disabled).map((x) => (
+                    <option key={x.name} value={x.name}>{x.treatment_name} · {x.duration} min · {fmtMoney(x.price)}</option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label={t("Therapist")}>
+                <Select density="md" value={therapist} onChange={(e) => setTherapist(e.target.value)}>
+                  <option value="">{t("No therapist")}</option>
+                  {spa.therapists.filter((x) => !x.disabled).map((x) => <option key={x.name} value={x.name}>{x.therapist_name}</option>)}
+                </Select>
+              </Field>
+              <Field label={t("Day")}>
+                <Input density="md" type="date" value={day} onChange={(e) => { setDay(e.target.value); setSelectedSlot(null) }} />
+              </Field>
+              {!editing && (
+                <Field label={t("How many people?")} hint={t("One booking per person, same slot.")}>
+                  <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" disabled={bookPeople <= 1}
+                      onClick={() => setBookPeople((n) => Math.max(1, n - 1))}
+                      aria-label={t("Fewer people")}>
+                      <Minus className="size-4" aria-hidden />
+                    </Button>
+                    <span className="min-w-8 text-center font-semibold tabular-nums">{bookPeople}</span>
+                    <Button variant="outline" size="sm" disabled={!fac || bookPeople >= fac.capacity}
+                      onClick={() => setBookPeople((n) => Math.min(n + 1, fac?.capacity ?? n))}
+                      aria-label={t("More people")}>
+                      <Plus className="size-4" aria-hidden />
+                    </Button>
+                  </div>
+                </Field>
+              )}
+              {!slots.length && (
+                <Field label={t("Time")}>
+                  <Input density="md" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+                </Field>
+              )}
+            </div>
+          </div>
+          {slots.length > 0 && (
+            <div>
+              <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-zinc-400">{t("Pick a time")}</p>
+              <div className="flex flex-wrap gap-2">
+                {slots.map((sl) => (
+                  <Button key={sl.starts_at}
+                    variant={selectedSlot === sl.starts_at ? "solid" : "outline"} size="sm"
+                    disabled={!who || sl.free < (editing ? 1 : bookPeople)}
+                    aria-pressed={selectedSlot === sl.starts_at}
+                    onClick={() => setSelectedSlot(sl.starts_at)}>
+                    {sl.starts_at.slice(11, 16)} · {sl.free} {t("free")}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="solid" disabled={!who || !facility || (slots.length > 0 && !selectedSlot)}
+              onClick={() => void submitBooking()}>
+              {editing
+                ? <><Check className="size-4" aria-hidden />{t("Save changes")}</>
+                : <><CalendarCheck className="size-4" aria-hidden />{t("Book")}</>}
+            </Button>
+            {editing && (
+              <Button variant="ghost" onClick={cancelEdit}>
                 <X className="size-4" aria-hidden />{t("Cancel edit")}
               </Button>
-            </div>
-          )}
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Input density="md" type="date" value={day} onChange={(e) => setDay(e.target.value)} aria-label={t("Day")}/>
-            <Select density="md" value={facility} onChange={(e) => setFacility(e.target.value)} aria-label={t("Facility")}>
-              {openFacilities.map((f) => <option key={f.name} value={f.name}>{f.facility_name}</option>)}
-            </Select>
-            <Select density="md" value={who} onChange={(e) => setWho(e.target.value)} aria-label={t("For")}>
-              <option value="">{t("Who is it for?")}</option>
-              {stays.map((s) => <option key={s.name} value={`res:${s.name}`}>{stayLabel(s)}</option>)}
-              {customers.map((c) => <option key={c.name} value={`cus:${c.name}`}>{customerLabel(c)}{memberIds.has(c.name) ? ` · ${t("member")}` : ""}</option>)}
-            </Select>
-            <Select density="md" value={treatment} onChange={(e) => {
-              setTreatment(e.target.value)
-              const room = spa.treatments.find((x) => x.name === e.target.value)?.facility
-              if (room) setFacility(room)
-            }} aria-label={t("Treatment")}>
-              <option value="">{t("No treatment (a session)")}</option>
-              {spa.treatments.filter((x) => !x.disabled).map((x) => (
-                <option key={x.name} value={x.name}>{x.treatment_name} · {x.duration} min · {fmtMoney(x.price)}</option>
-              ))}
-            </Select>
-            <Select density="md" value={therapist} onChange={(e) => setTherapist(e.target.value)} aria-label={t("Therapist")}>
-              <option value="">{t("No therapist")}</option>
-              {spa.therapists.filter((x) => !x.disabled).map((x) => <option key={x.name} value={x.name}>{x.therapist_name}</option>)}
-            </Select>
-            {!editing && (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-medium">{t("How many people?")}</span>
-                <Button variant="outline" size="sm" disabled={bookPeople <= 1}
-                  onClick={() => setBookPeople((n) => Math.max(1, n - 1))}
-                  aria-label={t("Fewer people")}>
-                  <Minus className="size-4" aria-hidden />
-                </Button>
-                <span className="min-w-8 text-center font-semibold tabular-nums">{bookPeople}</span>
-                <Button variant="outline" size="sm" disabled={!fac || bookPeople >= fac.capacity}
-                  onClick={() => setBookPeople((n) => Math.min(n + 1, fac?.capacity ?? n))}
-                  aria-label={t("More people")}>
-                  <Plus className="size-4" aria-hidden />
-                </Button>
-                <span className="text-xs text-zinc-500">{t("One booking per person, same slot.")}</span>
-              </div>
-            )}
-            {!slots.length && (
-              <Input density="md" type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label={t("Time")}/>
             )}
           </div>
-          {slots.length ? (
-            <div className="flex flex-wrap items-center gap-2">
-              {slots.map((sl) => (
-                <Button key={sl.starts_at} variant="outline" size="sm" disabled={!who || sl.free < (editing ? 1 : bookPeople)}
-                  onClick={() => void submitBooking(sl.starts_at)}>
-                  {sl.starts_at.slice(11, 16)} · {t("{n} free", { n: sl.free })}
-                </Button>
-              ))}
-              {editing && (
-                <Button variant="ghost" size="sm" onClick={cancelEdit}>
-                  <X className="size-4" aria-hidden />{t("Cancel edit")}
-                </Button>
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              <Button variant="solid" disabled={!who || !facility}
-                onClick={() => void submitBooking(`${day} ${time}:00`)}>
-                {editing
-                  ? <><Check className="size-4" aria-hidden />{t("Save changes")}</>
-                  : <><CalendarCheck className="size-4" aria-hidden />{t("Book")}</>}
-              </Button>
-              {editing && (
-                <Button variant="ghost" onClick={cancelEdit}>
-                  <X className="size-4" aria-hidden />{t("Cancel edit")}
-                </Button>
-              )}
-            </div>
-          )}
         </CardContent>
       </Card>
       <Card>
-        <CardHeader>
+        <CardHeader className="flex-wrap gap-x-4 gap-y-2">
           <CardTitle>{t("Bookings")}</CardTitle>
+          <span className="text-sm text-zinc-500">{day}</span>
         </CardHeader>
         <CardContent>
           {rows.length ? (
@@ -2046,28 +2067,62 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
               {rows.map((b) => (
                 <li key={b.name} className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 py-2.5 text-sm last:border-0">
                   <div className="min-w-0">
-                    <div className="font-medium">{b.starts_at.slice(11, 16)}-{b.ends_at.slice(11, 16)} · {b.who}</div>
+                    <div className="font-medium">
+                      {b.starts_at.slice(11, 16)}-{b.ends_at.slice(11, 16)} · {b.who}
+                      <span className={cn("ms-2 rounded-full px-2 py-0.5 text-xs font-medium", statusTone[b.status] ?? "bg-zinc-100 text-zinc-600")}>
+                        {t(b.status)}
+                      </span>
+                    </div>
                     <div className="text-zinc-500">
                       {b.facility_name}
                       {b.treatment ? ` · ${spa.treatments.find((x) => x.name === b.treatment)?.treatment_name ?? b.treatment}` : ""}
                       {b.therapist ? ` · ${spa.therapists.find((x) => x.name === b.therapist)?.therapist_name ?? b.therapist}` : ""}
-                      {" · "}{t(b.status)}
+                      {b.price ? ` · ${fmtMoney(b.price)}` : ""}
                     </div>
                   </div>
                   {b.status === "Booked" && (
-                    <span className="flex shrink-0 gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => startEdit(b)}>
-                        <Pencil className="size-4" aria-hidden />{t("Edit")}
-                      </Button>
+                    <span className="flex shrink-0 items-center gap-1">
                       <Button variant="ghost" size="sm" onClick={() => void run(() => call("pms_master.recreation.arrive", { booking: b.name }))}>
                         <LogIn className="size-4" aria-hidden />{t("Arrived")}
                       </Button>
-                      <Button variant="ghost" size="sm" onClick={() => void run(() => call("pms_master.recreation.cancel_booking", { booking: b.name, no_show: 1 }))}>
-                        <UserX className="size-4" aria-hidden />{t("No show")}
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => void run(() => call("pms_master.recreation.cancel_booking", { booking: b.name }))}>
-                        <X className="size-4" aria-hidden />{t("Cancel")}
-                      </Button>
+                      <div className="relative">
+                        <Button variant="ghost" size="sm" aria-haspopup="menu" aria-expanded={openMenu === b.name}
+                          onClick={() => setOpenMenu((cur) => (cur === b.name ? null : b.name))}>
+                          <MoreHorizontal className="size-4" aria-hidden />{t("More")}
+                        </Button>
+                        {openMenu === b.name && (
+                          <>
+                            <div className="fixed inset-0 z-30 bg-zinc-900/30 sm:z-10 sm:bg-transparent"
+                              aria-hidden onClick={() => setOpenMenu(null)} />
+                            <div role="menu" aria-label={b.who}
+                              className="fixed inset-x-4 bottom-4 z-40 overflow-hidden rounded-xl border border-zinc-200 bg-white text-base shadow-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:end-0 sm:top-full sm:z-20 sm:mt-1 sm:w-56 sm:rounded-lg sm:text-sm sm:shadow-lg">
+                              <div className="flex items-start gap-2 border-b border-zinc-100 px-3 py-2.5">
+                                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-zinc-900">
+                                  {b.starts_at.slice(11, 16)} · {b.who}
+                                </span>
+                                <Button variant="ghost" size="sm" className="-me-1 px-1.5" aria-label={t("Close")}
+                                  onClick={() => setOpenMenu(null)}>
+                                  <X className="size-4" aria-hidden />
+                                </Button>
+                              </div>
+                              <div className="py-1">
+                                <Button variant="ghost" role="menuitem" className="w-full justify-start rounded-none px-3 py-2.5 text-start hover:bg-zinc-50"
+                                  onClick={() => startEdit(b)}>
+                                  <Pencil className="size-4" aria-hidden />{t("Edit")}
+                                </Button>
+                                <Button variant="ghost" role="menuitem" className="w-full justify-start rounded-none px-3 py-2.5 text-start hover:bg-zinc-50"
+                                  onClick={() => { setOpenMenu(null); void run(() => call("pms_master.recreation.cancel_booking", { booking: b.name, no_show: 1 })) }}>
+                                  <UserX className="size-4" aria-hidden />{t("No show")}
+                                </Button>
+                                <Button variant="ghost" role="menuitem" className="w-full justify-start rounded-none px-3 py-2.5 text-start text-danger hover:bg-zinc-50"
+                                  onClick={() => { setOpenMenu(null); void run(() => call("pms_master.recreation.cancel_booking", { booking: b.name })) }}>
+                                  <X className="size-4" aria-hidden />{t("Cancel")}
+                                </Button>
+                              </div>
+                            </div>
+                          </>
+                        )}
+                      </div>
                     </span>
                   )}
                 </li>
@@ -2096,52 +2151,24 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
                       </div>
                     </div>
                     <span className="flex shrink-0 gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => {
-                        setEditingTreatment(x.name)
-                        setNewTreatment(x.treatment_name)
-                        setNewMinutes(String(x.duration))
-                        setNewPrice(String(x.price))
-                        setTreatFacility(x.facility ?? "")
-                        setTreatDisabled(x.disabled)
-                      }}>
+                      <Button variant="ghost" size="sm" onClick={() => setTreatSheet(x)}>
                         <Pencil className="size-4" aria-hidden />{t("Edit")}
                       </Button>
-                      <Button variant="ghost" size="sm" onClick={() => void toggleTreatment(x)}>
+                      <Button variant="ghost" size="sm" onClick={() => void run(() => call("pms_master.recreation.save_treatment", {
+                        property, treatment_name: x.treatment_name, duration: x.duration, price: x.price,
+                        facility: x.facility || undefined, disabled: x.disabled ? 0 : 1, name: x.name,
+                      }))}>
                         {x.disabled
                           ? <><Check className="size-4" aria-hidden />{t("Enable")}</>
                           : <><Ban className="size-4" aria-hidden />{t("Disable")}</>}
-                      </Button>
-                      <Button variant="ghost" size="sm" className="text-danger"
-                        onClick={() => setConfirmDelB({ kind: "treatment", name: x.name, label: x.treatment_name })}>
-                        <Trash2 className="size-4" aria-hidden />{t("Delete")}
                       </Button>
                     </span>
                   </li>
                 ))}
               </ul>
-              <div className="grid gap-2 sm:grid-cols-3">
-                <Input density="md" placeholder={t("Treatment name")} value={newTreatment} onChange={(e) => setNewTreatment(e.target.value)}/>
-                <Input density="md" placeholder={t("Minutes")} value={newMinutes} onChange={(e) => setNewMinutes(e.target.value)}/>
-                <Input density="md" placeholder={t("Price {cur} (excl. GST)", { cur: cur() })} value={newPrice} onChange={(e) => setNewPrice(e.target.value)}/>
-              </div>
-              {editingTreatment && (
-                <Select density="md" value={treatFacility || facility} onChange={(e) => setTreatFacility(e.target.value)} aria-label={t("Facility")}>
-                  <option value="">{t("No facility")}</option>
-                  {openFacilities.map((f) => <option key={f.name} value={f.name}>{f.facility_name}</option>)}
-                </Select>
-              )}
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" disabled={!newTreatment}
-                  onClick={() => void saveTreatment()}>
-                  <Plus className="size-4" aria-hidden />
-                  {editingTreatment ? t("Save changes") : t("Add treatment (booked in the facility picked above)")}
-                </Button>
-                {editingTreatment && (
-                  <Button variant="ghost" onClick={resetTreatmentForm}>
-                    <X className="size-4" aria-hidden />{t("Cancel edit")}
-                  </Button>
-                )}
-              </div>
+              <Button variant="outline" size="sm" onClick={() => setTreatSheet("new")}>
+                <Plus className="size-4" aria-hidden />{t("Add treatment")}
+              </Button>
             </div>
             <div className="space-y-3 border-t border-zinc-100 pt-3">
               <ul>
@@ -2152,56 +2179,264 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
                       {!!x.disabled && <span className="ms-2 text-xs font-medium text-amber-700">{t("Disabled")}</span>}
                     </div>
                     <span className="flex shrink-0 gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => {
-                        setEditingTherapist(x.name)
-                        setNewTherapist(x.therapist_name)
-                        setTherDisabled(x.disabled)
-                      }}>
+                      <Button variant="ghost" size="sm" onClick={() => setTherSheet(x)}>
                         <Pencil className="size-4" aria-hidden />{t("Edit")}
                       </Button>
-                      <Button variant="ghost" size="sm" onClick={() => void toggleTherapist(x)}>
+                      <Button variant="ghost" size="sm" onClick={() => void run(() => call("pms_master.recreation.save_therapist", {
+                        property, therapist_name: x.therapist_name, disabled: x.disabled ? 0 : 1, name: x.name,
+                      }))}>
                         {x.disabled
                           ? <><Check className="size-4" aria-hidden />{t("Enable")}</>
                           : <><Ban className="size-4" aria-hidden />{t("Disable")}</>}
-                      </Button>
-                      <Button variant="ghost" size="sm" className="text-danger"
-                        onClick={() => setConfirmDelB({ kind: "therapist", name: x.name, label: x.therapist_name })}>
-                        <Trash2 className="size-4" aria-hidden />{t("Delete")}
                       </Button>
                     </span>
                   </li>
                 ))}
               </ul>
-              <div className="flex flex-wrap gap-2">
-                <div className="min-w-52 flex-1">
-                  <Input density="md" placeholder={t("Therapist name")} value={newTherapist} onChange={(e) => setNewTherapist(e.target.value)}/>
-                </div>
-                <Button variant="outline" disabled={!newTherapist}
-                  onClick={() => void saveTherapist()}>
-                  <Plus className="size-4" aria-hidden />
-                  {editingTherapist ? t("Save changes") : t("Add therapist")}
-                </Button>
-                {editingTherapist && (
-                  <Button variant="ghost" onClick={resetTherapistForm}>
-                    <X className="size-4" aria-hidden />{t("Cancel edit")}
-                  </Button>
-                )}
-              </div>
+              <Button variant="outline" size="sm" onClick={() => setTherSheet("new")}>
+                <Plus className="size-4" aria-hidden />{t("Add therapist")}
+              </Button>
             </div>
           </CardContent>
         </Card>
       )}
-      {confirmDelB && (
-        <ConfirmAction
-          title={`${t("Delete")} ${confirmDelB.label}`}
-          description={t("This cannot be undone. If it is used by existing bookings, the server will refuse — disable it instead.")}
-          confirmLabel={t("Delete")}
-          busy={false}
-          onClose={() => setConfirmDelB(null)}
-          onConfirm={doDeleteB}
+      {treatSheet && (
+        <TreatmentSheet
+          key={treatSheet === "new" ? "new" : treatSheet.name}
+          treatment={treatSheet === "new" ? null : treatSheet}
+          property={property}
+          facilities={openFacilities}
+          defaultFacility={facility}
+          onClose={() => setTreatSheet(null)}
+          onSaved={() => { setTreatSheet(null); load() }}
+        />
+      )}
+      {therSheet && (
+        <TherapistSheet
+          key={therSheet === "new" ? "new" : therSheet.name}
+          therapist={therSheet === "new" ? null : therSheet}
+          property={property}
+          onClose={() => setTherSheet(null)}
+          onSaved={() => { setTherSheet(null); load() }}
         />
       )}
     </div>
+  )
+}
+
+function TreatmentSheet({ treatment, property, facilities, defaultFacility, onClose, onSaved }: {
+  treatment: Spa["treatments"][number] | null
+  property: string
+  facilities: Facility[]
+  defaultFacility: string
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const { t } = useT()
+  const [name, setName] = useState(treatment?.treatment_name ?? "")
+  const [minutes, setMinutes] = useState(String(treatment?.duration ?? 60))
+  const [price, setPrice] = useState(String(treatment?.price ?? 0))
+  const [facId, setFacId] = useState(treatment?.facility ?? defaultFacility ?? "")
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState("")
+  const [confirmDel, setConfirmDel] = useState(false)
+
+  async function runSave(disabled: number) {
+    setBusy(true)
+    setErr("")
+    try {
+      await call("pms_master.recreation.save_treatment", {
+        property, treatment_name: name.trim(), duration: Number(minutes) || 60,
+        price: Number(price) || 0, facility: facId || undefined,
+        disabled, name: treatment?.name,
+      })
+      onSaved()
+    } catch (e) {
+      setErr(serverError(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const save = () => runSave(treatment?.disabled ? 1 : 0)
+  const toggleDisabled = () => runSave(treatment?.disabled ? 0 : 1)
+  async function doDelete() {
+    if (!treatment) return
+    setBusy(true)
+    setErr("")
+    try {
+      await call("pms_master.recreation.delete_treatment", { name: treatment.name })
+      onSaved()
+    } catch (e) {
+      setErr(serverError(e))
+    } finally {
+      setBusy(false)
+      setConfirmDel(false)
+    }
+  }
+
+  return (
+    <>
+    <Sheet
+      title={treatment ? t("Edit treatment") : t("New treatment")}
+      onClose={onClose}
+      footer={(
+        <div className="flex items-center justify-between">
+          <div className="flex gap-2">
+            {treatment && (
+              <Button variant="ghost" disabled={busy} onClick={() => setConfirmDel(true)}>
+                <Trash2 className="size-4 text-rose-500" aria-hidden />{t("Delete")}
+              </Button>
+            )}
+            {treatment && (
+              <Button variant="ghost" disabled={busy} onClick={toggleDisabled}>
+                {treatment.disabled
+                  ? <><Check className="size-4" aria-hidden />{t("Enable")}</>
+                  : <><Ban className="size-4" aria-hidden />{t("Disable")}</>}
+              </Button>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={onClose}>
+              <X className="size-4" aria-hidden />{t("Cancel")}
+            </Button>
+            <Button disabled={busy || !name.trim()} onClick={save}>
+              {busy ? t("Saving…") : <><Check className="size-4" aria-hidden />{t("Save")}</>}
+            </Button>
+          </div>
+        </div>
+      )}
+    >
+      <div className="space-y-3">
+        {err && <Banner kind="error">{err}</Banner>}
+        <Field label={t("Treatment name")} required>
+          <Input density="md" value={name} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={t("Minutes")} required>
+            <Input density="md" type="number" min={5} value={minutes}
+              onChange={(e) => setMinutes(e.target.value)} />
+          </Field>
+          <Field label={t("Price {cur} (excl. GST)", { cur: cur() })} required>
+            <Input density="md" type="number" min={0} value={price}
+              onChange={(e) => setPrice(e.target.value)} />
+          </Field>
+        </div>
+        <Field label={t("Facility")} hint={t("The room this treatment is booked in.")}
+        >
+          <Select density="md" value={facId} onChange={(e) => setFacId(e.target.value)}>
+            <option value="">{t("No specific facility")}</option>
+            {facilities.map((f) => <option key={f.name} value={f.name}>{f.facility_name}</option>)}
+          </Select>
+        </Field>
+      </div>
+    </Sheet>
+    {treatment && confirmDel && (
+      <ConfirmAction
+        title={`${t("Delete")} ${treatment.treatment_name}`}
+        description={t("This cannot be undone. If it is used by existing bookings, the server will refuse — disable it instead.")}
+        confirmLabel={t("Delete")}
+        busy={busy}
+        onClose={() => setConfirmDel(false)}
+        onConfirm={doDelete}
+      />
+    )}
+    </>
+  )
+}
+
+function TherapistSheet({ therapist, property, onClose, onSaved }: {
+  therapist: Spa["therapists"][number] | null
+  property: string
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const { t } = useT()
+  const [name, setName] = useState(therapist?.therapist_name ?? "")
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState("")
+  const [confirmDel, setConfirmDel] = useState(false)
+
+  async function runSave(disabled: number) {
+    setBusy(true)
+    setErr("")
+    try {
+      await call("pms_master.recreation.save_therapist", {
+        property, therapist_name: name.trim(), disabled, name: therapist?.name,
+      })
+      onSaved()
+    } catch (e) {
+      setErr(serverError(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const save = () => runSave(therapist?.disabled ? 1 : 0)
+  const toggleDisabled = () => runSave(therapist?.disabled ? 0 : 1)
+  async function doDelete() {
+    if (!therapist) return
+    setBusy(true)
+    setErr("")
+    try {
+      await call("pms_master.recreation.delete_therapist", { name: therapist.name })
+      onSaved()
+    } catch (e) {
+      setErr(serverError(e))
+    } finally {
+      setBusy(false)
+      setConfirmDel(false)
+    }
+  }
+
+  return (
+    <>
+    <Sheet
+      title={therapist ? t("Edit therapist") : t("New therapist")}
+      onClose={onClose}
+      footer={(
+        <div className="flex items-center justify-between">
+          <div className="flex gap-2">
+            {therapist && (
+              <Button variant="ghost" disabled={busy} onClick={() => setConfirmDel(true)}>
+                <Trash2 className="size-4 text-rose-500" aria-hidden />{t("Delete")}
+              </Button>
+            )}
+            {therapist && (
+              <Button variant="ghost" disabled={busy} onClick={toggleDisabled}>
+                {therapist.disabled
+                  ? <><Check className="size-4" aria-hidden />{t("Enable")}</>
+                  : <><Ban className="size-4" aria-hidden />{t("Disable")}</>}
+              </Button>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={onClose}>
+              <X className="size-4" aria-hidden />{t("Cancel")}
+            </Button>
+            <Button disabled={busy || !name.trim()} onClick={save}>
+              {busy ? t("Saving…") : <><Check className="size-4" aria-hidden />{t("Save")}</>}
+            </Button>
+          </div>
+        </div>
+      )}
+    >
+      <div className="space-y-3">
+        {err && <Banner kind="error">{err}</Banner>}
+        <Field label={t("Therapist name")} required>
+          <Input density="md" value={name} onChange={(e) => setName(e.target.value)} />
+        </Field>
+      </div>
+    </Sheet>
+    {therapist && confirmDel && (
+      <ConfirmAction
+        title={`${t("Delete")} ${therapist.therapist_name}`}
+        description={t("This cannot be undone. If it is used by existing bookings, the server will refuse — disable it instead.")}
+        confirmLabel={t("Delete")}
+        busy={busy}
+        onClose={() => setConfirmDel(false)}
+        onConfirm={doDelete}
+      />
+    )}
+    </>
   )
 }
 
