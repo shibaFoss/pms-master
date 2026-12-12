@@ -8,7 +8,8 @@
   "therapist_name",
   "disabled",
   "opens",
-  "closes"
+  "closes",
+  "treatments"
  ],
  "fields": [
   {
@@ -39,6 +40,13 @@
    "fieldname": "closes",
    "fieldtype": "Time",
    "label": "Closes"
+  },
+  {
+   "fieldname": "treatments",
+   "fieldtype": "Table MultiSelect",
+   "label": "Treatments Offered",
+   "options": "Recreation Therapist Treatment",
+   "description": "Treatments this therapist offers. Blank = can do any treatment (legacy)."
   }
  ],
  "links": [],

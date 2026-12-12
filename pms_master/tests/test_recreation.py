@@ -584,6 +584,30 @@ class RecreationPhaseTwoTest(RecreationBase):
 		self.assertEqual(frappe.db.get_value("Recreation Visit", visit3["name"],
 		                                      "status"), "Out")
 
+	def test_therapist_treatment_mapping_is_enforced_when_set(self):
+		room, massage, ana = self.spa()
+		other = recreation.save_treatment(PROP_A, "UT Unmapped Massage", 45, 1100,
+		                                  room.name)["name"]
+		recreation.save_therapist(PROP_A, "UT Ana", name=ana, treatments=[massage])
+		self.assertEqual(recreation.therapist_treatments(ana), [massage])
+		setup = recreation.spa_setup(PROP_A)
+		row = [x for x in setup["therapists"] if x["name"] == ana][0]
+		self.assertEqual(row["treatments"], [massage])
+		with self.assertRaisesRegex(frappe.ValidationError, "does not offer"):
+			recreation.book(room.name, f"{d(1)} 10:00:00",
+			                customer=self.customer("UT WrongTherapist"),
+			                treatment=other, therapist=ana)
+		ok = recreation.book(room.name, f"{d(1)} 10:00:00",
+		                     customer=self.customer("UT RightTherapist"),
+		                     treatment=massage, therapist=ana)
+		self.assertEqual(ok["name"], ok["bookings"][0])
+		# a therapist with no mapping yet (legacy) can still do any treatment
+		bob = recreation.save_therapist(PROP_A, "UT Bob")["name"]
+		ok2 = recreation.book(room.name, f"{d(1)} 12:00:00",
+		                      customer=self.customer("UT Legacy"),
+		                      treatment=other, therapist=bob)
+		self.assertEqual(ok2["name"], ok2["bookings"][0])
+
 	def test_pool_sessions_fill_to_capacity(self):
 		pool = frappe.get_doc({
 			"doctype": "Recreation Facility", "property": PROP_A,

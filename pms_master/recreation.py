@@ -1110,6 +1110,10 @@ def _booking_terms(facility: str, starts_at: str, reservation: str | None = None
 		                         as_dict=True, for_update=True)
 		if not th or th.property != fac.property or th.disabled:
 			frappe.throw(_("That therapist is not at this property."))
+		offered = therapist_treatments(therapist)
+		if offered and treatment not in offered:
+			frappe.throw(_("{0} does not offer {1}.").format(
+				th.therapist_name, tr.treatment_name if tr else treatment))
 	people = max(cint(people), 1)
 	starts = _dt(starts_at)
 	# one therapist serves people one at a time: a group treatment with
@@ -1460,12 +1464,29 @@ def save_treatment(property: str, treatment_name: str, duration: int = 60,
 
 @frappe.whitelist(methods=["POST"])
 @require_perm("Property", "pms_save_therapist")
+def therapist_treatments(therapist: str) -> list[str]:
+	"""The treatments a therapist offers; empty = legacy record with no
+	mapping yet (can do any treatment until mapped in the editor)."""
+	return sorted(frappe.get_all(
+		"Recreation Therapist Treatment", pluck="treatment",
+		filters={"parent": therapist, "parenttype": "Recreation Therapist"}))
+
+
 def save_therapist(property: str, therapist_name: str, name: str | None = None,
                    disabled: int = 0, opens: str | None = None,
-                   closes: str | None = None) -> dict:
+                   closes: str | None = None, treatments=None) -> dict:
+	"""`treatments` (a list) is what this therapist offers; blank keeps
+	the legacy any-treatment behaviour until mapped."""
+	if isinstance(treatments, str):
+		treatments = frappe.parse_json(treatments or "[]")
+	picked = sorted(set(treatments or []))
+	for tr in picked:
+		if frappe.db.get_value("Recreation Treatment", tr, "property") != property:
+			frappe.throw(_("That treatment belongs to another property."))
 	return _save("Recreation Therapist", name, property, {
 		"therapist_name": (therapist_name or "").strip(), "disabled": cint(disabled),
-		"opens": opens or None, "closes": closes or None})
+		"opens": opens or None, "closes": closes or None,
+		"treatments": [{"treatment": tr} for tr in picked]})
 
 
 def _save(doctype: str, name, property: str, payload: dict) -> dict:
@@ -1495,10 +1516,11 @@ def spa_setup(property: str) -> dict:
 			"Recreation Treatment", filters={"property": property},
 			fields=["name", "treatment_name", "duration", "price", "facility", "disabled"],
 			order_by="treatment_name asc"),
-		"therapists": frappe.get_all(
-			"Recreation Therapist", filters={"property": property},
-			fields=["name", "therapist_name", "disabled", "opens", "closes"],
-			order_by="therapist_name asc"),
+		"therapists": [{**x, "treatments": therapist_treatments(x.name)}
+		               for x in frappe.get_all(
+			               "Recreation Therapist", filters={"property": property},
+			               fields=["name", "therapist_name", "disabled", "opens", "closes"],
+			               order_by="therapist_name asc")],
 	}
 
 
@@ -1534,7 +1556,8 @@ def delete_plan(name: str) -> dict:
 @require_perm("Property", "pms_spa_setup", scope={"name": "Recreation Treatment"})
 def delete_treatment(name: str) -> dict:
 	return _delete_unused("Recreation Treatment", name, {
-		"Recreation Booking": "treatment"})
+		"Recreation Booking": "treatment",
+		"Recreation Therapist Treatment": "treatment"})
 
 
 @frappe.whitelist(methods=["POST"])
