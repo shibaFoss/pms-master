@@ -267,6 +267,10 @@ function MembershipSummary({ memberships, customer, plans, onRenew, onCancel, on
   const rows = memberships.filter((m) => m.customer === customer)
   if (!customer || !rows.length) return null
   const limitOf = (m: ActiveMembership) => membershipLimit(m, plans)
+  const fmtDate = (iso: string) => {
+    const d = new Date(`${iso}T00:00:00`)
+    return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+  }
   const usedUp = (m: ActiveMembership) =>
     m.status === "Active" && m.paid && m.starts_on <= today && m.ends_on >= today && isExhaustedM(m, plans)
   const groups = [
@@ -294,30 +298,46 @@ function MembershipSummary({ memberships, customer, plans, onRenew, onCancel, on
         <div key={g.key}>
           <p className="mb-1 text-xs font-medium uppercase tracking-wider text-zinc-400">{g.label}</p>
           <ul className="space-y-2">
-            {g.items.map((m) => (
-              <li key={m.name} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-zinc-200 px-3 py-2.5">
-                <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
-                  <span className="whitespace-nowrap text-sm font-semibold">{m.plan_name}</span>
-                  <span className="whitespace-nowrap text-sm">
-                    <span className="text-zinc-400">{t("Valid")} </span>
-                    <span className="font-medium tabular-nums">{m.starts_on} – {m.ends_on}</span>
-                  </span>
-                  <span className="whitespace-nowrap text-sm">
-                    <span className="text-zinc-400">{t("Visits used")} </span>
-                    <span className="font-medium tabular-nums">{limitOf(m) ? `${m.visits_used} / ${limitOf(m)}` : t("Unlimited")}</span>
-                  </span>
-                  <span className="whitespace-nowrap text-sm">
-                    <span className="text-zinc-400">{t("Amount")} </span>
-                    <span className="font-medium tabular-nums">{fmtMoney(m.amount)}</span>
-                  </span>
-                  {!m.paid && <span className="text-sm font-medium text-danger">{t("Unpaid")}</span>}
-                  {limitOf(m) && m.visits_used >= limitOf(m) && <span className="text-sm font-medium text-amber-700">{t("Visits used up")}</span>}
-                  {m.frozen_until && m.frozen_until >= today && <span className="text-sm font-medium text-amber-700">{t("Frozen until")} {m.frozen_until}</span>}
-                  {m.refunded ? <span className="text-sm font-medium text-amber-700">{t("Refunded")}</span> : null}
-                  {g.key === "past" && <span className="text-sm font-medium text-zinc-500">{m.status === "Active" ? t("Expired") : t(m.status)}</span>}
+            {g.items.map((m) => {
+              const limit = limitOf(m)
+              const hasActions = Boolean(
+                (onRenew && m.status !== "Cancelled")
+                || (onUpgrade && m.status === "Active")
+                || (onCancel && m.status === "Active")
+                || (onFreeze && m.status === "Active" && !(m.frozen_until && m.frozen_until >= today))
+                || (onUnfreeze && m.frozen_until && m.frozen_until >= today)
+                || (onTransfer && m.status === "Active")
+                || (onRefund && m.paid && !m.refunded))
+              const planPeriod = plans.find((pl) => pl.name === m.plan)?.period
+              return (
+              <li key={m.name} className="space-y-2.5 rounded-xl border border-zinc-200 px-4 py-3">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="text-sm font-semibold">{m.plan_name}</span>
+                  {!m.paid && <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-danger">{t("Unpaid")}</span>}
+                  {limit && m.visits_used >= limit && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">{t("Visits used up")}</span>}
+                  {m.frozen_until && m.frozen_until >= today && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">{t("Frozen until")} {fmtDate(m.frozen_until)}</span>}
+                  {m.refunded ? <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600">{t("Refunded")}</span> : null}
+                  {g.key === "past" && <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600">{m.status === "Active" ? t("Expired") : t(m.status)}</span>}
+                  <span className="ms-auto text-sm font-semibold tabular-nums">{fmtMoney(m.amount)}</span>
                 </div>
-                {(onRenew || onCancel) && (
-                  <span className="flex shrink-0 flex-wrap gap-1">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">{t("Valid")}</p>
+                    <p className="mt-0.5 text-sm font-medium">{fmtDate(m.starts_on)} – {fmtDate(m.ends_on)}</p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">{t("Visits used")}</p>
+                    <p className="mt-0.5 text-sm font-medium tabular-nums">{limit ? `${m.visits_used} / ${limit}` : t("Unlimited")}</p>
+                  </div>
+                  {planPeriod && (
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">{t("Period")}</p>
+                      <p className="mt-0.5 text-sm font-medium">{t(planPeriod)}</p>
+                    </div>
+                  )}
+                </div>
+                {hasActions && (
+                  <div className="flex flex-wrap gap-1 border-t border-zinc-100 pt-2">
                     {onRenew && m.status !== "Cancelled" && (
                       <Button variant="ghost" size="sm" onClick={() => onRenew(m)}>
                         <RefreshCw className="size-4" aria-hidden />{t("Renew")}
@@ -353,10 +373,11 @@ function MembershipSummary({ memberships, customer, plans, onRenew, onCancel, on
                         <Undo2 className="size-4" aria-hidden />{t("Refund")}
                       </Button>
                     )}
-                  </span>
+                  </div>
                 )}
               </li>
-            ))}
+              )
+            })}
           </ul>
         </div>
       ))}
