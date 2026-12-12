@@ -28,7 +28,7 @@ import { downloadCsv } from "../lib/csv"
 import {
   Ban, BarChart3, BedDouble, CalendarCheck, Check, CheckCircle2, CloudFog, Columns3, Copy, CreditCard, Download, Dumbbell, Flame,
   ArrowRightLeft, Flower2, LayoutDashboard, LogIn, LogOut, MapPin, Minus, MoreHorizontal, Pencil, Play, Plus, Printer, QrCode,
-  RefreshCw, Snowflake, Sparkles, Ticket, Trash2, TrendingUp, TriangleAlert, Trophy, Undo2, UserX, Users, Waves, X,
+  RefreshCw, RotateCcw, Snowflake, Sparkles, Ticket, Trash2, TrendingUp, TriangleAlert, Trophy, Undo2, UserX, Users, Waves, X,
 } from "lucide-react"
 
 const ADMIN = ["Hotel Admin", "System Manager", "Administrator"]
@@ -169,6 +169,17 @@ const HISTORY_COLUMNS = [
   { id: "collected", label: "Collected" },
 ] as const
 const HISTORY_COLS_KEY = "pms_master:cols:RecreationHistory"
+const BOOKING_COLUMNS = [
+  { id: "time", label: "Time" },
+  { id: "person", label: "Person" },
+  { id: "facility", label: "Facility" },
+  { id: "treatment", label: "Treatment" },
+  { id: "therapist", label: "Therapist" },
+  { id: "price", label: "Price" },
+  { id: "gst", label: "GST" },
+  { id: "status", label: "Status" },
+] as const
+const BOOKING_COLS_KEY = "pms_master:cols:RecreationBookings"
 const THERAPIST_COLUMNS = [
   { id: "therapist", label: "Therapist" },
   { id: "status", label: "Status" },
@@ -2039,12 +2050,13 @@ export default function Recreation() {
 interface Booking {
   name: string; facility: string; facility_name: string; treatment: string | null; therapist: string | null
   starts_at: string; ends_at: string; who: string; status: string; price: number
-  reservation: string | null; customer: string | null
+  reservation: string | null; customer: string | null; visit?: string | null
   paid?: number; payment_mode?: string | null; tax_amount?: number; refunded?: number
+  collected_amount?: number; visit_status?: string | null
 }
 interface Spa {
   treatments: { name: string; treatment_name: string; duration: number; price: number; facility: string | null; disabled: number }[]
-  therapists: { name: string; therapist_name: string; disabled: number }[]
+  therapists: { name: string; therapist_name: string; disabled: number; opens?: string | null; closes?: string | null }[]
 }
 interface Slot { starts_at: string; ends_at: string; free: number }
 
@@ -2060,6 +2072,7 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
   servicesRate?: number
 }) {
   const { t } = useT()
+  const navigate = useNavigate()
   const [day, setDay] = useState(() => todayPlus(0))
   const [rows, setRows] = useState<Booking[]>([])
   const [spa, setSpa] = useState<Spa>({ treatments: [], therapists: [] })
@@ -2079,9 +2092,16 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
   const [bkNetwork, setBkNetwork] = useState("")
   const [bkLast4, setBkLast4] = useState("")
   const [bkReference, setBkReference] = useState("")
+  const [bkPersonKind, setBkPersonKind] = useState<"guest" | "customer">("guest")
+  const [bkPayKind, setBkPayKind] = useState<"full" | "partial">("full")
+  const [bkCollectAmt, setBkCollectAmt] = useState("")
+  const [bkQuery, setBkQuery] = useState("")
+  const [bkStatusF, setBkStatusF] = useState("")
+  const [hiddenBkCols, setHiddenBkCols] = useState<Set<string>>(() => loadColSet(BOOKING_COLS_KEY))
+  const [bkColsOpen, setBkColsOpen] = useState(false)
   const [bkBusy, setBkBusy] = useState(false)
   const [bkError, setBkError] = useState("")
-  const [bkResult, setBkResult] = useState<{ who: string; facility: string; when: string; outcome: string; edited?: boolean } | null>(null)
+  const [bkResult, setBkResult] = useState<{ who: string; facility: string; when: string; outcome: string; edited?: boolean; receipt?: string | null } | null>(null)
   const [openMenu, setOpenMenu] = useState<string | null>(null)
   const [refundTarget, setRefundTarget] = useState<Booking | null>(null)
   const [refundMode, setRefundMode] = useState("Cash")
@@ -2113,6 +2133,35 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
   const editingPaid = editing ? !!rows.find((r) => r.name === editing)?.paid : false
   const bkCardSuffix = isCard(bkMode) && bkNetwork
     ? ` · ${bkNetwork}${bkLast4 ? ` ····${bkLast4}` : ""}` : ""
+  const bkMinutes = bkTreatObj ? bkTreatObj.duration * (therapist ? bookPeople : 1) : (fac?.slot_minutes ?? 0)
+  const bkStartStr = slots.length ? selectedSlot : `${day} ${time}:00`
+  const bkEndStr = (() => {
+    if (!bkStartStr || !bkMinutes) return ""
+    const d = new Date(bkStartStr.replace(" ", "T"))
+    d.setMinutes(d.getMinutes() + bkMinutes)
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`
+  })()
+  const bkShown = BOOKING_COLUMNS.filter((c) => !hiddenBkCols.has(c.id))
+  const bkFiltered = rows.filter((b) => {
+    const q = bkQuery.trim().toLowerCase()
+    const hay = `${b.who} ${b.facility_name} ${spa.treatments.find((x) => x.name === b.treatment)?.treatment_name ?? ""} ${spa.therapists.find((x) => x.name === b.therapist)?.therapist_name ?? ""}`.toLowerCase()
+    return (!q || hay.includes(q)) && (!bkStatusF || b.status === bkStatusF)
+  })
+  function exportBookings() {
+    downloadCsv(
+      `bookings-${day}`,
+      bkShown.map((c) => t(c.label)),
+      bkFiltered.map((b) => bkShown.map((col) =>
+        (col.id === "time" ? `${b.starts_at.slice(11, 16)}-${b.ends_at.slice(11, 16)}`
+          : col.id === "person" ? b.who
+          : col.id === "facility" ? b.facility_name
+          : col.id === "treatment" ? (spa.treatments.find((x) => x.name === b.treatment)?.treatment_name ?? "")
+          : col.id === "therapist" ? (spa.therapists.find((x) => x.name === b.therapist)?.therapist_name ?? "")
+          : col.id === "price" ? b.price
+          : col.id === "gst" ? (b.tax_amount ?? 0)
+          : t(b.status)) as string | number | null)),
+    )
+  }
 
   const load = useCallback(() => {
     call<Booking[]>("pms_master.recreation.bookings", { property, day }).then(setRows).catch((e) => onError(serverError(e)))
@@ -2177,6 +2226,8 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
     setBookPeople(1)
     setBkCollect(false)
     setBkComp(false)
+    setBkPayKind("full")
+    setBkCollectAmt("")
     setBkMode("Cash")
     setBkNetwork("")
     setBkLast4("")
@@ -2221,15 +2272,19 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
             complimentary: bkGuest && bkComp ? 1 : 0,
             mode: bkCollectEff ? bkMode : "Cash",
             ...(bkCollectEff ? bkExtras() : {}),
+            ...(bkGuest && bkCollect && bkPayKind === "partial" ? { collect_amount: Number(bkCollectAmt) || 0 } : {}),
           })
         const outcome = bkFree
           ? t("Free — complimentary")
           : out.payment_mode === "Folio"
             ? `${fmtMoney(out.gross_amount)} ${t("(incl. GST)")} ${t("charged to the folio")}`
-            : `${fmtMoney(out.gross_amount)} ${t("(incl. GST)")} ${t("paid now by")} ${t(bkMode)}${bkCardSuffix}`
+            : bkGuest && bkPayKind === "partial"
+              ? `${fmtMoney(out.gross_amount)} ${t("(incl. GST)")} ${t("paid now by")} ${t(bkMode)}${bkCardSuffix} · ${fmtMoney(Math.max(bkGross - (Number(bkCollectAmt) || 0), 0))} ${t("(incl. GST)")} ${t("charged to the folio")}`
+              : `${fmtMoney(out.gross_amount)} ${t("(incl. GST)")} ${t("paid now by")} ${t(bkMode)}${bkCardSuffix}`
         setBkResult({
           who: bkWhoName, facility: fac?.facility_name ?? "",
           when: startsAt, outcome,
+          receipt: bkCollectEff ? out.name : null,
         })
       }
       setSelectedSlot(null)
@@ -2248,6 +2303,7 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
     setTime(b.starts_at.slice(11, 16))
     setSelectedSlot(b.starts_at)
     setWho(b.reservation ? `res:${b.reservation}` : b.customer ? `cus:${b.customer}` : "")
+    setBkPersonKind(b.reservation ? "guest" : "customer")
     setWhoQuery("")
     setTreatment(b.treatment ?? "")
     setTherapist(b.therapist ?? "")
@@ -2289,8 +2345,12 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
   let bkDisabledReason: string | undefined
   let bkOnContinue: (() => void) | undefined = flow.next
   if (flow.current === "service") {
-    bkContinueDisabled = !facility
-    bkDisabledReason = facility ? undefined : t("Choose a facility to continue.")
+    bkContinueDisabled = !facility || (!!therapist && !treatment)
+    bkDisabledReason = !facility
+      ? t("Choose a facility to continue.")
+      : therapist && !treatment
+        ? t("Therapist needs a treatment — pick a treatment or remove the therapist.")
+        : undefined
   } else if (flow.current === "person") {
     bkContinueDisabled = !who
     bkDisabledReason = who ? undefined : t("Choose who is coming in.")
@@ -2299,8 +2359,12 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
     bkDisabledReason = bkContinueDisabled ? t("Pick a time to continue.") : undefined
   } else if (flow.current === "payment") {
     bkContinueLabel = editing ? t("Save changes") : t("Book")
-    bkContinueDisabled = !editing && bkCollectEff && !!cardProblem(bkMode, bkNetwork, bkLast4)
-    bkDisabledReason = bkContinueDisabled ? cardProblem(bkMode, bkNetwork, bkLast4) : undefined
+    const bkBadAmt = !editing && bkGuest && bkCollect && bkPayKind === "partial"
+      && !(Number(bkCollectAmt) > 0 && Number(bkCollectAmt) <= bkGross)
+    bkContinueDisabled = (!editing && bkCollectEff && !!cardProblem(bkMode, bkNetwork, bkLast4)) || bkBadAmt
+    bkDisabledReason = bkBadAmt
+      ? t("Enter an amount collected now, up to the full price.")
+      : bkContinueDisabled ? cardProblem(bkMode, bkNetwork, bkLast4) : undefined
     bkOnContinue = () => void submitBk()
   } else if (flow.current === "done") {
     bkContinueLabel = t("Book another")
@@ -2393,6 +2457,7 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
                   <Field label={t("Treatment")}>
                     <Select density="md" value={treatment} onChange={(e) => {
                       setTreatment(e.target.value)
+                      if (!e.target.value) setTherapist("")
                       const room = spa.treatments.find((x) => x.name === e.target.value)?.facility
                       if (room) { setFacility(room); setSelectedSlot(null) }
                     }}>
@@ -2405,14 +2470,54 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
                   <Field label={t("Therapist")}>
                     <Select density="md" value={therapist} onChange={(e) => setTherapist(e.target.value)}>
                       <option value="">{t("No therapist")}</option>
-                      {spa.therapists.filter((x) => !x.disabled).map((x) => <option key={x.name} value={x.name}>{x.therapist_name}</option>)}
+                      {/* hours shown in each option label */}
+                      {spa.therapists.filter((x) => !x.disabled).map((x) => (
+                        <option key={x.name} value={x.name}>
+                          {x.therapist_name}{x.opens ? ` · ${x.opens.slice(0, 5)}–${(x.closes ?? "").slice(0, 5)}` : ""}
+                        </option>
+                      ))}
                     </Select>
                   </Field>
                 </div>
+                {!treatment && (
+                  <p className="text-xs text-zinc-500">{t("Facility access only — no treatment selected.")}</p>
+                )}
               </div>
             )}
             {flow.current === "person" && (
               <div className="space-y-3">
+                <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t("Who is it for?")}>
+                  <Button variant="ghost" role="radio" aria-checked={bkPersonKind === "guest"}
+                    onClick={() => { setBkPersonKind("guest"); setWho(""); setWhoQuery("") }}
+                    className={cn(
+                      "h-auto w-full justify-start rounded-xl border px-3 py-2 text-start",
+                      bkPersonKind === "guest"
+                        ? "border-brand-600 bg-brand-50 text-brand-800"
+                        : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
+                    )}>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="grid size-5 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700">
+                        <BedDouble className="size-3.5" aria-hidden />
+                      </span>
+                      <span className="truncate text-sm font-medium">{t("Hotel guest")}</span>
+                    </span>
+                  </Button>
+                  <Button variant="ghost" role="radio" aria-checked={bkPersonKind === "customer"}
+                    onClick={() => { setBkPersonKind("customer"); setWho(""); setWhoQuery("") }}
+                    className={cn(
+                      "h-auto w-full justify-start rounded-xl border px-3 py-2 text-start",
+                      bkPersonKind === "customer"
+                        ? "border-brand-600 bg-brand-50 text-brand-800"
+                        : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
+                    )}>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="grid size-5 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700">
+                        <Users className="size-3.5" aria-hidden />
+                      </span>
+                      <span className="truncate text-sm font-medium">{t("Outside customer")}</span>
+                    </span>
+                  </Button>
+                </div>
                 <Field label={t("Who is it for?")} required>
                   <div className="space-y-2">
                     <SearchInput density="md" className="w-full"
@@ -2433,8 +2538,9 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
                     />
                     <Select density="md" value={who} onChange={(e) => setWho(e.target.value)}>
                       <option value="">{t("Who is it for?")}</option>
-                      {whoStays.map((s) => <option key={s.name} value={`res:${s.name}`}>{stayLabel(s)}</option>)}
-                      {whoCustomers.map((c) => <option key={c.name} value={`cus:${c.name}`}>{customerLabel(c)}{memberIds.has(c.name) ? ` · ${t("member")}` : ""}</option>)}
+                      {bkPersonKind === "guest"
+                        ? whoStays.map((s) => <option key={s.name} value={`res:${s.name}`}>{stayLabel(s)}</option>)
+                        : whoCustomers.map((c) => <option key={c.name} value={`cus:${c.name}`}>{customerLabel(c)}{memberIds.has(c.name) ? ` · ${t("member")}` : ""}</option>)}
                     </Select>
                   </div>
                 </Field>
@@ -2477,21 +2583,35 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
                   <div>
                     <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-zinc-400">{t("Pick a time")}</p>
                     <div className="flex flex-wrap gap-2">
-                      {slots.map((sl) => (
+                      {slots.map((sl) => {
+                        const slEnd = (() => {
+                          const d = new Date(sl.starts_at.replace(" ", "T"))
+                          d.setMinutes(d.getMinutes() + bkMinutes)
+                          return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`
+                        })()
+                        const therOut = !!bkTherObj?.opens && (sl.starts_at.slice(11, 16) < bkTherObj.opens.slice(0, 5)
+                          || (!!bkTherObj.closes && slEnd > bkTherObj.closes.slice(0, 5)))
+                        return (
                         <Button key={sl.starts_at}
                           variant={selectedSlot === sl.starts_at ? "solid" : "outline"} size="sm"
-                          disabled={sl.free < (editing ? 1 : bookPeople)}
+                          disabled={sl.free < (editing ? 1 : bookPeople) || therOut}
                           aria-pressed={selectedSlot === sl.starts_at}
                           onClick={() => setSelectedSlot(sl.starts_at)}>
                           {sl.starts_at.slice(11, 16)} · {sl.free} {t("free")}
                         </Button>
-                      ))}
+                        )
+                      })}
                     </div>
                   </div>
                 ) : (
                   <Field label={t("Time")}>
                     <Input density="md" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
                   </Field>
+                )}
+                {bkEndStr && (
+                  <p className="text-sm text-zinc-600">
+                    {t("Ends")} <span className="font-medium tabular-nums">{bkEndStr}</span>
+                  </p>
                 )}
               </div>
             )}
@@ -2579,7 +2699,47 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
                             <span className="block text-xs text-zinc-500">{t("paid now by")} {t(bkMode)}</span>
                           </Button>
                         </div>
-                        {bkCollect && bkPayExtras}
+                        {bkCollect && (
+                          <div className="space-y-3">
+                            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t("How much is collected now?")}>
+                              <Button variant="ghost" role="radio" aria-checked={bkPayKind === "full"}
+                                onClick={() => setBkPayKind("full")}
+                                className={cn(
+                                  "h-auto w-full justify-start rounded-xl border px-3 py-2 text-start",
+                                  bkPayKind === "full"
+                                    ? "border-brand-600 bg-brand-50 text-brand-800"
+                                    : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
+                                )}>
+                                <span className="block text-sm font-medium">{t("Full payment")}</span>
+                                <span className="block text-xs text-zinc-500">{fmtMoney(bkGross)}</span>
+                              </Button>
+                              <Button variant="ghost" role="radio" aria-checked={bkPayKind === "partial"}
+                                onClick={() => setBkPayKind("partial")}
+                                className={cn(
+                                  "h-auto w-full justify-start rounded-xl border px-3 py-2 text-start",
+                                  bkPayKind === "partial"
+                                    ? "border-brand-600 bg-brand-50 text-brand-800"
+                                    : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
+                                )}>
+                                <span className="block text-sm font-medium">{t("Partial payment")}</span>
+                                <span className="block text-xs text-zinc-500">{t("Rest added to folio")}</span>
+                              </Button>
+                            </div>
+                            {bkPayKind === "partial" && (
+                              <>
+                                <Field label={t("Cash received now (incl. GST)")}>
+                                  <Input density="md" type="number" min={0} step="0.01" inputMode="decimal"
+                                    value={bkCollectAmt} onChange={(e) => setBkCollectAmt(e.target.value)}
+                                    placeholder={String(Math.round(bkGross * 100) / 100)} />
+                                </Field>
+                                <p className="text-sm text-zinc-600">
+                                  {t("{collected} now · {remaining} added to the folio", { collected: fmtMoney(Number(bkCollectAmt) || 0), remaining: fmtMoney(Math.max(bkGross - (Number(bkCollectAmt) || 0), 0)) })}
+                                </p>
+                              </>
+                            )}
+                            {bkPayExtras}
+                          </div>
+                        )}
                       </>
                     )}
                   </div>
@@ -2616,6 +2776,11 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
                     <span className="font-medium">{bkResult.outcome}</span>
                   </p>
                 </div>
+                {bkResult.receipt && (
+                  <Button variant="outline" onClick={() => navigate(`/recreation/receipt/${encodeURIComponent(bkResult.receipt!)}`)}>
+                    <Printer className="size-4" aria-hidden />{t("Receipt")}
+                  </Button>
+                )}
               </div>
             )}
           </StepFlow>
@@ -2626,88 +2791,168 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
         <CardHeader className="flex-wrap gap-x-4 gap-y-2">
           <CardTitle>{t("Bookings")}</CardTitle>
           <span className="text-sm text-zinc-500">{day}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <SearchInput density="sm" className="w-56"
+              value={bkQuery}
+              onChange={(e) => setBkQuery(e.target.value)}
+              placeholder={t("Who, facility or treatment…")}
+            />
+            <Select density="sm" fluid value={bkStatusF}
+              onChange={(e) => setBkStatusF(e.target.value)}
+            >
+              <option value="">{t("{label}: all", { label: t("Status") })}</option>
+              {["Booked", "Arrived", "Cancelled", "No Show"].map((s) => (
+                <option key={s} value={s}>{t(s)}</option>
+              ))}
+            </Select>
+            <ExportColumns
+              onExport={exportBookings}
+              exportDisabled={bkFiltered.length === 0}
+              open={bkColsOpen}
+              onToggleOpen={() => setBkColsOpen((o) => !o)}
+              columns={BOOKING_COLUMNS}
+              hidden={hiddenBkCols}
+              onToggleCol={(id) => toggleColIn(setHiddenBkCols, BOOKING_COLS_KEY, BOOKING_COLUMNS.length, id)}
+            />
+          </div>
         </CardHeader>
         <CardContent>
-          {rows.length ? (
-            <ul>
-              {rows.map((b) => (
-                <li key={b.name} className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 py-2.5 text-sm last:border-0">
-                  <div className="min-w-0">
-                    <div className="font-medium">
-                      {b.starts_at.slice(11, 16)}-{b.ends_at.slice(11, 16)} · {b.who}
-                      <span className={cn("ms-2 rounded-full px-2 py-0.5 text-xs font-medium", statusTone[b.status] ?? "bg-zinc-100 text-zinc-600")}>
-                        {t(b.status)}
-                      </span>
-                      {b.paid && !b.refunded && (
-                        <span className="ms-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">{t("Paid")}</span>
+          {bkFiltered.length ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
+                    {bkShown.map((c) => (
+                      <th key={c.id} className={`py-2 pr-4${["price", "gst"].includes(c.id) ? " text-right" : ""}`}>{t(c.label)}</th>
+                    ))}
+                    <th className="py-2 pr-4"><span className="sr-only">{t("Actions")}</span></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100">
+                  {bkFiltered.map((b) => (
+                    <tr key={b.name} className="hover:bg-zinc-50">
+                      {!hiddenBkCols.has("time") && (
+                        <td className="whitespace-nowrap py-2.5 pr-4 tabular-nums">
+                          {b.starts_at.slice(11, 16)}–{b.ends_at.slice(11, 16)}
+                        </td>
                       )}
-                      {!!b.refunded && (
-                        <span className="ms-1.5 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600">{t("Refunded")}</span>
+                      {!hiddenBkCols.has("person") && <td className="py-2.5 pr-4 font-medium">{b.who}</td>}
+                      {!hiddenBkCols.has("facility") && <td className="py-2.5 pr-4">{b.facility_name}</td>}
+                      {!hiddenBkCols.has("treatment") && (
+                        <td className="py-2.5 pr-4">
+                          {spa.treatments.find((x) => x.name === b.treatment)?.treatment_name ?? "—"}
+                        </td>
                       )}
-                    </div>
-                    <div className="text-zinc-500">
-                      {b.facility_name}
-                      {b.treatment ? ` · ${spa.treatments.find((x) => x.name === b.treatment)?.treatment_name ?? b.treatment}` : ""}
-                      {b.therapist ? ` · ${spa.therapists.find((x) => x.name === b.therapist)?.therapist_name ?? b.therapist}` : ""}
-                      {b.price ? ` · ${fmtMoney(b.price)}` : ""}
-                    </div>
-                  </div>
-                  {b.status === "Booked" && (
-                    <span className="flex shrink-0 items-center gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => void run(() => call("pms_master.recreation.arrive", { booking: b.name }))}>
-                        <LogIn className="size-4" aria-hidden />{t("Arrived")}
-                      </Button>
-                      <div className="relative">
-                        <Button variant="ghost" size="sm" aria-haspopup="menu" aria-expanded={openMenu === b.name}
-                          onClick={() => setOpenMenu((cur) => (cur === b.name ? null : b.name))}>
-                          <MoreHorizontal className="size-4" aria-hidden />{t("More")}
-                        </Button>
-                        {openMenu === b.name && (
-                          <>
-                            <div className="fixed inset-0 z-30 bg-zinc-900/30 sm:z-10 sm:bg-transparent"
-                              aria-hidden onClick={() => setOpenMenu(null)} />
-                            <div role="menu" aria-label={b.who}
-                              className="fixed inset-x-4 bottom-4 z-40 overflow-hidden rounded-xl border border-zinc-200 bg-white text-base shadow-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:end-0 sm:top-full sm:z-20 sm:mt-1 sm:w-56 sm:rounded-lg sm:text-sm sm:shadow-lg">
-                              <div className="flex items-start gap-2 border-b border-zinc-100 px-3 py-2.5">
-                                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-zinc-900">
-                                  {b.starts_at.slice(11, 16)} · {b.who}
-                                </span>
-                                <Button variant="ghost" size="sm" className="-me-1 px-1.5" aria-label={t("Close")}
-                                  onClick={() => setOpenMenu(null)}>
-                                  <X className="size-4" aria-hidden />
-                                </Button>
-                              </div>
-                              <div className="py-1">
-                                <Button variant="ghost" role="menuitem" className="w-full justify-start rounded-none px-3 py-2.5 text-start hover:bg-zinc-50"
-                                  onClick={() => startEdit(b)}>
-                                  <Pencil className="size-4" aria-hidden />{t("Edit")}
-                                </Button>
-                                {b.paid && !b.refunded && (
-                                  <Button variant="ghost" role="menuitem" className="w-full justify-start rounded-none px-3 py-2.5 text-start text-danger hover:bg-zinc-50"
-                                    onClick={() => startRefund(b)}>
-                                    <Undo2 className="size-4" aria-hidden />{t("Refund & cancel")}
-                                  </Button>
-                                )}
-                                <Button variant="ghost" role="menuitem" className="w-full justify-start rounded-none px-3 py-2.5 text-start hover:bg-zinc-50"
-                                  onClick={() => { setOpenMenu(null); void run(() => call("pms_master.recreation.cancel_booking", { booking: b.name, no_show: 1 })) }}>
-                                  <UserX className="size-4" aria-hidden />{t("No show")}
-                                </Button>
-                                <Button variant="ghost" role="menuitem" className="w-full justify-start rounded-none px-3 py-2.5 text-start text-danger hover:bg-zinc-50"
-                                  onClick={() => { setOpenMenu(null); void run(() => call("pms_master.recreation.cancel_booking", { booking: b.name })) }}>
-                                  <X className="size-4" aria-hidden />{t("Cancel")}
-                                </Button>
-                              </div>
+                      {!hiddenBkCols.has("therapist") && (
+                        <td className="py-2.5 pr-4">
+                          {spa.therapists.find((x) => x.name === b.therapist)?.therapist_name ?? "—"}
+                        </td>
+                      )}
+                      {!hiddenBkCols.has("price") && (
+                        <td className="py-2.5 pr-4 text-right tabular-nums">{b.price ? fmtMoney(b.price) : "-"}</td>
+                      )}
+                      {!hiddenBkCols.has("gst") && (
+                        <td className="py-2.5 pr-4 text-right tabular-nums">{b.tax_amount ? fmtMoney(b.tax_amount) : "-"}</td>
+                      )}
+                      {!hiddenBkCols.has("status") && (
+                        <td className="py-2.5 pr-4">
+                          <span className="flex flex-wrap gap-1">
+                            <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", statusTone[b.status] ?? "bg-zinc-100 text-zinc-600")}>
+                              {t(b.status)}
+                            </span>
+                            {b.paid && !b.refunded && (
+                              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">{t("Paid")}</span>
+                            )}
+                            {!!b.refunded && (
+                              <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600">{t("Refunded")}</span>
+                            )}
+                          </span>
+                        </td>
+                      )}
+                      <td className="py-2.5 pr-4 text-right">
+                        {(b.status === "Booked" || b.status === "Arrived") && (
+                          <span className="flex shrink-0 items-center justify-end gap-1">
+                            {b.status === "Booked" && (
+                              <Button variant="ghost" size="sm" onClick={() => void run(() => call("pms_master.recreation.arrive", { booking: b.name }))}>
+                                <LogIn className="size-4" aria-hidden />{t("Arrived")}
+                              </Button>
+                            )}
+                            <div className="relative">
+                              <Button variant="ghost" size="sm" aria-haspopup="menu" aria-expanded={openMenu === b.name}
+                                onClick={() => setOpenMenu((cur) => (cur === b.name ? null : b.name))}>
+                                <MoreHorizontal className="size-4" aria-hidden />{t("More")}
+                              </Button>
+                              {openMenu === b.name && (
+                                <>
+                                  <div className="fixed inset-0 z-30 bg-zinc-900/30 sm:z-10 sm:bg-transparent"
+                                    aria-hidden onClick={() => setOpenMenu(null)} />
+                                  <div role="menu" aria-label={b.who}
+                                    className="fixed inset-x-4 bottom-4 z-40 overflow-hidden rounded-xl border border-zinc-200 bg-white text-base shadow-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:end-0 sm:top-full sm:z-20 sm:mt-1 sm:w-56 sm:rounded-lg sm:text-sm sm:shadow-lg">
+                                    <div className="flex items-start gap-2 border-b border-zinc-100 px-3 py-2.5">
+                                      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-zinc-900">
+                                        {b.starts_at.slice(11, 16)} · {b.who}
+                                      </span>
+                                      <Button variant="ghost" size="sm" className="-me-1 px-1.5" aria-label={t("Close")}
+                                        onClick={() => setOpenMenu(null)}>
+                                        <X className="size-4" aria-hidden />
+                                      </Button>
+                                    </div>
+                                    <div className="py-1">
+                                      {b.status === "Booked" && (
+                                        <Button variant="ghost" role="menuitem" className="w-full justify-start rounded-none px-3 py-2.5 text-start hover:bg-zinc-50"
+                                          onClick={() => startEdit(b)}>
+                                          <Pencil className="size-4" aria-hidden />{t("Edit")}
+                                        </Button>
+                                      )}
+                                      {b.status === "Arrived" && (
+                                        <Button variant="ghost" role="menuitem" className="w-full justify-start rounded-none px-3 py-2.5 text-start hover:bg-zinc-50"
+                                          onClick={() => { setOpenMenu(null); void run(() => call("pms_master.recreation.undo_arrival", { booking: b.name })) }}>
+                                          <RotateCcw className="size-4" aria-hidden />{t("Undo arrival")}
+                                        </Button>
+                                      )}
+                                      {b.status === "Arrived" && b.visit_status === "In" && b.visit && (
+                                        <Button variant="ghost" role="menuitem" className="w-full justify-start rounded-none px-3 py-2.5 text-start hover:bg-zinc-50"
+                                          onClick={() => { setOpenMenu(null); void run(() => call("pms_master.recreation.check_out", { visit: b.visit })) }}>
+                                          <LogOut className="size-4" aria-hidden />{t("Check out")}
+                                        </Button>
+                                      )}
+                                      {b.paid && !b.refunded && b.payment_mode && b.payment_mode !== "Folio" && b.payment_mode !== "Complimentary" && (
+                                        <Button variant="ghost" role="menuitem" className="w-full justify-start rounded-none px-3 py-2.5 text-start hover:bg-zinc-50"
+                                          onClick={() => { setOpenMenu(null); navigate(`/recreation/receipt/${encodeURIComponent(b.name)}`) }}>
+                                          <Printer className="size-4" aria-hidden />{t("Receipt")}
+                                        </Button>
+                                      )}
+                                      {b.paid && !b.refunded && (
+                                        <Button variant="ghost" role="menuitem" className="w-full justify-start rounded-none px-3 py-2.5 text-start text-danger hover:bg-zinc-50"
+                                          onClick={() => startRefund(b)}>
+                                          <Undo2 className="size-4" aria-hidden />{t("Refund & cancel")}
+                                        </Button>
+                                      )}
+                                      {b.status === "Booked" && (
+                                        <Button variant="ghost" role="menuitem" className="w-full justify-start rounded-none px-3 py-2.5 text-start hover:bg-zinc-50"
+                                          onClick={() => { setOpenMenu(null); void run(() => call("pms_master.recreation.cancel_booking", { booking: b.name, no_show: 1 })) }}>
+                                          <UserX className="size-4" aria-hidden />{t("No show")}
+                                        </Button>
+                                      )}
+                                      <Button variant="ghost" role="menuitem" className="w-full justify-start rounded-none px-3 py-2.5 text-start text-danger hover:bg-zinc-50"
+                                        onClick={() => { setOpenMenu(null); void run(() => call("pms_master.recreation.cancel_booking", { booking: b.name })) }}>
+                                        <X className="size-4" aria-hidden />{t("Cancel")}
+                                      </Button>
+                                    </div>
+                                  </div>
+                                </>
+                              )}
                             </div>
-                          </>
+                          </span>
                         )}
-                      </div>
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : (
-            <p className="text-sm text-zinc-400">{t("No bookings this day.")}</p>
+            <p className="text-sm text-zinc-400">{rows.length ? t("Nothing to show.") : t("No bookings this day.")}</p>
           )}
           {refundTarget && (
             <div ref={refundRef} className="mt-3 scroll-mt-4 space-y-2 rounded-xl border border-brand-300 bg-brand-50/40 px-3 py-2">
@@ -2888,6 +3133,8 @@ function TherapistSheet({ therapist, property, onClose, onSaved }: {
 }) {
   const { t } = useT()
   const [name, setName] = useState(therapist?.therapist_name ?? "")
+  const [opens, setOpens] = useState((therapist?.opens ?? "").slice(0, 5))
+  const [closes, setCloses] = useState((therapist?.closes ?? "").slice(0, 5))
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState("")
   const [confirmDel, setConfirmDel] = useState(false)
@@ -2898,6 +3145,7 @@ function TherapistSheet({ therapist, property, onClose, onSaved }: {
     try {
       await call("pms_master.recreation.save_therapist", {
         property, therapist_name: name.trim(), disabled, name: therapist?.name,
+        opens: opens || undefined, closes: closes || undefined,
       })
       onSaved()
     } catch (e) {
@@ -2960,6 +3208,14 @@ function TherapistSheet({ therapist, property, onClose, onSaved }: {
         <Field label={t("Therapist name")} required>
           <Input density="md" value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={t("Opens")}>
+            <Input density="md" type="time" value={opens} onChange={(e) => setOpens(e.target.value)} />
+          </Field>
+          <Field label={t("Closes")}>
+            <Input density="md" type="time" value={closes} onChange={(e) => setCloses(e.target.value)} />
+          </Field>
+        </div>
       </div>
     </Sheet>
     {therapist && confirmDel && (
