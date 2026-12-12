@@ -1348,7 +1348,8 @@ def bookings(property: str, day: str | None = None) -> list[dict]:
 		         "starts_at": ["between", [f"{day} 00:00:00", f"{day} 23:59:59"]]},
 		fields=["name", "facility", "facility_name", "treatment", "therapist",
 		        "starts_at", "ends_at", "who", "status", "price", "visit",
-		        "reservation", "customer"],
+		        "reservation", "customer", "paid", "payment_mode",
+		        "tax_amount", "refunded"],
 		order_by="starts_at asc")
 
 

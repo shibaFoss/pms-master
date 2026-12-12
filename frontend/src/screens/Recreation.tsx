@@ -169,6 +169,19 @@ const HISTORY_COLUMNS = [
   { id: "collected", label: "Collected" },
 ] as const
 const HISTORY_COLS_KEY = "pms_master:cols:RecreationHistory"
+const THERAPIST_COLUMNS = [
+  { id: "therapist", label: "Therapist" },
+  { id: "status", label: "Status" },
+] as const
+const THERAPIST_COLS_KEY = "pms_master:cols:RecreationTherapists"
+const TREATMENT_COLUMNS = [
+  { id: "treatment", label: "Treatment" },
+  { id: "duration", label: "Duration" },
+  { id: "price", label: "Price" },
+  { id: "facility", label: "Facility" },
+  { id: "status", label: "Status" },
+] as const
+const TREATMENT_COLS_KEY = "pms_master:cols:RecreationTreatments"
 const FAC_COLS_KEY = "pms_master:cols:RecreationFacilities"
 const PLAN_COLS_KEY = "pms_master:cols:RecreationPlans"
 const PAGE = 25
@@ -626,6 +639,20 @@ export default function Recreation() {
   const [planPage, setPlanPage] = useState(0)
   const [hiddenPlanCols, setHiddenPlanCols] = useState<Set<string>>(() => loadColSet(PLAN_COLS_KEY))
   const [planColsOpen, setPlanColsOpen] = useState(false)
+  const [spaAll, setSpaAll] = useState<Spa>({ treatments: [], therapists: [] })
+  const [therQuery, setTherQuery] = useState("")
+  const [therStatus, setTherStatus] = useState("")
+  const [therPage, setTherPage] = useState(0)
+  const [hiddenTherCols, setHiddenTherCols] = useState<Set<string>>(() => loadColSet(THERAPIST_COLS_KEY))
+  const [therColsOpen, setTherColsOpen] = useState(false)
+  const [therSheet, setTherSheet] = useState<Spa["therapists"][number] | "new" | null>(null)
+  const [treatQuery, setTreatQuery] = useState("")
+  const [treatStatus, setTreatStatus] = useState("")
+  const [treatFacFilter, setTreatFacFilter] = useState("")
+  const [treatPage, setTreatPage] = useState(0)
+  const [hiddenTreatCols, setHiddenTreatCols] = useState<Set<string>>(() => loadColSet(TREATMENT_COLS_KEY))
+  const [treatColsOpen, setTreatColsOpen] = useState(false)
+  const [treatSheet, setTreatSheet] = useState<Spa["treatments"][number] | "new" | null>(null)
   const [facSheet, setFacSheet] = useState<Facility | "new" | null>(null)
   const [planSheet, setPlanSheet] = useState<Plan | "new" | null>(null)
   const [customerSheet, setCustomerSheet] = useState<Customer | "new" | null>(null)
@@ -683,6 +710,7 @@ export default function Recreation() {
   const payModes = ["Cash", "Card", ...locale().instant_payment_modes]
 
   const load = useCallback(() => {
+    call<Spa>("pms_master.recreation.spa_setup", { property }).then(setSpaAll).catch(() => {})
     call<Desk>("pms_master.recreation.desk", { property })
       .then((d) => {
         setDesk(d)
@@ -713,6 +741,8 @@ export default function Recreation() {
 
   useEffect(() => setFacPage(0), [facQuery, facCategory, facStatus])
   useEffect(() => setPlanPage(0), [planQuery, planStatus])
+  useEffect(() => setTherPage(0), [therQuery, therStatus])
+  useEffect(() => setTreatPage(0), [treatQuery, treatStatus, treatFacFilter])
 
   const facsAll = desk?.facilities ?? []
   const filteredFacs = facsAll.filter((f) => {
@@ -736,6 +766,43 @@ export default function Recreation() {
       && (planStatus === "" || (planStatus === "disabled" ? !!pl.disabled : !pl.disabled))
   })
   const visiblePlans = filteredPlans.slice(planPage * PAGE, planPage * PAGE + PAGE)
+  const filteredTherapists = spaAll.therapists.filter((x) => {
+    const q = therQuery.trim().toLowerCase()
+    return (!q || x.therapist_name.toLowerCase().includes(q))
+      && (therStatus === "" || (therStatus === "disabled" ? !!x.disabled : !x.disabled))
+  })
+  const therShown = THERAPIST_COLUMNS.filter((c) => !hiddenTherCols.has(c.id))
+  const visibleTherapists = filteredTherapists.slice(therPage * PAGE, therPage * PAGE + PAGE)
+  const filteredTreatments = spaAll.treatments.filter((x) => {
+    const q = treatQuery.trim().toLowerCase()
+    const facName = x.facility ? (facsAll.find((f) => f.name === x.facility)?.facility_name ?? x.facility) : ""
+    return (!q || `${x.treatment_name} ${facName}`.toLowerCase().includes(q))
+      && (treatStatus === "" || (treatStatus === "disabled" ? !!x.disabled : !x.disabled))
+      && (!treatFacFilter || x.facility === treatFacFilter)
+  })
+  const treatShown = TREATMENT_COLUMNS.filter((c) => !hiddenTreatCols.has(c.id))
+  const visibleTreatments = filteredTreatments.slice(treatPage * PAGE, treatPage * PAGE + PAGE)
+  function exportTherapists() {
+    downloadCsv(
+      `therapists-${new Date().toISOString().slice(0, 10)}`,
+      therShown.map((c) => t(c.label)),
+      filteredTherapists.map((x) => therShown.map((col) =>
+        (col.id === "therapist" ? x.therapist_name
+          : x.disabled ? t("Disabled") : t("Active")) as string | number | null)),
+    )
+  }
+  function exportTreatments() {
+    downloadCsv(
+      `treatments-${new Date().toISOString().slice(0, 10)}`,
+      treatShown.map((c) => t(c.label)),
+      filteredTreatments.map((x) => treatShown.map((col) =>
+        (col.id === "treatment" ? x.treatment_name
+          : col.id === "duration" ? `${x.duration} min`
+          : col.id === "price" ? x.price
+          : col.id === "facility" ? (x.facility ? (facsAll.find((f) => f.name === x.facility)?.facility_name ?? x.facility) : "")
+          : x.disabled ? t("Disabled") : t("Active")) as string | number | null)),
+    )
+  }
   const planShown = PLAN_COLUMNS.filter((c) => !hiddenPlanCols.has(c.id))
 
   function exportFacilities() {
@@ -1120,7 +1187,7 @@ export default function Recreation() {
       {tab === "bookings" && desk && (
         <Bookings property={property} facilities={desk.facilities} stays={stays}
           customers={desk.customers} memberships={desk.memberships ?? []}
-          admin={admin} onError={setError} />
+          onError={setError} servicesRate={desk.services_gst_rate} />
       )}
       {tab === "members" && desk && (
         <Members customers={desk.customers} property={property} plans={desk.plans} servicesRate={desk.services_gst_rate}
@@ -1129,7 +1196,7 @@ export default function Recreation() {
           onError={setError} onChanged={load} />
       )}
       {tab === "report" && <Report property={property} onError={setError} />}
-      {tab === "facilities" && admin && (
+      {tab === "facilities" && admin && (<>
         <Card>
           <CardHeader className="flex-wrap gap-x-4 gap-y-2">
             <CardTitle>{t("Facilities")}</CardTitle>
@@ -1209,8 +1276,77 @@ export default function Recreation() {
             {pager(facPage, setFacPage, filteredFacs.length)}
           </CardContent>
         </Card>
-      )}
-      {tab === "plans" && admin && (
+        <Card>
+          <CardHeader className="flex-wrap gap-x-4 gap-y-2">
+            <CardTitle>{t("Therapists")}</CardTitle>
+            <div className="flex flex-wrap items-center gap-2">
+              <SearchInput density="sm" className="w-56"
+                value={therQuery}
+                onChange={(e) => setTherQuery(e.target.value)}
+                placeholder={t("Therapist name…")}
+              />
+              <Select density="sm" fluid value={therStatus}
+                onChange={(e) => setTherStatus(e.target.value)}
+              >
+                <option value="">{t("{label}: all", { label: t("Status") })}</option>
+                <option value="active">{t("Active")}</option>
+                <option value="disabled">{t("Disabled")}</option>
+              </Select>
+              <ExportColumns
+                onExport={exportTherapists}
+                exportDisabled={filteredTherapists.length === 0}
+                open={therColsOpen}
+                onToggleOpen={() => setTherColsOpen((o) => !o)}
+                columns={THERAPIST_COLUMNS}
+                hidden={hiddenTherCols}
+                onToggleCol={(id) => toggleColIn(setHiddenTherCols, THERAPIST_COLS_KEY, THERAPIST_COLUMNS.length, id)}
+              />
+              <Button onClick={() => setTherSheet("new")}>
+                <Plus className="size-4" aria-hidden />{t("Add therapist")}
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {filteredTherapists.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
+                      {therShown.map((c) => (
+                        <th key={c.id} className="py-2 pr-4">{t(c.label)}</th>
+                      ))}
+                      <th className="py-2 pr-4"><span className="sr-only">{t("Edit")}</span></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100">
+                    {visibleTherapists.map((x) => (
+                      <tr key={x.name} className="hover:bg-zinc-50">
+                        {!hiddenTherCols.has("therapist") && <td className="py-2.5 pr-4 font-medium">{x.therapist_name}</td>}
+                        {!hiddenTherCols.has("status") && (
+                          <td className="py-2.5 pr-4">
+                            {x.disabled
+                              ? <span className="font-medium text-amber-700">{t("Disabled")}</span>
+                              : <span className="text-zinc-500">{t("Active")}</span>}
+                          </td>
+                        )}
+                        <td className="py-2.5 pr-4 text-right">
+                          <Button variant="ghost" onClick={() => setTherSheet(x)}>
+                            <Pencil className="size-4" aria-hidden />{t("Edit")}
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="text-sm text-zinc-500">{t("Nothing to show.")}</p>
+            )}
+            {pager(therPage, setTherPage, filteredTherapists.length)}
+          </CardContent>
+        </Card>
+      </>)}
+      {tab === "plans" && admin && (<>
         <Card>
           <CardHeader className="flex-wrap gap-x-4 gap-y-2">
             <CardTitle>{t("Membership plans")}</CardTitle>
@@ -1282,7 +1418,91 @@ export default function Recreation() {
             {pager(planPage, setPlanPage, filteredPlans.length)}
           </CardContent>
         </Card>
-      )}
+        <Card>
+          <CardHeader className="flex-wrap gap-x-4 gap-y-2">
+            <CardTitle>{t("Treatments")}</CardTitle>
+            <div className="flex flex-wrap items-center gap-2">
+              <SearchInput density="sm" className="w-56"
+                value={treatQuery}
+                onChange={(e) => setTreatQuery(e.target.value)}
+                placeholder={t("Name or facility…")}
+              />
+              <Select density="sm" fluid value={treatStatus}
+                onChange={(e) => setTreatStatus(e.target.value)}
+              >
+                <option value="">{t("{label}: all", { label: t("Status") })}</option>
+                <option value="active">{t("Active")}</option>
+                <option value="disabled">{t("Disabled")}</option>
+              </Select>
+              <Select density="sm" fluid value={treatFacFilter}
+                onChange={(e) => setTreatFacFilter(e.target.value)}
+              >
+                <option value="">{t("{label}: all", { label: t("Facility") })}</option>
+                {facsAll.filter((f) => f.status === "Open").map((f) => (
+                  <option key={f.name} value={f.name}>{f.facility_name}</option>
+                ))}
+              </Select>
+              <ExportColumns
+                onExport={exportTreatments}
+                exportDisabled={filteredTreatments.length === 0}
+                open={treatColsOpen}
+                onToggleOpen={() => setTreatColsOpen((o) => !o)}
+                columns={TREATMENT_COLUMNS}
+                hidden={hiddenTreatCols}
+                onToggleCol={(id) => toggleColIn(setHiddenTreatCols, TREATMENT_COLS_KEY, TREATMENT_COLUMNS.length, id)}
+              />
+              <Button onClick={() => setTreatSheet("new")}>
+                <Plus className="size-4" aria-hidden />{t("Add treatment")}
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {filteredTreatments.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
+                      {treatShown.map((c) => (
+                        <th key={c.id} className={`py-2 pr-4${c.id === "price" ? " text-right" : ""}`}>{t(c.label)}</th>
+                      ))}
+                      <th className="py-2 pr-4"><span className="sr-only">{t("Edit")}</span></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100">
+                    {visibleTreatments.map((x) => (
+                      <tr key={x.name} className="hover:bg-zinc-50">
+                        {!hiddenTreatCols.has("treatment") && <td className="py-2.5 pr-4 font-medium">{x.treatment_name}</td>}
+                        {!hiddenTreatCols.has("duration") && <td className="py-2.5 pr-4 tabular-nums">{x.duration} min</td>}
+                        {!hiddenTreatCols.has("price") && <td className="py-2.5 pr-4 text-right tabular-nums">{fmtMoney(x.price)}</td>}
+                        {!hiddenTreatCols.has("facility") && (
+                          <td className="py-2.5 pr-4 text-zinc-500">
+                            {x.facility ? (facsAll.find((f) => f.name === x.facility)?.facility_name ?? x.facility) : "—"}
+                          </td>
+                        )}
+                        {!hiddenTreatCols.has("status") && (
+                          <td className="py-2.5 pr-4">
+                            {x.disabled
+                              ? <span className="font-medium text-amber-700">{t("Disabled")}</span>
+                              : <span className="text-zinc-500">{t("Active")}</span>}
+                          </td>
+                        )}
+                        <td className="py-2.5 pr-4 text-right">
+                          <Button variant="ghost" onClick={() => setTreatSheet(x)}>
+                            <Pencil className="size-4" aria-hidden />{t("Edit")}
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="text-sm text-zinc-500">{t("Nothing to show.")}</p>
+            )}
+            {pager(treatPage, setTreatPage, filteredTreatments.length)}
+          </CardContent>
+        </Card>
+      </>)}
       {tab === "desk" && <>
       <Card>
         <CardContent className="space-y-4">
@@ -1758,6 +1978,26 @@ export default function Recreation() {
         </Card>
       )}
       </>}
+      {therSheet && (
+        <TherapistSheet
+          key={therSheet === "new" ? "new" : therSheet.name}
+          therapist={therSheet === "new" ? null : therSheet}
+          property={property}
+          onClose={() => setTherSheet(null)}
+          onSaved={() => { setTherSheet(null); load() }}
+        />
+      )}
+      {treatSheet && (
+        <TreatmentSheet
+          key={treatSheet === "new" ? "new" : treatSheet.name}
+          treatment={treatSheet === "new" ? null : treatSheet}
+          property={property}
+          facilities={facsAll.filter((f) => f.status === "Open")}
+          defaultFacility=""
+          onClose={() => setTreatSheet(null)}
+          onSaved={() => { setTreatSheet(null); load() }}
+        />
+      )}
       {facSheet && (
         <FacilitySheet
           key={facSheet === "new" ? "new" : facSheet.name}
@@ -1800,6 +2040,7 @@ interface Booking {
   name: string; facility: string; facility_name: string; treatment: string | null; therapist: string | null
   starts_at: string; ends_at: string; who: string; status: string; price: number
   reservation: string | null; customer: string | null
+  paid?: number; payment_mode?: string | null; tax_amount?: number; refunded?: number
 }
 interface Spa {
   treatments: { name: string; treatment_name: string; duration: number; price: number; facility: string | null; disabled: number }[]
@@ -1809,14 +2050,14 @@ interface Slot { starts_at: string; ends_at: string; free: number }
 
 /** Spa treatments (a therapist in a treatment room) and pool / court
  *  sessions. The server refuses a double booking. */
-function Bookings({ property, facilities, stays, customers, memberships, admin, onError }: {
+function Bookings({ property, facilities, stays, customers, memberships, onError, servicesRate }: {
   property: string
   facilities: Facility[]
   stays: Stay[]
   customers: Customer[]
   memberships: ActiveMembership[]
-  admin: boolean
   onError: (e: string) => void
+  servicesRate?: number
 }) {
   const { t } = useT()
   const [day, setDay] = useState(() => todayPlus(0))
@@ -1832,15 +2073,46 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
   const [bookPeople, setBookPeople] = useState(1)
-  const [treatSheet, setTreatSheet] = useState<Spa["treatments"][number] | "new" | null>(null)
-  const [therSheet, setTherSheet] = useState<Spa["therapists"][number] | "new" | null>(null)
+  const [bkCollect, setBkCollect] = useState(false)
+  const [bkComp, setBkComp] = useState(false)
+  const [bkMode, setBkMode] = useState("Cash")
+  const [bkNetwork, setBkNetwork] = useState("")
+  const [bkLast4, setBkLast4] = useState("")
+  const [bkReference, setBkReference] = useState("")
+  const [bkBusy, setBkBusy] = useState(false)
+  const [bkError, setBkError] = useState("")
+  const [bkResult, setBkResult] = useState<{ who: string; facility: string; when: string; outcome: string; edited?: boolean } | null>(null)
   const [openMenu, setOpenMenu] = useState<string | null>(null)
+  const [refundTarget, setRefundTarget] = useState<Booking | null>(null)
+  const [refundMode, setRefundMode] = useState("Cash")
+  const [refundNetwork, setRefundNetwork] = useState("")
+  const [refundLast4, setRefundLast4] = useState("")
+  const [refundReference, setRefundReference] = useState("")
+  const [refundBusy, setRefundBusy] = useState(false)
   const formRef = useRef<HTMLDivElement>(null)
+  const refundRef = useRef<HTMLDivElement>(null)
   const fac = facilities.find((f) => f.name === facility)
   const openFacilities = facilities.filter((f) => f.status === "Open")
   const memberIds = new Set(memberships
     .filter((m) => m.status === "Active" && m.starts_on <= todayPlus(0) && m.ends_on >= todayPlus(0))
     .map((m) => m.customer))
+  const bkGuest = who.startsWith("res:")
+  const bkStay = stays.find((s) => s.name === who.slice(4))
+  const bkCust = customers.find((c) => c.name === who.slice(4))
+  const bkWhoName = bkGuest ? (bkStay?.guest_name ?? "") : (bkCust ? customerLabel(bkCust) : "")
+  const bkTreatObj = spa.treatments.find((x) => x.name === treatment)
+  const bkTherObj = spa.therapists.find((x) => x.name === therapist)
+  const bkPrice = bkTreatObj ? bkTreatObj.price : (fac?.price ?? 0)
+  const bkNet = bkPrice * bookPeople
+  const bkRate = servicesRate ?? 0
+  const bkTax = Math.round(bkNet * bkRate) / 100
+  const bkGross = bkNet + bkTax
+  const bkFree = !!fac && ((fac.access === "Complimentary" && !treatment) || bkPrice === 0
+    || (bkGuest && bkComp && fac.access === "Both"))
+  const bkCollectEff = !editing && !bkFree && (!bkGuest || bkCollect)
+  const editingPaid = editing ? !!rows.find((r) => r.name === editing)?.paid : false
+  const bkCardSuffix = isCard(bkMode) && bkNetwork
+    ? ` · ${bkNetwork}${bkLast4 ? ` ····${bkLast4}` : ""}` : ""
 
   const load = useCallback(() => {
     call<Booking[]>("pms_master.recreation.bookings", { property, day }).then(setRows).catch((e) => onError(serverError(e)))
@@ -1861,6 +2133,11 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
       setSelectedSlot(null)
     }
   }, [slots, selectedSlot])
+  useEffect(() => {
+    if (refundTarget) {
+      refundRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })
+    }
+  }, [refundTarget])
 
   async function run(fn: () => Promise<unknown>) {
     onError("")
@@ -1881,32 +2158,90 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
     return !q || `${c.full_name} ${c.phone ?? ""}`.toLowerCase().includes(q)
   })
 
-  const book = (startsAt: string) => run(async () => {
-    await call("pms_master.recreation.book", {
-      facility, starts_at: startsAt,
-      reservation: who.startsWith("res:") ? who.slice(4) : undefined,
-      customer: who.startsWith("cus:") ? who.slice(4) : undefined,
-      treatment: treatment || undefined, therapist: therapist || undefined,
-      people: bookPeople,
-    })
+  const bkSteps: FlowStep[] = [
+    { key: "service", label: t("Service"), status: facility ? "done" : undefined },
+    { key: "person", label: t("Who is coming in"), status: who ? "done" : undefined },
+    { key: "datetime", label: t("Day & time") },
+    { key: "payment", label: t("Payment") },
+    { key: "done", label: t("Done"), hidden: !bkResult },
+  ]
+  const flow = useStepFlow(bkSteps)
+
+  function resetBkWizard() {
+    setEditing(null)
+    setWho("")
+    setWhoQuery("")
+    setTreatment("")
+    setTherapist("")
     setSelectedSlot(null)
+    setBookPeople(1)
+    setBkCollect(false)
+    setBkComp(false)
+    setBkMode("Cash")
+    setBkNetwork("")
+    setBkLast4("")
+    setBkReference("")
+    setBkError("")
+    setBkResult(null)
+    flow.goTo("service")
+  }
+
+  const bkExtras = () => ({
+    ...cardArgs(bkMode, bkNetwork, bkLast4),
+    ...(bkReference.trim() ? { payment_reference: bkReference.trim() } : {}),
   })
 
-  const submitBooking = () => {
+  async function submitBk() {
     const startsAt = slots.length ? selectedSlot : `${day} ${time}:00`
     if (!startsAt) return
-    if (!editing) return book(startsAt)
-    return run(async () => {
-      await call("pms_master.recreation.reschedule_booking", {
-        booking: editing, facility, starts_at: startsAt,
-        reservation: who.startsWith("res:") ? who.slice(4) : undefined,
-        customer: who.startsWith("cus:") ? who.slice(4) : undefined,
-        treatment: treatment || undefined, therapist: therapist || undefined,
-      })
-      setEditing(null)
+    setBkBusy(true)
+    setBkError("")
+    try {
+      if (editing) {
+        await call("pms_master.recreation.reschedule_booking", {
+          booking: editing, facility, starts_at: startsAt,
+          reservation: bkGuest ? who.slice(4) : undefined,
+          customer: !bkGuest ? who.slice(4) : undefined,
+          treatment: treatment || undefined, therapist: therapist || undefined,
+        })
+        setBkResult({
+          who: bkWhoName, facility: fac?.facility_name ?? "",
+          when: startsAt, outcome: t("Booking updated"), edited: true,
+        })
+        setEditing(null)
+      } else {
+        const out = await call<{ name: string; paid: number; payment_mode: string | null; gross_amount: number }>(
+          "pms_master.recreation.book", {
+            facility, starts_at: startsAt,
+            reservation: bkGuest ? who.slice(4) : undefined,
+            customer: !bkGuest ? who.slice(4) : undefined,
+            treatment: treatment || undefined, therapist: therapist || undefined,
+            people: bookPeople,
+            collect: bkCollectEff ? 1 : 0,
+            complimentary: bkGuest && bkComp ? 1 : 0,
+            mode: bkCollectEff ? bkMode : "Cash",
+            ...(bkCollectEff ? bkExtras() : {}),
+          })
+        const outcome = bkFree
+          ? t("Free — complimentary")
+          : out.payment_mode === "Folio"
+            ? `${fmtMoney(out.gross_amount)} ${t("(incl. GST)")} ${t("charged to the folio")}`
+            : `${fmtMoney(out.gross_amount)} ${t("(incl. GST)")} ${t("paid now by")} ${t(bkMode)}${bkCardSuffix}`
+        setBkResult({
+          who: bkWhoName, facility: fac?.facility_name ?? "",
+          when: startsAt, outcome,
+        })
+      }
       setSelectedSlot(null)
-    })
+      load()
+      flow.goTo("done")
+    } catch (e) {
+      setBkError(serverError(e))
+    } finally {
+      setBkBusy(false)
+    }
   }
+
   const startEdit = (b: Booking) => {
     setEditing(b.name)
     setFacility(b.facility)
@@ -1916,18 +2251,82 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
     setWhoQuery("")
     setTreatment(b.treatment ?? "")
     setTherapist(b.therapist ?? "")
+    setBkResult(null)
+    setBkError("")
     setOpenMenu(null)
+    flow.goTo("service")
     formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
   }
-  const cancelEdit = () => {
-    setEditing(null)
-    setWho("")
-    setWhoQuery("")
-    setTreatment("")
-    setTherapist("")
-    setSelectedSlot(null)
-    setBookPeople(1)
+
+  const startRefund = (b: Booking) => {
+    setRefundTarget(b)
+    setRefundMode(b.payment_mode && b.payment_mode !== "Folio" ? b.payment_mode : "Cash")
+    setRefundNetwork("")
+    setRefundLast4("")
+    setRefundReference("")
+    setOpenMenu(null)
   }
+  async function confirmRefund() {
+    if (!refundTarget) return
+    setRefundBusy(true)
+    try {
+      await call("pms_master.recreation.cancel_booking", {
+        booking: refundTarget.name, refund: 1, mode: refundMode,
+        ...(refundReference.trim() ? { payment_reference: refundReference.trim() } : {}),
+        ...cardArgs(refundMode, refundNetwork, refundLast4),
+      })
+      setRefundTarget(null)
+      load()
+    } catch (e) {
+      onError(serverError(e))
+    } finally {
+      setRefundBusy(false)
+    }
+  }
+
+  let bkContinueLabel: string | undefined
+  let bkContinueDisabled = false
+  let bkDisabledReason: string | undefined
+  let bkOnContinue: (() => void) | undefined = flow.next
+  if (flow.current === "service") {
+    bkContinueDisabled = !facility
+    bkDisabledReason = facility ? undefined : t("Choose a facility to continue.")
+  } else if (flow.current === "person") {
+    bkContinueDisabled = !who
+    bkDisabledReason = who ? undefined : t("Choose who is coming in.")
+  } else if (flow.current === "datetime") {
+    bkContinueDisabled = slots.length > 0 && !selectedSlot
+    bkDisabledReason = bkContinueDisabled ? t("Pick a time to continue.") : undefined
+  } else if (flow.current === "payment") {
+    bkContinueLabel = editing ? t("Save changes") : t("Book")
+    bkContinueDisabled = !editing && bkCollectEff && !!cardProblem(bkMode, bkNetwork, bkLast4)
+    bkDisabledReason = bkContinueDisabled ? cardProblem(bkMode, bkNetwork, bkLast4) : undefined
+    bkOnContinue = () => void submitBk()
+  } else if (flow.current === "done") {
+    bkContinueLabel = t("Book another")
+    bkOnContinue = resetBkWizard
+  }
+
+  const bkPayExtras = (
+    <div className="space-y-3">
+      <Select density="md" value={bkMode} onChange={(e) => setBkMode(e.target.value)}
+        aria-label={t("Paid by")}>
+        {payModesOfBooking.map((m) => <option key={m} value={m}>{t(m)}</option>)}
+      </Select>
+      {isCard(bkMode) && (
+        <CardNetworkPicker size="md" network={bkNetwork} last4={bkLast4}
+          onChange={(patch) => {
+            if (patch.network !== undefined) setBkNetwork(patch.network)
+            if (patch.last4 !== undefined) setBkLast4(patch.last4)
+          }} />
+      )}
+      <Field label={t("Remark")}>
+        <Input density="md" value={bkReference}
+          onChange={(e) => setBkReference(e.target.value)}
+          placeholder={bkMode === "Cash" ? t("Remark (optional)") : t("Card slip / transfer ref (optional)")} />
+      </Field>
+    </div>
+  )
 
   const statusTone: Record<string, string> = {
     Booked: "bg-brand-50 text-brand-700",
@@ -1939,71 +2338,119 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader className="flex-wrap gap-x-4 gap-y-2">
-          <CardTitle>{editing ? t("Edit booking") : t("New booking")}</CardTitle>
-          {editing && (
-            <Button variant="ghost" size="sm" onClick={cancelEdit}>
-              <X className="size-4" aria-hidden />{t("Cancel edit")}
-            </Button>
-          )}
-        </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-4">
           <div ref={formRef} className="scroll-mt-4">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label={t("Who is it for?")} required>
-                <div className="space-y-2">
-                  <SearchInput density="md" className="w-full"
-                    value={whoQuery}
-                    placeholder={t("Name, phone or room…")}
-                    onChange={(e) => {
-                      setWhoQuery(e.target.value)
-                      const needle = e.target.value.trim().toLowerCase()
-                      if (who.startsWith("res:") && !stays.some(
-                        (s) => `res:${s.name}` === who && `${s.guest_name} ${s.phone ?? ""} ${s.room ?? ""} ${s.name}`.toLowerCase().includes(needle))) {
-                        setWho("")
-                      }
-                      if (who.startsWith("cus:") && !customers.some(
-                        (c) => `cus:${c.name}` === who && `${c.full_name} ${c.phone ?? ""}`.toLowerCase().includes(needle))) {
-                        setWho("")
-                      }
-                    }}
-                  />
-                  <Select density="md" value={who} onChange={(e) => setWho(e.target.value)}>
-                    <option value="">{t("Who is it for?")}</option>
-                    {whoStays.map((s) => <option key={s.name} value={`res:${s.name}`}>{stayLabel(s)}</option>)}
-                    {whoCustomers.map((c) => <option key={c.name} value={`cus:${c.name}`}>{customerLabel(c)}{memberIds.has(c.name) ? ` · ${t("member")}` : ""}</option>)}
-                  </Select>
+          <StepFlow
+            steps={bkSteps}
+            current={flow.current}
+            onSelect={(k) => { if (bkSteps.findIndex((s) => s.key === k) < flow.index) flow.goTo(k) }}
+            start={(
+              <Button variant="ghost" onClick={resetBkWizard}>
+                <X className="size-4" aria-hidden />{editing ? t("Cancel edit") : t("Cancel")}
+              </Button>
+            )}
+            error={bkError || undefined}
+            busy={bkBusy}
+            onBack={!flow.isFirst && flow.current !== "done" ? flow.back : undefined}
+            onContinue={bkOnContinue}
+            continueLabel={bkContinueLabel}
+            continueDisabled={bkContinueDisabled}
+            disabledReason={bkDisabledReason}
+          >
+            {flow.current === "service" && (
+              <div className="space-y-3">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {openFacilities.map((f) => {
+                    const Icon = CATEGORY_ICON[f.category] ?? MapPin
+                    return (
+                      <Button key={f.name} variant="ghost" onClick={() => { setFacility(f.name); setSelectedSlot(null) }}
+                        className={cn(
+                          "h-auto w-full justify-start rounded-xl border px-3 py-2 text-start",
+                          facility === f.name
+                            ? "border-brand-600 bg-brand-50 text-brand-800"
+                            : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
+                        )}>
+                        <span className="flex w-full min-w-0 items-center gap-2">
+                          <span className="grid size-5 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700">
+                            <Icon className="size-3.5" aria-hidden />
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-medium text-zinc-900">{f.facility_name}</span>
+                            <span className="block truncate text-xs text-zinc-500">
+                              {f.category} · {t(f.access)}
+                              {f.price ? ` · ${fmtMoney(f.price)} + ${t("GST")}` : ""}
+                            </span>
+                          </span>
+                        </span>
+                      </Button>
+                    )
+                  })}
+                  {openFacilities.length === 0 && (
+                    <p className="text-sm text-zinc-500">{t("Nothing to show.")}</p>
+                  )}
                 </div>
-              </Field>
-              <Field label={t("Facility")} required>
-                <Select density="md" value={facility} onChange={(e) => { setFacility(e.target.value); setSelectedSlot(null) }}>
-                  {openFacilities.map((f) => <option key={f.name} value={f.name}>{f.facility_name}</option>)}
-                </Select>
-              </Field>
-              <Field label={t("Treatment")}>
-                <Select density="md" value={treatment} onChange={(e) => {
-                  setTreatment(e.target.value)
-                  const room = spa.treatments.find((x) => x.name === e.target.value)?.facility
-                  if (room) { setFacility(room); setSelectedSlot(null) }
-                }}>
-                  <option value="">{t("No treatment (a session)")}</option>
-                  {spa.treatments.filter((x) => !x.disabled).map((x) => (
-                    <option key={x.name} value={x.name}>{x.treatment_name} · {x.duration} min · {fmtMoney(x.price)}</option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label={t("Therapist")}>
-                <Select density="md" value={therapist} onChange={(e) => setTherapist(e.target.value)}>
-                  <option value="">{t("No therapist")}</option>
-                  {spa.therapists.filter((x) => !x.disabled).map((x) => <option key={x.name} value={x.name}>{x.therapist_name}</option>)}
-                </Select>
-              </Field>
-              <Field label={t("Day")}>
-                <Input density="md" type="date" value={day} onChange={(e) => { setDay(e.target.value); setSelectedSlot(null) }} />
-              </Field>
-              {!editing && (
-                <Field label={t("How many people?")} hint={t("One booking per person, same slot.")}>
-                  <div className="flex items-center gap-2">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label={t("Treatment")}>
+                    <Select density="md" value={treatment} onChange={(e) => {
+                      setTreatment(e.target.value)
+                      const room = spa.treatments.find((x) => x.name === e.target.value)?.facility
+                      if (room) { setFacility(room); setSelectedSlot(null) }
+                    }}>
+                      <option value="">{t("No treatment (a session)")}</option>
+                      {spa.treatments.filter((x) => !x.disabled).map((x) => (
+                        <option key={x.name} value={x.name}>{x.treatment_name} · {x.duration} min · {fmtMoney(x.price)}</option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field label={t("Therapist")}>
+                    <Select density="md" value={therapist} onChange={(e) => setTherapist(e.target.value)}>
+                      <option value="">{t("No therapist")}</option>
+                      {spa.therapists.filter((x) => !x.disabled).map((x) => <option key={x.name} value={x.name}>{x.therapist_name}</option>)}
+                    </Select>
+                  </Field>
+                </div>
+              </div>
+            )}
+            {flow.current === "person" && (
+              <div className="space-y-3">
+                <Field label={t("Who is it for?")} required>
+                  <div className="space-y-2">
+                    <SearchInput density="md" className="w-full"
+                      value={whoQuery}
+                      placeholder={t("Name, phone or room…")}
+                      onChange={(e) => {
+                        setWhoQuery(e.target.value)
+                        const needle = e.target.value.trim().toLowerCase()
+                        if (who.startsWith("res:") && !stays.some(
+                          (s) => `res:${s.name}` === who && `${s.guest_name} ${s.phone ?? ""} ${s.room ?? ""} ${s.name}`.toLowerCase().includes(needle))) {
+                          setWho("")
+                        }
+                        if (who.startsWith("cus:") && !customers.some(
+                          (c) => `cus:${c.name}` === who && `${c.full_name} ${c.phone ?? ""}`.toLowerCase().includes(needle))) {
+                          setWho("")
+                        }
+                      }}
+                    />
+                    <Select density="md" value={who} onChange={(e) => setWho(e.target.value)}>
+                      <option value="">{t("Who is it for?")}</option>
+                      {whoStays.map((s) => <option key={s.name} value={`res:${s.name}`}>{stayLabel(s)}</option>)}
+                      {whoCustomers.map((c) => <option key={c.name} value={`cus:${c.name}`}>{customerLabel(c)}{memberIds.has(c.name) ? ` · ${t("member")}` : ""}</option>)}
+                    </Select>
+                  </div>
+                </Field>
+                {bkGuest && bkStay && (
+                  <p className="text-xs text-zinc-500">
+                    {bkStay.phone ? `${t("Phone")} ${bkStay.phone}` : t("No phone on profile")} · {t("Room")} {bkStay.room || "-"} · {bkStay.check_in_date} → {bkStay.check_out_date}
+                  </p>
+                )}
+                {!bkGuest && bkCust && (
+                  <p className="text-xs text-zinc-500">
+                    {t("Phone")} {bkCust.phone || "-"}{bkCust.id_number ? ` · ${bkCust.id_type ? `${t(bkCust.id_type)} ` : ""}${bkCust.id_number}` : ""}
+                  </p>
+                )}
+                {!editing && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium">{t("How many people?")}</span>
                     <Button variant="outline" size="sm" disabled={bookPeople <= 1}
                       onClick={() => setBookPeople((n) => Math.max(1, n - 1))}
                       aria-label={t("Fewer people")}>
@@ -2015,44 +2462,163 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
                       aria-label={t("More people")}>
                       <Plus className="size-4" aria-hidden />
                     </Button>
+                    <span className="text-xs text-zinc-500">{t("One booking per person, same slot.")}</span>
                   </div>
-                </Field>
-              )}
-              {!slots.length && (
-                <Field label={t("Time")}>
-                  <Input density="md" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-                </Field>
-              )}
-            </div>
-          </div>
-          {slots.length > 0 && (
-            <div>
-              <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-zinc-400">{t("Pick a time")}</p>
-              <div className="flex flex-wrap gap-2">
-                {slots.map((sl) => (
-                  <Button key={sl.starts_at}
-                    variant={selectedSlot === sl.starts_at ? "solid" : "outline"} size="sm"
-                    disabled={!who || sl.free < (editing ? 1 : bookPeople)}
-                    aria-pressed={selectedSlot === sl.starts_at}
-                    onClick={() => setSelectedSlot(sl.starts_at)}>
-                    {sl.starts_at.slice(11, 16)} · {sl.free} {t("free")}
-                  </Button>
-                ))}
+                )}
               </div>
-            </div>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <Button variant="solid" disabled={!who || !facility || (slots.length > 0 && !selectedSlot)}
-              onClick={() => void submitBooking()}>
-              {editing
-                ? <><Check className="size-4" aria-hidden />{t("Save changes")}</>
-                : <><CalendarCheck className="size-4" aria-hidden />{t("Book")}</>}
-            </Button>
-            {editing && (
-              <Button variant="ghost" onClick={cancelEdit}>
-                <X className="size-4" aria-hidden />{t("Cancel edit")}
-              </Button>
             )}
+            {flow.current === "datetime" && (
+              <div className="space-y-3">
+                <Field label={t("Day")}>
+                  <Input density="md" type="date" value={day}
+                    onChange={(e) => { setDay(e.target.value); setSelectedSlot(null) }} />
+                </Field>
+                {slots.length > 0 ? (
+                  <div>
+                    <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-zinc-400">{t("Pick a time")}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {slots.map((sl) => (
+                        <Button key={sl.starts_at}
+                          variant={selectedSlot === sl.starts_at ? "solid" : "outline"} size="sm"
+                          disabled={sl.free < (editing ? 1 : bookPeople)}
+                          aria-pressed={selectedSlot === sl.starts_at}
+                          onClick={() => setSelectedSlot(sl.starts_at)}>
+                          {sl.starts_at.slice(11, 16)} · {sl.free} {t("free")}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <Field label={t("Time")}>
+                    <Input density="md" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+                  </Field>
+                )}
+              </div>
+            )}
+            {flow.current === "payment" && fac && (
+              <div className="space-y-3">
+                <div className="overflow-x-auto rounded-xl border border-zinc-200">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-zinc-200 bg-zinc-50 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
+                        <th className="px-3 py-2 whitespace-nowrap">{t("Facility")}</th>
+                        <th className="px-3 py-2 whitespace-nowrap">{t("Person")}</th>
+                        <th className="px-3 py-2 text-right whitespace-nowrap">{t("People")}</th>
+                        <th className="px-3 py-2 text-right whitespace-nowrap">{t("Charge")}</th>
+                        <th className="px-3 py-2 text-right whitespace-nowrap">{t("GST")}</th>
+                        <th className="px-3 py-2 text-right whitespace-nowrap">{t("Total")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td className="px-3 py-2.5 font-medium whitespace-nowrap">{fac.facility_name}</td>
+                        <td className="px-3 py-2.5 whitespace-nowrap">{bkWhoName}</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">{editing ? 1 : bookPeople}</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">
+                          {bkFree ? t("Free — complimentary") : fmtMoney(bkNet)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">{!bkFree && bkTax ? fmtMoney(bkTax) : "-"}</td>
+                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap">{bkFree ? "-" : fmtMoney(bkGross)}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p className="text-xs text-zinc-500">
+                  {[bkTreatObj ? `${bkTreatObj.treatment_name} · ${bkTreatObj.duration} min` : t("Session"),
+                    bkTherObj ? bkTherObj.therapist_name : null,
+                    `${day} ${slots.length ? (selectedSlot ?? "").slice(11, 16) : time}`]
+                    .filter(Boolean).join(" · ")}
+                </p>
+                {editing ? (
+                  <p className="text-sm text-zinc-600">
+                    {editingPaid
+                      ? t("Already paid — rescheduling keeps the payment.")
+                      : t("Payment will be taken on arrival.")}
+                  </p>
+                ) : bkGuest ? (
+                  <div className="space-y-3">
+                    {fac.access === "Complimentary" ? (
+                      <p className="text-sm text-zinc-600">{t("Free for guests at this facility.")}</p>
+                    ) : fac.access === "Paid" ? (
+                      <>
+                        <label className="flex items-center gap-2 text-sm text-zinc-400">
+                          <input type="checkbox" checked={false} disabled />
+                          {t("Complimentary")}
+                        </label>
+                        <p className="text-xs text-zinc-500">{t("Paid facility — complimentary is not available.")}</p>
+                      </>
+                    ) : (
+                      <label className="flex items-center gap-2 text-sm text-zinc-700">
+                        <input type="checkbox" checked={bkComp} onChange={(e) => setBkComp(e.target.checked)} />
+                        {t("Complimentary")}
+                      </label>
+                    )}
+                    {!bkFree && fac.access !== "Complimentary" && (
+                      <>
+                        <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t("How does the guest pay?")}>
+                          <Button variant="ghost" role="radio" aria-checked={!bkCollect}
+                            onClick={() => setBkCollect(false)}
+                            className={cn(
+                              "h-auto w-full justify-start rounded-xl border px-3 py-2 text-start",
+                              !bkCollect
+                                ? "border-brand-600 bg-brand-50 text-brand-800"
+                                : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
+                            )}>
+                            <span className="block text-sm font-medium">{t("Charge to folio")}</span>
+                            <span className="block text-xs text-zinc-500">{fmtMoney(bkGross)}</span>
+                          </Button>
+                          <Button variant="ghost" role="radio" aria-checked={bkCollect}
+                            onClick={() => setBkCollect(true)}
+                            className={cn(
+                              "h-auto w-full justify-start rounded-xl border px-3 py-2 text-start",
+                              bkCollect
+                                ? "border-brand-600 bg-brand-50 text-brand-800"
+                                : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
+                            )}>
+                            <span className="block text-sm font-medium">{t("Collect payment now")}</span>
+                            <span className="block text-xs text-zinc-500">{t("paid now by")} {t(bkMode)}</span>
+                          </Button>
+                        </div>
+                        {bkCollect && bkPayExtras}
+                      </>
+                    )}
+                  </div>
+                ) : (
+                  bkFree
+                    ? <p className="text-sm text-zinc-600">{t("Free — complimentary")}</p>
+                    : bkPayExtras
+                )}
+              </div>
+            )}
+            {flow.current === "done" && bkResult && (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-base font-semibold">
+                  <CheckCircle2 className="size-5 text-emerald-600" aria-hidden />
+                  {bkResult.edited ? t("Booking updated") : t("Booked")}
+                </div>
+                <div className="space-y-1.5 rounded-xl border border-zinc-200 px-3 py-2 text-sm">
+                  <div className="flex flex-wrap gap-x-5 gap-y-1">
+                    <span>
+                      <span className="text-zinc-400">{t("Person")} </span>
+                      <span className="font-medium">{bkResult.who}</span>
+                    </span>
+                    <span>
+                      <span className="text-zinc-400">{t("Facility")} </span>
+                      <span className="font-medium">{bkResult.facility}</span>
+                    </span>
+                    <span>
+                      <span className="text-zinc-400">{t("When")} </span>
+                      <span className="font-medium tabular-nums">{bkResult.when}</span>
+                    </span>
+                  </div>
+                  <p>
+                    <span className="text-zinc-400">{t("Charge")} </span>
+                    <span className="font-medium">{bkResult.outcome}</span>
+                  </p>
+                </div>
+              </div>
+            )}
+          </StepFlow>
           </div>
         </CardContent>
       </Card>
@@ -2072,6 +2638,12 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
                       <span className={cn("ms-2 rounded-full px-2 py-0.5 text-xs font-medium", statusTone[b.status] ?? "bg-zinc-100 text-zinc-600")}>
                         {t(b.status)}
                       </span>
+                      {b.paid && !b.refunded && (
+                        <span className="ms-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">{t("Paid")}</span>
+                      )}
+                      {!!b.refunded && (
+                        <span className="ms-1.5 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600">{t("Refunded")}</span>
+                      )}
                     </div>
                     <div className="text-zinc-500">
                       {b.facility_name}
@@ -2110,6 +2682,12 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
                                   onClick={() => startEdit(b)}>
                                   <Pencil className="size-4" aria-hidden />{t("Edit")}
                                 </Button>
+                                {b.paid && !b.refunded && (
+                                  <Button variant="ghost" role="menuitem" className="w-full justify-start rounded-none px-3 py-2.5 text-start text-danger hover:bg-zinc-50"
+                                    onClick={() => startRefund(b)}>
+                                    <Undo2 className="size-4" aria-hidden />{t("Refund & cancel")}
+                                  </Button>
+                                )}
                                 <Button variant="ghost" role="menuitem" className="w-full justify-start rounded-none px-3 py-2.5 text-start hover:bg-zinc-50"
                                   onClick={() => { setOpenMenu(null); void run(() => call("pms_master.recreation.cancel_booking", { booking: b.name, no_show: 1 })) }}>
                                   <UserX className="size-4" aria-hidden />{t("No show")}
@@ -2131,98 +2709,56 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
           ) : (
             <p className="text-sm text-zinc-400">{t("No bookings this day.")}</p>
           )}
+          {refundTarget && (
+            <div ref={refundRef} className="mt-3 scroll-mt-4 space-y-2 rounded-xl border border-brand-300 bg-brand-50/40 px-3 py-2">
+              <p className="text-sm font-medium">
+                {t("Refund booking")} · {refundTarget.who} · {refundTarget.starts_at.slice(0, 16)}
+              </p>
+              <p className="text-sm text-zinc-600">
+                {refundTarget.tax_amount ? t("Refund (incl. GST)") : t("Refund")} {fmtMoney((refundTarget.price || 0) + (refundTarget.tax_amount || 0))}
+              </p>
+              {refundTarget.payment_mode !== "Folio" && (
+                <>
+                  <Select density="md" value={refundMode} onChange={(e) => setRefundMode(e.target.value)}
+                    aria-label={t("Paid by")}>
+                    {payModesOfBooking.map((m) => <option key={m} value={m}>{t(m)}</option>)}
+                  </Select>
+                  {isCard(refundMode) && (
+                    <CardNetworkPicker size="md" network={refundNetwork} last4={refundLast4}
+                      onChange={(patch) => {
+                        if (patch.network !== undefined) setRefundNetwork(patch.network)
+                        if (patch.last4 !== undefined) setRefundLast4(patch.last4)
+                      }} />
+                  )}
+                  <Field label={t("Remark")}>
+                    <Input density="md" value={refundReference}
+                      onChange={(e) => setRefundReference(e.target.value)}
+                      placeholder={refundMode === "Cash" ? t("Remark (optional)") : t("Card slip / transfer ref (optional)")} />
+                  </Field>
+                </>
+              )}
+              {refundTarget.payment_mode === "Folio" && (
+                <p className="text-xs text-zinc-500">{t("The folio charge will be voided.")}</p>
+              )}
+              <div className="flex gap-2">
+                <Button variant="ghost" size="sm" onClick={() => setRefundTarget(null)}>
+                  <X className="size-4" aria-hidden />{t("Cancel")}
+                </Button>
+                <Button variant="danger" size="sm" disabled={refundBusy || !!cardProblem(refundMode, refundNetwork, refundLast4)}
+                  onClick={() => void confirmRefund()}>
+                  <Undo2 className="size-4" aria-hidden />{t("Refund & cancel")}
+                </Button>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
-      {admin && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("Treatments and therapists")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-3">
-              <ul>
-                {spa.treatments.map((x) => (
-                  <li key={x.name} className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 py-2 text-sm last:border-0">
-                    <div className="min-w-0">
-                      <span className="font-medium">{x.treatment_name}</span>
-                      {!!x.disabled && <span className="ms-2 text-xs font-medium text-amber-700">{t("Disabled")}</span>}
-                      <div className="text-xs text-zinc-500">
-                        {x.duration} min · {fmtMoney(x.price)}{x.facility ? ` · ${facilities.find((f) => f.name === x.facility)?.facility_name ?? x.facility}` : ""}
-                      </div>
-                    </div>
-                    <span className="flex shrink-0 gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => setTreatSheet(x)}>
-                        <Pencil className="size-4" aria-hidden />{t("Edit")}
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => void run(() => call("pms_master.recreation.save_treatment", {
-                        property, treatment_name: x.treatment_name, duration: x.duration, price: x.price,
-                        facility: x.facility || undefined, disabled: x.disabled ? 0 : 1, name: x.name,
-                      }))}>
-                        {x.disabled
-                          ? <><Check className="size-4" aria-hidden />{t("Enable")}</>
-                          : <><Ban className="size-4" aria-hidden />{t("Disable")}</>}
-                      </Button>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <Button variant="outline" size="sm" onClick={() => setTreatSheet("new")}>
-                <Plus className="size-4" aria-hidden />{t("Add treatment")}
-              </Button>
-            </div>
-            <div className="space-y-3 border-t border-zinc-100 pt-3">
-              <ul>
-                {spa.therapists.map((x) => (
-                  <li key={x.name} className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 py-2 text-sm last:border-0">
-                    <div className="min-w-0">
-                      <span className="font-medium">{x.therapist_name}</span>
-                      {!!x.disabled && <span className="ms-2 text-xs font-medium text-amber-700">{t("Disabled")}</span>}
-                    </div>
-                    <span className="flex shrink-0 gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => setTherSheet(x)}>
-                        <Pencil className="size-4" aria-hidden />{t("Edit")}
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => void run(() => call("pms_master.recreation.save_therapist", {
-                        property, therapist_name: x.therapist_name, disabled: x.disabled ? 0 : 1, name: x.name,
-                      }))}>
-                        {x.disabled
-                          ? <><Check className="size-4" aria-hidden />{t("Enable")}</>
-                          : <><Ban className="size-4" aria-hidden />{t("Disable")}</>}
-                      </Button>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <Button variant="outline" size="sm" onClick={() => setTherSheet("new")}>
-                <Plus className="size-4" aria-hidden />{t("Add therapist")}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-      {treatSheet && (
-        <TreatmentSheet
-          key={treatSheet === "new" ? "new" : treatSheet.name}
-          treatment={treatSheet === "new" ? null : treatSheet}
-          property={property}
-          facilities={openFacilities}
-          defaultFacility={facility}
-          onClose={() => setTreatSheet(null)}
-          onSaved={() => { setTreatSheet(null); load() }}
-        />
-      )}
-      {therSheet && (
-        <TherapistSheet
-          key={therSheet === "new" ? "new" : therSheet.name}
-          therapist={therSheet === "new" ? null : therSheet}
-          property={property}
-          onClose={() => setTherSheet(null)}
-          onSaved={() => { setTherSheet(null); load() }}
-        />
-      )}
     </div>
   )
 }
+
+const payModesOfBooking = ["Cash", "Card", "UPI", "Bank Transfer"]
+
 
 function TreatmentSheet({ treatment, property, facilities, defaultFacility, onClose, onSaved }: {
   treatment: Spa["treatments"][number] | null
