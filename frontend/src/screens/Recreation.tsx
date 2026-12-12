@@ -1198,7 +1198,8 @@ export default function Recreation() {
       {tab === "bookings" && desk && (
         <Bookings property={property} facilities={desk.facilities} stays={stays}
           customers={desk.customers} memberships={desk.memberships ?? []}
-          onError={setError} servicesRate={desk.services_gst_rate} />
+          onError={setError} servicesRate={desk.services_gst_rate}
+          onAddCustomer={() => setCustomerSheet("new")} />
       )}
       {tab === "members" && desk && (
         <Members customers={desk.customers} property={property} plans={desk.plans} servicesRate={desk.services_gst_rate}
@@ -2063,7 +2064,7 @@ interface Slot { starts_at: string; ends_at: string; free: number }
 
 /** Spa treatments (a therapist in a treatment room) and pool / court
  *  sessions. The server refuses a double booking. */
-function Bookings({ property, facilities, stays, customers, memberships, onError, servicesRate }: {
+function Bookings({ property, facilities, stays, customers, memberships, onError, servicesRate, onAddCustomer }: {
   property: string
   facilities: Facility[]
   stays: Stay[]
@@ -2071,6 +2072,7 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
   memberships: ActiveMembership[]
   onError: (e: string) => void
   servicesRate?: number
+  onAddCustomer?: () => void
 }) {
   const { t } = useT()
   const navigate = useNavigate()
@@ -2561,6 +2563,16 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
                     </Select>
                   </div>
                 </Field>
+                {bkPersonKind === "customer" && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="outline" size="sm" onClick={() => onAddCustomer?.()}>
+                      <Plus className="size-4" aria-hidden />{t("Add customer")}
+                    </Button>
+                    <span className="text-xs text-zinc-500">
+                      {t("New here? Add the customer first — name and phone are required.")}
+                    </span>
+                  </div>
+                )}
                 {bkGuest && bkStay && (
                   <p className="text-xs text-zinc-500">
                     {bkStay.phone ? `${t("Phone")} ${bkStay.phone}` : t("No phone on profile")} · {t("Room")} {bkStay.room || "-"} · {bkStay.check_in_date} → {bkStay.check_out_date}
