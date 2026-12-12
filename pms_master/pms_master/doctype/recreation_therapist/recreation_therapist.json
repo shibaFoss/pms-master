@@ -12,7 +12,11 @@
   "treatments",
   "working_days",
   "breaks",
-  "leave"
+  "leave",
+  "phone",
+  "email",
+  "default_facility",
+  "commission_percent"
  ],
  "fields": [
   {
@@ -68,6 +72,27 @@
    "fieldtype": "Table",
    "label": "Leave",
    "options": "Recreation Therapist Leave"
+  },
+  {
+   "fieldname": "phone",
+   "fieldtype": "Data",
+   "label": "Phone"
+  },
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Email"
+  },
+  {
+   "fieldname": "default_facility",
+   "fieldtype": "Link",
+   "label": "Usual Facility",
+   "options": "Recreation Facility"
+  },
+  {
+   "fieldname": "commission_percent",
+   "fieldtype": "Float",
+   "label": "Commission Percent"
   }
  ],
  "links": [],

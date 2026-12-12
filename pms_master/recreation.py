@@ -357,7 +357,7 @@ def save_plan(property: str, plan_name: str, period: str = "Month",
               price: float = 0, visit_limit: int = 0,
               facility: str | None = None, name: str | None = None,
               facilities=None, disabled: int | None = None,
-              treatments=None) -> dict:
+              treatments=None, treatment_discount_percent=None) -> dict:
 	"""`facilities` (a list) is the access the plan gives: those facilities
 	only. Leave it and `facility` blank for every facility.
 	`treatments` (a list) is the treatments visits pay for instead of
@@ -389,6 +389,9 @@ def save_plan(property: str, plan_name: str, period: str = "Month",
 		payload["treatments"] = [{"treatment": tr} for tr in treat_picked]
 	if disabled is not None:
 		payload["disabled"] = cint(disabled)
+	if treatment_discount_percent is not None:
+		payload["treatment_discount_percent"] = max(
+			0.0, min(100.0, flt(treatment_discount_percent)))
 	same_name = frappe.db.get_value(
 		"Recreation Plan",
 		{"property": property, "plan_name": payload["plan_name"]}, "name")
@@ -570,6 +573,30 @@ def _blocking_membership(customer, plan_doc, start, end):
 			return other, "exhausted"
 	return None
 
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "pms_sell_membership", scope={"membership": "Recreation Membership"})
+def suspend_membership(membership: str) -> dict:
+	"""Put an active membership on hold indefinitely (distinct from a
+	freeze): it stops covering entry and blocking new sales until resumed."""
+	doc = frappe.get_doc("Recreation Membership", membership, for_update=True)
+	if doc.status != "Active":
+		frappe.throw(_("Only an active membership can be suspended."))
+	doc.status = "Suspended"
+	doc.save()
+	return {"name": doc.name, "status": doc.status}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "pms_sell_membership", scope={"membership": "Recreation Membership"})
+def resume_membership(membership: str) -> dict:
+	doc = frappe.get_doc("Recreation Membership", membership, for_update=True)
+	if doc.status != "Suspended":
+		frappe.throw(_("Only a suspended membership can be resumed."))
+	doc.status = "Active"
+	doc.save()
+	return {"name": doc.name, "status": doc.status}
 
 @frappe.whitelist(methods=["POST"])
 @require_perm("Property", "pms_sell_membership", scope={"membership": "Recreation Membership"})
@@ -953,6 +980,8 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 		frappe.throw(_("{0} is paid access. Complimentary is not available.").format(fac.facility_name))
 	elif (fac.access == "Complimentary" and not treatment) or price == 0 or (
 		reservation and cint(complimentary) and fac.access == "Both"
+		and (not treatment or cint(frappe.db.get_value(
+			"Recreation Treatment", treatment, "guest_complimentary")))
 	):
 		mode = "Complimentary"
 	elif reservation and cint(collect):
@@ -1181,6 +1210,23 @@ def facility_slots(facility: str, day: str | None = None) -> list[dict]:
 	return slots(facility, day)
 
 
+def _member_treatment_discount(customer: str, property: str) -> float:
+	"""Best treatment discount % across the customer's active paid
+	memberships today (frozen ones excluded); 0 when none applies."""
+	today = _property_today(property)
+	best = 0.0
+	for r in frappe.get_all(
+			"Recreation Membership",
+			filters={"customer": customer, "status": "Active", "paid": 1,
+			         "starts_on": ["<=", today], "ends_on": [">=", today]},
+			fields=["plan", "frozen_until"]):
+		if r.frozen_until and today <= str(r.frozen_until)[:10]:
+			continue
+		best = max(best, flt(frappe.db.get_value(
+			"Recreation Plan", r.plan, "treatment_discount_percent")))
+	return best
+
+
 def _booking_terms(facility: str, starts_at: str, reservation: str | None = None,
                  customer: str | None = None, treatment: str | None = None,
                  therapist: str | None = None, ends_at: str | None = None,
@@ -1207,7 +1253,8 @@ def _booking_terms(facility: str, starts_at: str, reservation: str | None = None
 	if treatment:
 		tr = frappe.db.get_value("Recreation Treatment", treatment,
 		                         ["property", "duration", "price", "treatment_name", "disabled",
-		                          "therapist_required", "prep_minutes", "cleanup_minutes", "max_people"],
+		                          "therapist_required", "prep_minutes", "cleanup_minutes", "max_people",
+		                          "allow_outside", "guest_complimentary"],
 		                         as_dict=True)
 		if not tr or tr.property != fac.property or tr.disabled:
 			frappe.throw(_("That treatment is not offered here."))
@@ -1254,6 +1301,8 @@ def _booking_terms(facility: str, starts_at: str, reservation: str | None = None
 			bend = datetime.combine(starts.date(), as_time(hi)) if as_time(hi) else None
 			if bstart and bend and starts < bend and ends > bstart:
 				frappe.throw(_("{0} is on a break then.").format(th.therapist_name))
+	if tr and customer and tr.get("allow_outside") is not None and not cint(tr.allow_outside):
+		frappe.throw(_("This treatment is for hotel guests only."))
 	if tr and cint(tr.get("therapist_required")) and not therapist:
 		frappe.throw(_("This service needs a therapist. Pick a therapist to continue."))
 	if tr and cint(tr.get("max_people")) and people > cint(tr.max_people):
@@ -1306,9 +1355,14 @@ def _booking_terms(facility: str, starts_at: str, reservation: str | None = None
 		if not cust or cust.property != fac.property:
 			frappe.throw(_("That customer is not at this property."))
 		who = cust.full_name
+	price = flt(tr.price) if tr else flt(fac.price)
+	if customer and tr:
+		pct = _member_treatment_discount(customer, fac.property)
+		if pct:
+			price = round(price * (1 - pct / 100), 2)
 	return {"facility": fac, "starts_at": starts, "ends_at": ends, "who": who,
-	        "price": flt(tr.price) if tr else flt(fac.price),
-	        "resource": chosen_resource}
+	        "price": price, "resource": chosen_resource,
+	        "guest_complimentary": cint(tr.get("guest_complimentary")) if tr else 0}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -1351,7 +1405,8 @@ def book(facility: str, starts_at: str, reservation: str | None = None,
 	if reservation and fac.access == "Paid" and cint(complimentary):
 		frappe.throw(_("{0} is paid access. Complimentary is not available.").format(fac.facility_name))
 	comp_eff = ((fac.access == "Complimentary" and not treatment) or price == 0
-	            or (reservation and cint(complimentary) and fac.access == "Both"))
+	            or (reservation and cint(complimentary) and fac.access == "Both"
+	                and (not treatment or terms.get("guest_complimentary"))))
 	pay_by = mode or "Cash"
 	network = last4 = None
 	package_cover = None
@@ -1672,6 +1727,17 @@ def bookings(property: str, day: str | None = None) -> list[dict]:
 	for r in rows:
 		r["visit_status"] = (frappe.db.get_value("Recreation Visit", r.visit, "status")
 		                     if r.visit else None)
+		r["phone"] = None
+		r["room"] = None
+		if r.reservation:
+			res = frappe.db.get_value("Reservation", r.reservation,
+			                          ["room", "guest"], as_dict=True)
+			if res:
+				r["phone"] = frappe.db.get_value("Guest", res.guest, "phone") if res.guest else None
+				r["room"] = (frappe.db.get_value("Room", res.room, "room_number")
+				             if res.room else None) or res.room
+		elif r.customer:
+			r["phone"] = frappe.db.get_value("Recreation Customer", r.customer, "phone")
 	return rows
 
 
@@ -1682,7 +1748,8 @@ def save_treatment(property: str, treatment_name: str, duration: int = 60,
                    name: str | None = None, disabled: int = 0,
                    category: str | None = None, description: str | None = None,
                    therapist_required=None, prep_minutes=None,
-                   cleanup_minutes=None, max_people=None) -> dict:
+                   cleanup_minutes=None, max_people=None,
+                   allow_outside=None, guest_complimentary=None) -> dict:
 	# the service-configuration fields are only written when sent, so
 	# the list's enable/disable toggle keeps them intact
 	payload = {
@@ -1701,6 +1768,10 @@ def save_treatment(property: str, treatment_name: str, duration: int = 60,
 		payload["cleanup_minutes"] = max(0, cint(cleanup_minutes))
 	if max_people is not None:
 		payload["max_people"] = max(0, cint(max_people))
+	if allow_outside is not None:
+		payload["allow_outside"] = cint(allow_outside)
+	if guest_complimentary is not None:
+		payload["guest_complimentary"] = cint(guest_complimentary)
 	return _save("Recreation Treatment", name, property, payload)
 
 
@@ -1727,7 +1798,8 @@ def save_therapist(property: str, therapist_name: str, name: str | None = None,
                    disabled: int = 0, opens: str | None = None,
                    closes: str | None = None, treatments=None,
                    working_days=None, breaks: str | None = None,
-                   leave=None) -> dict:
+                   leave=None, phone=None, email=None,
+                   default_facility=None, commission_percent=None) -> dict:
 	"""`treatments` (a list) is what this therapist offers; blank keeps
 	the legacy any-treatment behaviour until mapped. `working_days` /
 	`breaks` are only written when sent, so list toggles keep them."""
@@ -1763,6 +1835,17 @@ def save_therapist(property: str, therapist_name: str, name: str | None = None,
 			rows.append({"leave_from": str(getdate(lf)), "leave_to": str(getdate(lt)),
 			             "reason": (r.get("reason") or "").strip() or None})
 		payload["leave"] = rows
+	if phone is not None:
+		payload["phone"] = (phone or "").strip() or None
+	if email is not None:
+		payload["email"] = (email or "").strip() or None
+	if default_facility is not None:
+		if default_facility and frappe.db.get_value(
+				"Recreation Facility", default_facility, "property") != property:
+			frappe.throw(_("That facility belongs to another property."))
+		payload["default_facility"] = default_facility or None
+	if commission_percent is not None:
+		payload["commission_percent"] = max(0.0, flt(commission_percent))
 	return _save("Recreation Therapist", name, property, payload)
 
 
@@ -1793,7 +1876,8 @@ def spa_setup(property: str) -> dict:
 			"Recreation Treatment", filters={"property": property},
 			fields=["name", "treatment_name", "duration", "price", "facility", "disabled",
 			        "category", "description", "therapist_required",
-			        "prep_minutes", "cleanup_minutes", "max_people"],
+			        "prep_minutes", "cleanup_minutes", "max_people",
+			        "allow_outside", "guest_complimentary"],
 			order_by="treatment_name asc"),
 		"resources": frappe.get_all(
 			"Recreation Resource", filters={"property": property},
@@ -1804,7 +1888,8 @@ def spa_setup(property: str) -> dict:
 		               for x in frappe.get_all(
 			               "Recreation Therapist", filters={"property": property},
 			               fields=["name", "therapist_name", "disabled", "opens", "closes",
-			                       "working_days", "breaks"],
+			                       "working_days", "breaks", "phone", "email",
+			                       "default_facility", "commission_percent"],
 			               order_by="therapist_name asc")],
 	}
 

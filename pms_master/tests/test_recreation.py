@@ -784,6 +784,69 @@ class RecreationPhaseTwoTest(RecreationBase):
 			recreation.book(room.name, at2, customer=self.customer("UT R5"),
 			                treatment=massage, resource=ra)
 
+	def test_treatment_outside_only_and_guest_complimentary_flags(self):
+		room = frappe.get_doc({
+			"doctype": "Recreation Facility", "property": PROP_A,
+			"facility_name": "UT Both Spa", "category": "Spa", "capacity": 2,
+			"access": "Both", "price": 0, "status": "Open",
+			"opens": "09:00:00", "closes": "21:00:00",
+		}).insert(ignore_permissions=True)
+		guests_only = recreation.save_treatment(
+			PROP_A, "UT Guests Only", 60, 1500, room.name,
+			allow_outside=0)["name"]
+		with self.assertRaisesRegex(frappe.ValidationError, "hotel guests only"):
+			recreation.book(room.name, f"{d(1)} 10:00:00",
+			                customer=self.customer("UT Outsider"),
+			                treatment=guests_only)
+		# without the complimentary flag, a guest booking charges the folio
+		out = recreation.book(room.name, f"{d(1)} 10:00:00",
+		                      reservation=self.stay.name, treatment=guests_only,
+		                      complimentary=1)
+		self.assertEqual(out["payment_mode"], "Folio")
+		# with the flag, complimentary works
+		comp_ok = recreation.save_treatment(
+			PROP_A, "UT Comp Ok", 60, 1500, room.name,
+			guest_complimentary=1)["name"]
+		out2 = recreation.book(room.name, f"{d(1)} 12:00:00",
+		                       reservation=self.stay.name, treatment=comp_ok,
+		                       complimentary=1)
+		self.assertEqual(out2["payment_mode"], "Complimentary")
+
+	def test_member_treatment_discount_applies_at_booking(self):
+		room, massage, ana = self.spa()
+		plan = recreation.save_plan(PROP_A, "UT Half Price", "Month", 5000,
+		                            facilities=[room.name],
+		                            treatment_discount_percent=50)["name"]
+		who = self.customer("UT Half Member")
+		recreation.sell_membership(who, plan, starts_on=TODAY)
+		out = recreation.book(room.name, f"{d(1)} 10:00:00", customer=who,
+		                      treatment=massage, therapist=ana, collect=1)
+		self.assertEqual(float(out["price"]), 750.0)
+		self.assertEqual(float(frappe.db.get_value(
+			"Recreation Booking", out["name"], "price")), 750.0)
+		full = recreation.book(room.name, f"{d(1)} 12:00:00",
+		                       customer=self.customer("UT Full Price"),
+		                       treatment=massage, therapist=ana, collect=1)
+		self.assertEqual(float(full["price"]), 1500.0)
+
+	def test_suspend_and_resume_membership(self):
+		plan = recreation.save_plan(PROP_A, "UT Suspendable", "Month", 800,
+		                            facilities=[self.gym.name])["name"]
+		who = self.customer("UT Suspend Me")
+		sold = recreation.sell_membership(who, plan, starts_on=TODAY)
+		recreation.suspend_membership(sold["name"])
+		self.assertEqual(frappe.db.get_value("Recreation Membership", sold["name"],
+		                                      "status"), "Suspended")
+		visit = recreation.check_in(self.gym.name, customer=who)
+		self.assertEqual(visit["payment_mode"], "Cash")  # suspended: not covered
+		recreation.check_out(visit["name"])
+		recreation.resume_membership(sold["name"])
+		visit2 = recreation.check_in(self.gym.name, customer=who)
+		self.assertEqual(visit2["payment_mode"], "Membership")
+		recreation.check_out(visit2["name"])
+		with self.assertRaisesRegex(frappe.ValidationError, "suspended membership can be resumed"):
+			recreation.resume_membership(sold["name"])
+
 	def test_pool_sessions_fill_to_capacity(self):
 		pool = frappe.get_doc({
 			"doctype": "Recreation Facility", "property": PROP_A,

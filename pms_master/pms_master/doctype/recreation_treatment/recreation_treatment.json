@@ -15,7 +15,9 @@
   "therapist_required",
   "prep_minutes",
   "cleanup_minutes",
-  "max_people"
+  "max_people",
+  "allow_outside",
+  "guest_complimentary"
  ],
  "fields": [
   {
@@ -94,6 +96,18 @@
    "label": "Maximum Participants",
    "default": "0",
    "description": "0 = facility capacity decides."
+  },
+  {
+   "fieldname": "allow_outside",
+   "fieldtype": "Check",
+   "label": "Outside Customers May Book",
+   "default": "1"
+  },
+  {
+   "fieldname": "guest_complimentary",
+   "fieldtype": "Check",
+   "label": "Hotel Guests May Be Complimentary",
+   "default": "0"
   }
  ],
  "links": [],

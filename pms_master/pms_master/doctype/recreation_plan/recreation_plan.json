@@ -12,7 +12,8 @@
   "price",
   "visit_limit",
   "disabled",
-  "treatments"
+  "treatments",
+  "treatment_discount_percent"
  ],
  "fields": [
   {
@@ -78,6 +79,11 @@
    "label": "Treatments Covered",
    "options": "Recreation Plan Treatment",
    "description": "Treatments a membership of this plan pays for with visits instead of cash. None ticked: treatments are paid separately."
+  },
+  {
+   "fieldname": "treatment_discount_percent",
+   "fieldtype": "Float",
+   "label": "Treatment Discount Percent"
   }
  ],
  "links": [],

@@ -79,7 +79,7 @@
    "fieldname": "status",
    "fieldtype": "Select",
    "label": "Status",
-   "options": "Active\nExpired\nCancelled",
+   "options": "Active\nExpired\nCancelled\nSuspended",
    "default": "Active",
    "reqd": 1
   },
