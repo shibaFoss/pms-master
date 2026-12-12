@@ -165,6 +165,7 @@ const HISTORY_COLUMNS = [
   { id: "visits_left", label: "Visits left" },
   { id: "status", label: "Status" },
   { id: "charged", label: "Charged" },
+  { id: "gst", label: "GST" },
   { id: "paid", label: "Paid" },
 ] as const
 const HISTORY_COLS_KEY = "pms_master:cols:RecreationHistory"
@@ -631,8 +632,7 @@ export default function Recreation() {
   const [mode, setMode] = useState("Cash")
   const [scan, setScan] = useState("")
   const scanRef = useRef<HTMLInputElement>(null)
-  const [receipt, setReceipt] = useState<string | null>(null)
-  const [saleInfo, setSaleInfo] = useState<SaleInfo | null>(null)
+  const navigate = useNavigate()
   const [tab, setTab] = useState<"desk" | "facilities" | "plans" | "bookings" | "members" | "report">("desk")
   const [personKind, setPersonKind] = useState<"guest" | "customer">("guest")
   const [wizQuery, setWizQuery] = useState("")
@@ -886,11 +886,11 @@ export default function Recreation() {
         whoName = out.who
         receiptName = out.receipt ?? null
         outcome = out.payment_mode === "Folio"
-          ? `${fmtMoney(out.amount * passesNow + taxOnNow(out.amount * passesNow))} ${t("added to the folio")}`
+          ? `${fmtMoney(out.amount * passesNow + taxOnNow(out.amount * passesNow))}${taxOnNow(out.amount * passesNow) ? ` ${t("(incl. GST)")}` : ""} ${t("added to the folio")}`
           : out.payment_mode === "Cash"
             ? guestPayKind === "partial" && collect
-              ? `${fmtMoney(Number(collectAmt) || 0)} ${t("paid now by")} ${t(mode)}${wizCardSuffix} · ${fmtMoney(Math.max(out.amount * passesNow + taxOnNow(out.amount * passesNow) - (Number(collectAmt) || 0), 0))} ${t("added to the folio")}`
-              : `${fmtMoney(out.gross_amount ?? out.amount * passesNow)} ${t("paid now by")} ${t(mode)}${wizCardSuffix}`
+              ? `${fmtMoney(Number(collectAmt) || 0)}${out.tax_amount ? ` ${t("(incl. GST)")}` : ""} ${t("paid now by")} ${t(mode)}${wizCardSuffix} · ${fmtMoney(Math.max(out.amount * passesNow + taxOnNow(out.amount * passesNow) - (Number(collectAmt) || 0), 0))}${wizRateNow ? ` ${t("(incl. GST)")}` : ""} ${t("added to the folio")}`
+              : `${fmtMoney(out.gross_amount ?? out.amount * passesNow)}${out.tax_amount ? ` ${t("(incl. GST)")}` : ""} ${t("paid now by")} ${t(mode)}${wizCardSuffix}`
             : t("Free — complimentary")
       } else if (wizCovering) {
         const out = await call<VisitOut>("pms_master.recreation.check_in_party", {
@@ -914,7 +914,7 @@ export default function Recreation() {
         })
         whoName = out.who
         receiptName = out.receipt ?? null
-        outcome = `${fmtMoney(out.gross_amount ?? out.amount * passesNow)} ${t("paid now by")} ${t(mode)}${wizCardSuffix}`
+        outcome = `${fmtMoney(out.gross_amount ?? out.amount * passesNow)}${out.tax_amount ? ` ${t("(incl. GST)")}` : ""} ${t("paid now by")} ${t(mode)}${wizCardSuffix}`
       }
       setResult({ who: whoName, facility: wizFac.facility_name, outcome, passes: passesNow, receipt: receiptName })
       load()
@@ -937,14 +937,14 @@ export default function Recreation() {
     setWizBusy(true)
     setWizError("")
     try {
-      const out = await call<{ name: string; payment_mode: string; amount: number; who: string; receipt?: string | null }>(
+      const out = await call<{ name: string; payment_mode: string; amount: number; who: string; receipt?: string | null; tax_amount?: number; gross_amount?: number }>(
         "pms_master.recreation.check_in_by_pass", { facility, code })
       const facName = (desk?.facilities ?? []).find((f) => f.name === facility)?.facility_name ?? facility
       const scanRate = desk?.services_gst_rate ?? 0
       const outcome = out.payment_mode === "Folio"
-        ? `${fmtMoney(out.amount + Math.round(out.amount * scanRate) / 100)} ${t("added to the folio")}`
+        ? `${fmtMoney(out.amount + Math.round(out.amount * scanRate) / 100)}${scanRate ? ` ${t("(incl. GST)")}` : ""} ${t("added to the folio")}`
         : out.payment_mode === "Cash"
-          ? `${fmtMoney(out.amount)} ${t("paid now by")} ${t(mode)}`
+          ? `${fmtMoney(out.gross_amount ?? out.amount + Math.round(out.amount * scanRate) / 100)}${out.tax_amount ? ` ${t("(incl. GST)")}` : ""} ${t("paid now by")} ${t(mode)}`
           : out.payment_mode === "Membership"
             ? t("Covered by membership")
             : t("Free — complimentary")
@@ -1092,10 +1092,6 @@ export default function Recreation() {
         className="mb-4"
       />
       <div className="space-y-4">
-      {receipt && (
-        <ReceiptSheet name={receipt} sale={saleInfo}
-          onClose={() => { setReceipt(null); setSaleInfo(null) }} />
-      )}
       {error && <Banner kind="error">{error}</Banner>}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" role="tablist">
         {TABS.filter((x) => admin || (x.id !== "facilities" && x.id !== "plans")).map((x) => (
@@ -1130,7 +1126,7 @@ export default function Recreation() {
         <Members customers={desk.customers} property={property} plans={desk.plans} servicesRate={desk.services_gst_rate}
           memberships={desk.memberships ?? []} facilities={desk.facilities} payModes={payModes}
           customer={customer} onCustomerChange={setCustomer}
-          onError={setError} onReceipt={setReceipt} onChanged={load} />
+          onError={setError} onChanged={load} />
       )}
       {tab === "report" && <Report property={property} onError={setError} />}
       {tab === "facilities" && admin && (
@@ -1713,7 +1709,7 @@ export default function Recreation() {
                   </p>
                 </div>
                 {result.receipt && (
-                  <Button variant="outline" onClick={() => setReceipt(result.receipt!)}>
+                  <Button variant="outline" onClick={() => navigate(`/recreation/receipt/${encodeURIComponent(result.receipt!)}`)}>
                     <Printer className="size-4" aria-hidden />{t("Receipt")}
                   </Button>
                 )}
@@ -2211,13 +2207,13 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
 
 interface LedgerRow {
   at: string; kind: string; ref: string; detail: string; status?: string
-  charged: number; paid: number; visits_left?: number
+  charged: number; tax_amount?: number; paid: number; visits_left?: number
 }
 interface Ledger { full_name: string; entries: LedgerRow[]; charged: number; paid: number; owed: number }
 
 /** One member: their QR pass, renewal and the membership ledger. */
 function Members({ customers, property, plans, memberships, facilities, payModes, customer,
-  onCustomerChange, onError, onReceipt, onChanged, servicesRate }: {
+  onCustomerChange, onError, onChanged, servicesRate }: {
   customers: Customer[]
   property: string
   facilities: Facility[]
@@ -2228,7 +2224,6 @@ function Members({ customers, property, plans, memberships, facilities, payModes
   customer: string
   onCustomerChange: (id: string) => void
   onError: (e: string) => void
-  onReceipt: (name: string) => void
   onChanged?: () => void
 }) {
   const { t } = useT()
@@ -2283,6 +2278,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
     }
   })
   const [histColsOpen, setHistColsOpen] = useState(false)
+  const navigate = useNavigate()
   const [panelOpen, setPanelOpen] = useState(false)
   const [memberPage, setMemberPage] = useState(0)
   const [histPage, setHistPage] = useState(0)
@@ -2385,6 +2381,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
           : col.id === "visits_left" ? (e.visits_left ?? "")
           : col.id === "status" ? (e.status ? t(e.status) : "")
           : col.id === "charged" ? e.charged
+          : col.id === "gst" ? (e.tax_amount ?? 0)
           : e.paid) as string | number | null)),
     )
   }
@@ -2698,7 +2695,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                 <thead>
                   <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
                     {histShown.map((c) => (
-                      <th key={c.id} className={`py-2 pr-4${["charged", "paid", "visits_left"].includes(c.id) ? " text-right" : ""}`}>{t(c.label)}</th>
+                      <th key={c.id} className={`py-2 pr-4${["charged", "gst", "paid", "visits_left"].includes(c.id) ? " text-right" : ""}`}>{t(c.label)}</th>
                     ))}
                     <th className="py-2 pr-4"><span className="sr-only">{t("Receipt")}</span></th>
                   </tr>
@@ -2712,10 +2709,11 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                       {!hiddenHistCols.has("visits_left") && <td className="py-2.5 pr-4 text-right tabular-nums">{e.visits_left ?? "—"}</td>}
                       {!hiddenHistCols.has("status") && <td className="whitespace-nowrap py-2.5 pr-4">{e.status ? t(e.status) : "—"}</td>}
                       {!hiddenHistCols.has("charged") && <td className="py-2.5 pr-4 text-right tabular-nums">{e.charged ? fmtMoney(e.charged) : "-"}</td>}
+                      {!hiddenHistCols.has("gst") && <td className="py-2.5 pr-4 text-right tabular-nums">{e.tax_amount ? fmtMoney(e.tax_amount) : "-"}</td>}
                       {!hiddenHistCols.has("paid") && <td className="py-2.5 pr-4 text-right tabular-nums">{e.paid ? fmtMoney(e.paid) : "-"}</td>}
                       <td className="py-2.5 pr-4 text-right">
                         {e.paid > 0 && (
-                          <Button variant="ghost" onClick={() => onReceipt(e.ref)}>
+                          <Button variant="ghost" onClick={() => navigate(`/recreation/receipt/${encodeURIComponent(e.ref)}`)}>
                             <Printer className="size-4" aria-hidden />{t("Receipt")}
                           </Button>
                         )}
@@ -2822,6 +2820,15 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                 <p className="text-sm font-medium">
                   {t("Renew {plan}", { plan: renewTarget.plan_name })}
                 </p>
+                {servicesRate != null && (
+                  <p className="text-sm font-medium text-zinc-800">
+                    {t("{net} + {tax} GST = {gross} payable", {
+                      net: fmtMoney(plans.find((pl) => pl.name === renewTarget.plan)?.price ?? renewTarget.amount),
+                      tax: fmtMoney(Math.round((plans.find((pl) => pl.name === renewTarget.plan)?.price ?? renewTarget.amount) * servicesRate) / 100),
+                      gross: fmtMoney((plans.find((pl) => pl.name === renewTarget.plan)?.price ?? renewTarget.amount) + Math.round((plans.find((pl) => pl.name === renewTarget.plan)?.price ?? renewTarget.amount) * servicesRate) / 100),
+                    })}
+                  </p>
+                )}
                 <Select density="md" value={renewMode} onChange={(e) => setRenewMode(e.target.value)}
                   aria-label={t("Paid by")}>
                   {payModes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
@@ -2890,7 +2897,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
             <div className="space-y-2 rounded-xl border border-brand-300 bg-brand-50/40 px-3 py-2">
               <p className="text-sm font-medium">{t("Refund {plan}", { plan: refundTarget.plan_name })}</p>
               <p className="text-sm text-zinc-600">
-                {t("Refund")} {fmtMoney((refundTarget.amount || 0) + (refundTarget.tax_amount || 0))}
+                {refundTarget.tax_amount ? t("Refund (incl. GST)") : t("Refund")} {fmtMoney((refundTarget.amount || 0) + (refundTarget.tax_amount || 0))}
               </p>
               <Select density="md" value={refundMode} onChange={(e) => setRefundMode(e.target.value)}
                 aria-label={t("Paid by")}>
@@ -2929,10 +2936,17 @@ function Members({ customers, property, plans, memberships, facilities, payModes
               </Select>
               {upPlanObj && (
                 <p className="text-sm text-zinc-600">
-                  {t("Credit {credit} · Due {due}", {
-                    credit: fmtMoney(upCredit),
-                    due: fmtMoney(Math.max(upPlanObj.price - upCredit, 0)),
-                  })}
+                  {servicesRate != null
+                    ? t("Credit {credit} · Due {due} + {tax} GST = {gross} payable", {
+                        credit: fmtMoney(upCredit),
+                        due: fmtMoney(Math.max(upPlanObj.price - upCredit, 0)),
+                        tax: fmtMoney(Math.round(Math.max(upPlanObj.price - upCredit, 0) * servicesRate) / 100),
+                        gross: fmtMoney(Math.max(upPlanObj.price - upCredit, 0) + Math.round(Math.max(upPlanObj.price - upCredit, 0) * servicesRate) / 100),
+                      })
+                    : t("Credit {credit} · Due {due}", {
+                        credit: fmtMoney(upCredit),
+                        due: fmtMoney(Math.max(upPlanObj.price - upCredit, 0)),
+                      })}
                 </p>
               )}
               <Select density="md" value={upMode} onChange={(e) => setUpMode(e.target.value)}
@@ -3012,7 +3026,7 @@ interface ReportData {
   attendance: { total: number; by_day: Record<string, number> }
   by_facility: Record<string, { visits: number; revenue: number }>
   use: { guest: number; external: number }
-  revenue: { guest: number; external: number; membership: number; external_total: number }
+  revenue: { guest: number; external: number; membership: number; external_total: number; tax_collected?: number }
   memberships: { active: number; expired: number; cancelled_amount: number; cancelled_count: number; advance_amount: number; unearned_amount: number; expiring_soon: { name: string; customer_name: string; plan_name: string; ends_on: string }[] }
 }
 
@@ -3060,6 +3074,11 @@ function Report({ property, onError }: { property: string; onError: (e: string) 
               <Figure label={t("Membership fees")} value={String(fmtMoney(data.revenue.membership))} />
               <Figure label={t("Outside customers in all")} value={String(fmtMoney(data.revenue.external_total))} />
             </div>
+            {(data.revenue.tax_collected ?? 0) > 0 && (
+              <p className="text-sm text-zinc-600">
+                {t("GST collected")}: {fmtMoney(data.revenue.tax_collected ?? 0)}
+              </p>
+            )}
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -3543,82 +3562,5 @@ function ConfirmAction({ title, description, confirmLabel, busy, onClose, onConf
     >
       <span />
     </Dialog>
-  )
-}
-
-interface ReceiptData {
-  number: string; who: string; item: string; date: string; amount: number; paid_by: string; note: string
-  tax_amount?: number; gstin?: string | null; sac?: string | null
-  property: { property_name?: string; address?: string; city?: string }
-}
-
-/** A walk-in's or a membership's receipt, in a right-side panel
- *  (not a tax invoice). Membership sales pass the sale details so
- *  the panel shows the plan, validity and payment extras too. */
-function ReceiptSheet({ name, sale, onClose }: { name: string; sale: SaleInfo | null; onClose: () => void }) {
-  const { t } = useT()
-  const navigate = useNavigate()
-  const [r, setR] = useState<ReceiptData | null>(null)
-  useEffect(() => { call<ReceiptData>("pms_master.recreation.receipt", { name }).then(setR).catch(() => setR(null)) }, [name])
-  if (!r && !sale) return null
-  const rows: [string, string][] = sale
-    ? [
-        [t("Customer"), sale.customerLabel],
-        [t("Plan"), sale.planLabel],
-        [t("Valid"), `${sale.starts} – ${sale.ends}`],
-        [sale.taxAmount ? t("Amount (excl. GST)") : t("Amount"), fmtMoney(sale.amount)],
-        ...(sale.taxAmount
-          ? [[t("GST"), fmtMoney(sale.taxAmount)] as [string, string], [t("Total (incl. GST)"), fmtMoney(sale.grossAmount ?? sale.amount + sale.taxAmount)] as [string, string]]
-          : []),
-        [t("Paid by"), t(sale.mode)],
-        ...(sale.cardNetwork
-          ? [[t("Card"), `${sale.cardNetwork}${sale.cardLast4 ? ` ····${sale.cardLast4}` : ""}`] as [string, string]]
-          : []),
-        ...(sale.reference ? [[t("Reference"), sale.reference] as [string, string]] : []),
-      ]
-    : r
-      ? [
-          [t("Receipt"), r.number],
-          [t("Date"), r.date],
-          [t("Who"), r.who],
-          [t("Item"), r.item],
-          [r.tax_amount ? t("Amount (excl. GST)") : t("Amount"), fmtMoney(r.amount)],
-          ...(r.tax_amount
-            ? [[t("GST"), fmtMoney(r.tax_amount)] as [string, string], [t("Total (incl. GST)"), fmtMoney(r.amount + r.tax_amount)] as [string, string]]
-            : []),
-          ...(r.gstin ? [[t("GSTIN"), r.gstin] as [string, string]] : []),
-          ...(r.sac ? [[t("SAC"), r.sac] as [string, string]] : []),
-          [t("Paid by"), t(r.paid_by)],
-        ]
-      : []
-  return (
-    <Sheet
-      title={sale ? t("Membership sold") : t("Receipt")}
-      description={r?.property.property_name}
-      onClose={onClose}
-      footer={(
-        <div className="flex items-center justify-between">
-          <span />
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={onClose}>
-              <X className="size-4" aria-hidden />{t("Close")}
-            </Button>
-            <Button onClick={() => { onClose(); navigate(`/recreation/receipt/${encodeURIComponent(name)}`) }}>
-              <Printer className="size-4" aria-hidden />{t("Print")}
-            </Button>
-          </div>
-        </div>
-      )}
-    >
-      <div className="space-y-2">
-        {rows.map(([k, v]) => (
-          <div key={k} className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="text-zinc-500">{k}</span>
-            <span className="text-right font-medium">{v}</span>
-          </div>
-        ))}
-        <p className="pt-2 text-xs text-zinc-500">{r?.note ?? t("Receipt. Not a tax invoice.")}</p>
-      </div>
-    </Sheet>
   )
 }

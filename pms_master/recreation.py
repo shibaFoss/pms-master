@@ -1520,11 +1520,11 @@ def report(property: str, from_date: str | None = None, to_date: str | None = No
 		filters={"property": property,
 		         "started_at": ["between", [f"{start} 00:00:00", f"{end} 23:59:59"]]},
 		fields=["facility", "facility_name", "reservation", "customer",
-		        "payment_mode", "amount", "started_at"])
+		        "payment_mode", "amount", "tax_amount", "started_at"])
 	sold = frappe.get_all(
 		"Recreation Membership",
 		filters={"property": property, "paid": 1, "starts_on": ["between", [start, end]]},
-		fields=["name", "plan", "amount", "status", "cancelled_on"])
+		fields=["name", "plan", "amount", "tax_amount", "status", "cancelled_on"])
 	by_facility: dict[str, dict] = {}
 	by_day: dict[str, int] = {}
 	use = {"guest": 0, "external": 0}
@@ -1590,13 +1590,24 @@ def report(property: str, from_date: str | None = None, to_date: str | None = No
 		order_by="ends_on asc")
 	for f in by_facility.values():
 		f["revenue"] = round(f["revenue"], 2)
+	# GST taken at the desk in the period, on the Finance basis:
+	# memberships by sale (creation) date including cancelled-but-kept,
+	# cash visits by start time. Revenue above stays before GST.
+	membership_tax = flt(frappe.db.sql(
+		"""SELECT COALESCE(SUM(tax_amount), 0) FROM `tabRecreation Membership`
+		   WHERE property = %(p)s AND paid = 1
+		     AND DATE(creation) BETWEEN %(s)s AND %(e)s""",
+		{"p": property, "s": start, "e": end})[0][0])
+	visit_tax = sum(flt(v.tax_amount) for v in visits if v.payment_mode == "Cash")
+	tax_collected = round(membership_tax + visit_tax, 2)
 	return {
 		"from_date": str(start), "to_date": str(end),
 		"attendance": {"total": len(visits), "by_day": dict(sorted(by_day.items()))},
 		"by_facility": by_facility,
 		"use": use,
 		"revenue": {**{k: round(v, 2) for k, v in revenue.items()},
-		            "external_total": round(revenue["external"] + revenue["membership"], 2)},
+		            "external_total": round(revenue["external"] + revenue["membership"], 2),
+		            "tax_collected": tax_collected},
 		"memberships": {"active": active, "expired": expired, "expiring_soon": expiring,
 		                "cancelled_amount": round(cancelled_amount, 2),
 		                "cancelled_count": cancelled_count,
@@ -1620,13 +1631,14 @@ def membership_ledger(customer: str) -> dict:
 	for m in frappe.get_all(
 			"Recreation Membership", filters={"customer": customer},
 			fields=["name", "plan", "plan_name", "starts_on", "ends_on", "status",
-			        "amount", "paid", "payment_mode", "renewed_from", "creation", "visits_used",
+			        "amount", "tax_amount", "paid", "payment_mode", "renewed_from", "creation", "visits_used",
 		        "visit_limit", "facilities_snapshot"]):
 		limits[m.name] = _membership_limit(m, m.plan)
 		used_count = cint(m.visits_used)
 		rows.append({"at": str(m.starts_on), "kind": "Renewal" if m.renewed_from else "Membership",
 		             "ref": m.name, "detail": f"{m.plan_name} {m.starts_on} - {m.ends_on}",
 		             "status": m.status, "charged": flt(m.amount),
+		             "tax_amount": flt(m.tax_amount) if m.paid else 0.0,
 		             "paid": flt(m.amount) if m.paid else 0.0,
 		             "visits_used": used_count,
 		             "visits_left": (max(limits[m.name] - used_count, 0)
@@ -1635,9 +1647,11 @@ def membership_ledger(customer: str) -> dict:
 	for v in frappe.get_all(
 			"Recreation Visit", filters={"customer": customer},
 			fields=["name", "facility_name", "membership", "payment_mode", "amount",
+			        "tax_amount",
 			        "started_at"], order_by="started_at asc"):
 		row = {"at": str(v.started_at), "kind": "Visit", "ref": v.name,
 		       "detail": v.facility_name, "charged": flt(v.amount),
+		       "tax_amount": flt(v.tax_amount) if v.payment_mode == "Cash" else 0.0,
 		       "paid": flt(v.amount) if v.payment_mode == "Cash" else 0.0}
 		if v.membership:
 			used[v.membership] = used.get(v.membership, 0) + 1
