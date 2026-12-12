@@ -2360,7 +2360,6 @@ function Members({ customers, property, plans, memberships, facilities, payModes
   }
 
   const actionPanelRef = useRef<HTMLDivElement>(null)
-  const sellSectionRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (renewTarget || freezeTarget || transferTarget || refundTarget || upTarget) {
       actionPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })
@@ -2696,11 +2695,6 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                   {t("Edit customer")}
                 </Button>
               )}
-              <Button variant="outline"
-                onClick={() => sellSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>
-                <CreditCard className="size-4" aria-hidden />
-                {t("Sell membership")}
-              </Button>
             </div>
             {pass && (
               <div className="flex items-start gap-4 rounded-xl border border-zinc-200 px-3 py-3">
@@ -2889,7 +2883,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
             </div>
           )}
             </div>
-          <div ref={sellSectionRef} className="scroll-mt-4 space-y-2 border-t border-zinc-100 pt-3">
+          <div className="space-y-2 border-t border-zinc-100 pt-3">
             <h3 className="text-sm font-semibold">{t("Sell membership")}</h3>
             <SellMembershipForm
               servicesRate={servicesRate}
