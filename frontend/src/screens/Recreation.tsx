@@ -25,8 +25,8 @@ import { Field } from "../components/ui/field"
 import { cn } from "../lib/utils"
 import { downloadCsv } from "../lib/csv"
 import {
-  Ban, BarChart3, BedDouble, CalendarCheck, Check, CheckCircle2, CloudFog, Columns3, CreditCard, Download, Dumbbell, Flame,
-  ArrowRightLeft, Flower2, LayoutDashboard, LogIn, LogOut, MapPin, Minus, PanelRightOpen, Pencil, Play, Plus, Printer, QrCode,
+  Ban, BarChart3, BedDouble, CalendarCheck, Check, CheckCircle2, CloudFog, Columns3, Copy, CreditCard, Download, Dumbbell, Flame,
+  ArrowRightLeft, Flower2, LayoutDashboard, LogIn, LogOut, MapPin, Minus, Pencil, Play, Plus, Printer, QrCode,
   RefreshCw, Snowflake, Sparkles, Ticket, Trash2, TrendingUp, TriangleAlert, Trophy, Undo2, UserX, Users, Waves, X,
 } from "lucide-react"
 
@@ -295,16 +295,29 @@ function MembershipSummary({ memberships, customer, plans, onRenew, onCancel, on
           <p className="mb-1 text-xs font-medium uppercase tracking-wider text-zinc-400">{g.label}</p>
           <ul className="space-y-2">
             {g.items.map((m) => (
-              <li key={m.name} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 px-3 py-2">
-                <div className="min-w-0">
-                  <div className="truncate text-sm font-medium">{m.plan_name}</div>
-                  <div className="truncate text-xs text-zinc-500">
-                    {m.starts_on} – {m.ends_on} · {m.visits_used}{limitOf(m) ? ` / ${limitOf(m)}` : ""} {t("visits used")} · {fmtMoney(m.amount)}{m.paid ? "" : ` · ${t("Unpaid")}`}
-                    {limitOf(m) && m.visits_used >= limitOf(m) ? ` · ${t("Visits used up")}` : ""}{m.frozen_until && m.frozen_until >= today ? ` · ${t("Frozen until")} ${m.frozen_until}` : ""}{m.refunded ? ` · ${t("Refunded")}` : ""}{g.key === "past" ? ` · ${m.status === "Active" ? t("Expired") : t(m.status)}` : ""}
-                  </div>
+              <li key={m.name} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-zinc-200 px-3 py-2.5">
+                <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
+                  <span className="whitespace-nowrap text-sm font-semibold">{m.plan_name}</span>
+                  <span className="whitespace-nowrap text-sm">
+                    <span className="text-zinc-400">{t("Valid")} </span>
+                    <span className="font-medium tabular-nums">{m.starts_on} – {m.ends_on}</span>
+                  </span>
+                  <span className="whitespace-nowrap text-sm">
+                    <span className="text-zinc-400">{t("Visits used")} </span>
+                    <span className="font-medium tabular-nums">{limitOf(m) ? `${m.visits_used} / ${limitOf(m)}` : t("Unlimited")}</span>
+                  </span>
+                  <span className="whitespace-nowrap text-sm">
+                    <span className="text-zinc-400">{t("Amount")} </span>
+                    <span className="font-medium tabular-nums">{fmtMoney(m.amount)}</span>
+                  </span>
+                  {!m.paid && <span className="text-sm font-medium text-danger">{t("Unpaid")}</span>}
+                  {limitOf(m) && m.visits_used >= limitOf(m) && <span className="text-sm font-medium text-amber-700">{t("Visits used up")}</span>}
+                  {m.frozen_until && m.frozen_until >= today && <span className="text-sm font-medium text-amber-700">{t("Frozen until")} {m.frozen_until}</span>}
+                  {m.refunded ? <span className="text-sm font-medium text-amber-700">{t("Refunded")}</span> : null}
+                  {g.key === "past" && <span className="text-sm font-medium text-zinc-500">{m.status === "Active" ? t("Expired") : t(m.status)}</span>}
                 </div>
                 {(onRenew || onCancel) && (
-                  <span className="flex flex-wrap gap-1">
+                  <span className="flex shrink-0 flex-wrap gap-1">
                     {onRenew && m.status !== "Cancelled" && (
                       <Button variant="ghost" size="sm" onClick={() => onRenew(m)}>
                         <RefreshCw className="size-4" aria-hidden />{t("Renew")}
@@ -489,13 +502,11 @@ function SellMembershipForm({ customers, plans, memberships, facilities, payMode
             if (patch.last4 !== undefined) setLast4(patch.last4)
           }} />
       )}
-      {mode !== "Cash" && (
-        <Field label={t("Reference")}>
-          <Input density="md" value={reference}
-            onChange={(e) => setReference(e.target.value)}
-            placeholder={t("Card slip / transfer ref (optional)")} />
-        </Field>
-      )}
+      <Field label={t("Remark")}>
+        <Input density="md" value={reference}
+          onChange={(e) => setReference(e.target.value)}
+          placeholder={mode === "Cash" ? t("Remark (optional)") : t("Card slip / transfer ref (optional)")} />
+      </Field>
       <Button variant="solid" disabled={busy || !customer || !planNow || blockers.length > 0 || !!cardBad}
         onClick={sell}>
         <CreditCard className="size-4" aria-hidden />
@@ -2144,6 +2155,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
   const { t } = useT()
   const [ledger, setLedger] = useState<Ledger | null>(null)
   const [pass, setPass] = useState<{ code: string; qr: string; expires_on?: string | null } | null>(null)
+  const [passCopied, setPassCopied] = useState(false)
   const [custSheet, setCustSheet] = useState<Customer | "new" | null>(null)
   const [renewTarget, setRenewTarget] = useState<ActiveMembership | null>(null)
   const [renewMode, setRenewMode] = useState("Cash")
@@ -2473,7 +2485,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                   {memberShown.map((c) => (
                     <th key={c.id} className={`py-2 pr-4${["price", "visits", "visits_left", "paid", "count"].includes(c.id) ? " text-right" : ""}`}>{t(c.label)}</th>
                   ))}
-                  <th className="py-2 pr-4"><span className="sr-only">{t("Details")}</span></th>
+                  <th className="py-2 pr-4"><span className="sr-only">{t("Edit")}</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
@@ -2491,9 +2503,9 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                     {!hiddenMemberCols.has("since") && <td className="whitespace-nowrap py-2.5 pr-4 text-zinc-500">{(c.creation || "").slice(0, 10) || "-"}</td>}
                     {!hiddenMemberCols.has("count") && <td className="py-2.5 pr-4 text-right tabular-nums">{countOf(c.name)}</td>}
                     <td className="py-2.5 pr-4 text-right">
-                      <Button variant="ghost" size="sm" title={t("Open details")}
+                      <Button variant="ghost"
                         onClick={() => { onCustomerChange(c.name); setPanelOpen(true) }}>
-                        <PanelRightOpen className="size-4" aria-hidden />{t("Details")}
+                        <Pencil className="size-4" aria-hidden />{t("Edit")}
                       </Button>
                     </td>
                   </tr>
@@ -2571,23 +2583,28 @@ function Members({ customers, property, plans, memberships, facilities, payModes
       </CardContent>
     </Card>
     {panelOpen && selected && (
-      <Sheet
+      <Sheet wide
         title={selected.full_name}
         description={`${t("Phone")} ${selected.phone || "-"}`}
         onClose={() => setPanelOpen(false)}
         footer={(
           <div className="flex justify-end">
-            <Button variant="outline" onClick={() => setPanelOpen(false)}>{t("Close")}</Button>
+            <Button variant="outline" onClick={() => setPanelOpen(false)}>
+              <X className="size-4" aria-hidden />{t("Close")}
+            </Button>
           </div>
         )}
       >
         <div className="space-y-4">
             <div className="flex flex-wrap gap-2">
               <Button variant="outline"
-                onClick={() => call<{ code: string; qr: string; expires_on?: string | null }>("pms_master.recreation.entry_pass", { customer })
-                  .then(setPass).catch((e) => onError(serverError(e)))}>
+                onClick={() => {
+                  if (pass) { setPass(null); setPassCopied(false); return }
+                  call<{ code: string; qr: string; expires_on?: string | null }>("pms_master.recreation.entry_pass", { customer })
+                    .then(setPass).catch((e) => onError(serverError(e)))
+                }}>
                 <QrCode className="size-4" aria-hidden />
-                {t("Show pass")}
+                {pass ? t("Hide pass") : t("Show pass")}
               </Button>
               {selected && (
                 <Button variant="outline" onClick={() => setCustSheet(selected)}>
@@ -2597,14 +2614,33 @@ function Members({ customers, property, plans, memberships, facilities, payModes
               )}
             </div>
             {pass && (
-              <div className="flex items-center gap-3">
-                <img src={pass.qr} alt={t("Recreation pass")} className="size-40" />
-                <span>
-                  <code className="break-all text-xs text-zinc-500">{pass.code}</code>
+              <div className="flex items-start gap-4 rounded-xl border border-zinc-200 px-3 py-3">
+                <img src={pass.qr} alt={t("Recreation pass")} className="size-36 shrink-0" />
+                <div className="min-w-0 space-y-2">
+                  <div>
+                    <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">{t("Pass code")}</p>
+                    <p className="mt-1 flex flex-wrap items-center gap-2">
+                      <code className="break-all text-sm font-medium text-zinc-800">{pass.code}</code>
+                      <Button variant="outline" size="sm"
+                        onClick={() => {
+                          navigator.clipboard.writeText(pass.code)
+                          setPassCopied(true)
+                          setTimeout(() => setPassCopied(false), 1500)
+                        }}>
+                        {passCopied
+                          ? <><Check className="size-3.5" aria-hidden />{t("Copied")}</>
+                          : <><Copy className="size-3.5" aria-hidden />{t("Copy")}</>}
+                      </Button>
+                    </p>
+                  </div>
                   {pass.expires_on && (
-                    <span className="block text-xs text-zinc-500">{t("Valid until")} {pass.expires_on}</span>
+                    <p className="text-sm">
+                      <span className="text-zinc-500">{t("Valid until")} </span>
+                      <span className="font-medium tabular-nums">{pass.expires_on}</span>
+                    </p>
                   )}
-                </span>
+                  <p className="text-xs text-zinc-500">{t("Scan this pass at the facility desk to check in.")}</p>
+                </div>
               </div>
             )}
             <MembershipSummary
@@ -2635,13 +2671,11 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                       if (patch.last4 !== undefined) setRenewLast4(patch.last4)
                     }} />
                 )}
-                {renewMode !== "Cash" && (
-                  <Field label={t("Reference")}>
-                    <Input density="md" value={renewReference}
-                      onChange={(e) => setRenewReference(e.target.value)}
-                      placeholder={t("Card slip / transfer ref (optional)")} />
-                  </Field>
-                )}
+                <Field label={t("Remark")}>
+                  <Input density="md" value={renewReference}
+                    onChange={(e) => setRenewReference(e.target.value)}
+                    placeholder={renewMode === "Cash" ? t("Remark (optional)") : t("Card slip / transfer ref (optional)")} />
+                </Field>
                 <div className="flex gap-2">
                   <Button variant="ghost" size="sm" onClick={() => setRenewTarget(null)}>
                     {t("Cancel")}
@@ -2707,13 +2741,11 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                     if (patch.last4 !== undefined) setRefundLast4(patch.last4)
                   }} />
               )}
-              {refundMode !== "Cash" && (
-                <Field label={t("Reference")}>
-                  <Input density="md" value={refundReference}
-                    onChange={(e) => setRefundReference(e.target.value)}
-                    placeholder={t("Card slip / transfer ref (optional)")} />
-                </Field>
-              )}
+              <Field label={t("Remark")}>
+                <Input density="md" value={refundReference}
+                  onChange={(e) => setRefundReference(e.target.value)}
+                  placeholder={refundMode === "Cash" ? t("Remark (optional)") : t("Card slip / transfer ref (optional)")} />
+              </Field>
               <div className="flex gap-2">
                 <Button variant="ghost" size="sm" onClick={() => setRefundTarget(null)}>{t("Cancel")}</Button>
                 <Button variant="danger" size="sm" disabled={refundBusy || !!cardProblem(refundMode, refundNetwork, refundLast4)}
@@ -2752,13 +2784,11 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                     if (patch.last4 !== undefined) setUpLast4(patch.last4)
                   }} />
               )}
-              {upMode !== "Cash" && (
-                <Field label={t("Reference")}>
-                  <Input density="md" value={upReference}
-                    onChange={(e) => setUpReference(e.target.value)}
-                    placeholder={t("Card slip / transfer ref (optional)")} />
-                </Field>
-              )}
+              <Field label={t("Remark")}>
+                <Input density="md" value={upReference}
+                  onChange={(e) => setUpReference(e.target.value)}
+                  placeholder={upMode === "Cash" ? t("Remark (optional)") : t("Card slip / transfer ref (optional)")} />
+              </Field>
               <div className="flex gap-2">
                 <Button variant="ghost" size="sm" onClick={() => setUpTarget(null)}>{t("Cancel")}</Button>
                 <Button size="sm" disabled={upBusy || !upPlanId || !!cardProblem(upMode, upNetwork, upLast4)}
