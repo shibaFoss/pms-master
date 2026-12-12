@@ -1530,9 +1530,11 @@ def report(property: str, from_date: str | None = None, to_date: str | None = No
 	use = {"guest": 0, "external": 0}
 	revenue = {"guest": 0.0, "external": 0.0, "membership": 0.0}
 	for v in visits:
-		f = by_facility.setdefault(v.facility_name, {"visits": 0, "revenue": 0.0})
+		f = by_facility.setdefault(v.facility_name, {"visits": 0, "revenue": 0.0, "tax": 0.0})
 		f["visits"] += 1
 		f["revenue"] += flt(v.amount)
+		if v.payment_mode == "Cash":
+			f["tax"] += flt(v.tax_amount)
 		day = str(v.started_at)[:10]
 		by_day[day] = by_day.get(day, 0) + 1
 		kind = "guest" if v.reservation else "external"
@@ -1555,8 +1557,9 @@ def report(property: str, from_date: str | None = None, to_date: str | None = No
 		revenue["membership"] += flt(m.amount)
 		opens = _membership_facilities(m.name, m.plan)
 		label = names.get(opens[0]) if len(opens) == 1 else _("Memberships (several facilities)")
-		f = by_facility.setdefault(label, {"visits": 0, "revenue": 0.0})
+		f = by_facility.setdefault(label, {"visits": 0, "revenue": 0.0, "tax": 0.0})
 		f["revenue"] += flt(m.amount)
+		f["tax"] += flt(m.tax_amount)
 	advance_amount = 0.0
 	unearned_amount = 0.0
 	for m in frappe.get_all(
@@ -1590,6 +1593,7 @@ def report(property: str, from_date: str | None = None, to_date: str | None = No
 		order_by="ends_on asc")
 	for f in by_facility.values():
 		f["revenue"] = round(f["revenue"], 2)
+		f["tax"] = round(flt(f.get("tax")), 2)
 	# GST taken at the desk in the period, on the Finance basis:
 	# memberships by sale (creation) date including cancelled-but-kept,
 	# cash visits by start time. Revenue above stays before GST.

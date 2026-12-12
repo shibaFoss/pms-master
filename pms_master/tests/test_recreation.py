@@ -890,6 +890,14 @@ class RecreationPhaseTwoTest(RecreationBase):
 		self.assertEqual(out["revenue"]["membership"], 800)
 		self.assertEqual(out["by_facility"]["UT Gym"]["visits"], 2)
 		self.assertEqual(out["by_facility"]["UT Gym"]["revenue"], 200 + 200 + 800)
+		# per-facility GST: the walk-in's cash tax + the membership sale tax
+		# (the guest's folio visit carries no visit tax)
+		walk_tax = float(frappe.db.get_value("Recreation Visit", walk["name"],
+		                                      "tax_amount") or 0)
+		self.assertEqual(out["by_facility"]["UT Gym"]["tax"],
+		                 round(walk_tax + float(sold["tax_amount"]), 2))
+		self.assertEqual(out["revenue"]["tax_collected"],
+		                 out["by_facility"]["UT Gym"]["tax"])
 		self.assertEqual(out["memberships"]["active"], 1)
 
 def patch_now():

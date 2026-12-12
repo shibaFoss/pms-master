@@ -3024,7 +3024,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
 interface ReportData {
   from_date: string; to_date: string
   attendance: { total: number; by_day: Record<string, number> }
-  by_facility: Record<string, { visits: number; revenue: number }>
+  by_facility: Record<string, { visits: number; revenue: number; tax?: number }>
   use: { guest: number; external: number }
   revenue: { guest: number; external: number; membership: number; external_total: number; tax_collected?: number }
   memberships: { active: number; expired: number; cancelled_amount: number; cancelled_count: number; advance_amount: number; unearned_amount: number; expiring_soon: { name: string; customer_name: string; plan_name: string; ends_on: string }[] }
@@ -3040,6 +3040,10 @@ function Report({ property, onError }: { property: string; onError: (e: string) 
     call<ReportData>("pms_master.recreation.report", { property, from_date: from, to_date: to })
       .then(setData).catch((e) => onError(serverError(e)))
   }, [property, from, to, onError])
+  const facRows = Object.entries(data?.by_facility ?? {})
+  const facTotals = facRows.reduce(
+    (a, [, f]) => ({ visits: a.visits + f.visits, revenue: a.revenue + f.revenue, tax: a.tax + (f.tax ?? 0) }),
+    { visits: 0, revenue: 0, tax: 0 })
   return (
     <Card>
       <CardContent className="space-y-4 text-sm">
@@ -3064,21 +3068,32 @@ function Report({ property, onError }: { property: string; onError: (e: string) 
         </div>
         {data && (
           <>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <Figure label={t("Visits")} value={String(data.attendance.total)} />
-              <Figure label={t("Hotel guests / outside")} value={`${data.use.guest} / ${data.use.external}`} />
-              <Figure label={t("Active memberships")} value={String(data.memberships.active)} />
-              <Figure label={t("Expired memberships")} value={String(data.memberships.expired)} />
-              <Figure label={t("Revenue from guests (folio)")} value={String(fmtMoney(data.revenue.guest))} />
-              <Figure label={t("Walk-in payments")} value={String(fmtMoney(data.revenue.external))} />
-              <Figure label={t("Membership fees")} value={String(fmtMoney(data.revenue.membership))} />
-              <Figure label={t("Outside customers in all")} value={String(fmtMoney(data.revenue.external_total))} />
+            <div className="space-y-1">
+              <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">{t("Attendance & memberships")}</p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                <Figure label={t("Visits")} value={String(data.attendance.total)} />
+                <Figure label={t("Hotel guests / outside")} value={`${data.use.guest} / ${data.use.external}`} />
+                <Figure label={t("Active memberships")} value={String(data.memberships.active)} />
+                <Figure label={t("Expired memberships")} value={String(data.memberships.expired)} />
+                <Figure label={t("Ending in 7 days")} value={String(data.memberships.expiring_soon.length)} />
+              </div>
             </div>
-            {(data.revenue.tax_collected ?? 0) > 0 && (
-              <p className="text-sm text-zinc-600">
-                {t("GST collected")}: {fmtMoney(data.revenue.tax_collected ?? 0)}
-              </p>
-            )}
+            <div className="space-y-1">
+              <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">{t("Money")}</p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                <Figure label={t("Revenue from guests (folio)")} value={String(fmtMoney(data.revenue.guest))} />
+                <Figure label={t("Walk-in cash sales")} value={String(fmtMoney(data.revenue.external))} />
+                <Figure label={t("Membership fees")} value={String(fmtMoney(data.revenue.membership))} />
+                <Figure label={t("Outside customers — total")} value={String(fmtMoney(data.revenue.external_total))} />
+                <Figure label={t("GST collected")} value={String(fmtMoney(data.revenue.tax_collected ?? 0))} />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-brand-50 px-3 py-2.5">
+              <span className="font-medium">{t("Total incl. GST")}</span>
+              <span className="text-base font-semibold tabular-nums">
+                {fmtMoney(data.revenue.guest + data.revenue.external_total + (data.revenue.tax_collected ?? 0))}
+              </span>
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -3086,17 +3101,30 @@ function Report({ property, onError }: { property: string; onError: (e: string) 
                     <th className="py-2 pr-4">{t("Facility")}</th>
                     <th className="py-2 pr-4 text-right">{t("Visits")}</th>
                     <th className="py-2 pr-4 text-right">{t("Revenue")}</th>
+                    <th className="py-2 pr-4 text-right">{t("GST")}</th>
+                    <th className="py-2 pr-4 text-right">{t("Total")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100">
-                  {Object.entries(data.by_facility).map(([name, f]) => (
+                  {facRows.map(([name, f]) => (
                     <tr key={name} className="hover:bg-zinc-50">
                       <td className="py-2.5 pr-4">{name}</td>
                       <td className="py-2.5 pr-4 text-right tabular-nums">{f.visits}</td>
                       <td className="py-2.5 pr-4 text-right tabular-nums">{fmtMoney(f.revenue)}</td>
+                      <td className="py-2.5 pr-4 text-right tabular-nums">{fmtMoney(f.tax ?? 0)}</td>
+                      <td className="py-2.5 pr-4 text-right font-medium tabular-nums">{fmtMoney(f.revenue + (f.tax ?? 0))}</td>
                     </tr>
                   ))}
                 </tbody>
+                <tfoot>
+                  <tr className="border-t border-zinc-200 font-semibold">
+                    <td className="py-2.5 pr-4">{t("Total")}</td>
+                    <td className="py-2.5 pr-4 text-right tabular-nums">{facTotals.visits}</td>
+                    <td className="py-2.5 pr-4 text-right tabular-nums">{fmtMoney(facTotals.revenue)}</td>
+                    <td className="py-2.5 pr-4 text-right tabular-nums">{fmtMoney(facTotals.tax)}</td>
+                    <td className="py-2.5 pr-4 text-right tabular-nums">{fmtMoney(facTotals.revenue + facTotals.tax)}</td>
+                  </tr>
+                </tfoot>
               </table>
             </div>
             {(data.memberships.cancelled_amount ?? 0) > 0 && (
@@ -3114,19 +3142,43 @@ function Report({ property, onError }: { property: string; onError: (e: string) 
               {t("Unearned membership income")}: {fmtMoney(data.memberships.unearned_amount)}
             </p>
           )}
-          {data.memberships.expiring_soon.length > 0 && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <p className="mb-1 text-xs font-medium uppercase tracking-wider text-zinc-400">{t("Visits by day")}</p>
+                {Object.entries(data.attendance.by_day).length ? (
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
+                        <th className="py-1.5 pr-4">{t("Day")}</th>
+                        <th className="py-1.5 pr-4 text-right">{t("Visits")}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-100">
+                      {Object.entries(data.attendance.by_day).map(([d, n]) => (
+                        <tr key={d}>
+                          <td className="py-1.5 pr-4">{d}</td>
+                          <td className="py-1.5 pr-4 text-right tabular-nums">{n}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <p className="text-sm text-zinc-500">—</p>
+                )}
+              </div>
               <div>
                 <p className="mb-1 text-xs font-medium uppercase tracking-wider text-zinc-400">{t("Ending in the next 7 days")}</p>
-                <ul className="space-y-0.5">
-                  {data.memberships.expiring_soon.map((m) => (
-                    <li key={m.name}>{m.customer_name} · {m.plan_name} · {m.ends_on}</li>
-                  ))}
-                </ul>
+                {data.memberships.expiring_soon.length ? (
+                  <ul className="space-y-0.5 text-sm">
+                    {data.memberships.expiring_soon.map((m) => (
+                      <li key={m.name}>{m.customer_name} · {m.plan_name} · {m.ends_on}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-zinc-500">—</p>
+                )}
               </div>
-            )}
-            <p className="text-xs text-zinc-400">
-              {t("Attendance by day")}: {Object.entries(data.attendance.by_day).map(([d, n]) => `${d.slice(5)} ${n}`).join(" · ") || "-"}
-            </p>
+            </div>
           </>
         )}
       </CardContent>
