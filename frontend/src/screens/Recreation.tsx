@@ -1994,6 +1994,7 @@ export default function Recreation() {
           key={therSheet === "new" ? "new" : therSheet.name}
           therapist={therSheet === "new" ? null : therSheet}
           property={property}
+          treatments={spaAll.treatments}
           onClose={() => setTherSheet(null)}
           onSaved={() => { setTherSheet(null); load() }}
         />
@@ -2056,7 +2057,7 @@ interface Booking {
 }
 interface Spa {
   treatments: { name: string; treatment_name: string; duration: number; price: number; facility: string | null; disabled: number }[]
-  therapists: { name: string; therapist_name: string; disabled: number; opens?: string | null; closes?: string | null }[]
+  therapists: { name: string; therapist_name: string; disabled: number; opens?: string | null; closes?: string | null; treatments?: string[] }[]
 }
 interface Slot { starts_at: string; ends_at: string; free: number }
 
@@ -2076,7 +2077,7 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
   const [day, setDay] = useState(() => todayPlus(0))
   const [rows, setRows] = useState<Booking[]>([])
   const [spa, setSpa] = useState<Spa>({ treatments: [], therapists: [] })
-  const [facility, setFacility] = useState(facilities.find((f) => f.status === "Open")?.name ?? facilities[0]?.name ?? "")
+  const [facility, setFacility] = useState("")
   const [treatment, setTreatment] = useState("")
   const [therapist, setTherapist] = useState("")
   const [time, setTime] = useState("10:00")
@@ -2122,6 +2123,19 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
   const bkWhoName = bkGuest ? (bkStay?.guest_name ?? "") : (bkCust ? customerLabel(bkCust) : "")
   const bkTreatObj = spa.treatments.find((x) => x.name === treatment)
   const bkTherObj = spa.therapists.find((x) => x.name === therapist)
+  // the wizard only books treatments: facilities shown are those with an
+  // enabled treatment linked; if none are linked but unlinked treatments
+  // exist, every open facility can host them
+  const bkEligible = openFacilities.filter((f) =>
+    spa.treatments.some((x) => !x.disabled && x.facility === f.name))
+  const bkFacilities = bkEligible.length ? bkEligible
+    : spa.treatments.some((x) => !x.disabled && !x.facility) ? openFacilities : bkEligible
+  const bkTreatments = facility
+    ? spa.treatments.filter((x) => !x.disabled && (x.facility === facility || !x.facility))
+    : []
+  const bkAnyMapped = spa.therapists.some((x) => (x.treatments?.length ?? 0) > 0)
+  const bkTherapists = spa.therapists.filter((x) => !x.disabled
+    && (!treatment || !bkAnyMapped || (x.treatments ?? []).includes(treatment)))
   const bkPrice = bkTreatObj ? bkTreatObj.price : (fac?.price ?? 0)
   const bkNet = bkPrice * bookPeople
   const bkRate = servicesRate ?? 0
@@ -2129,10 +2143,6 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
   const bkGross = bkNet + bkTax
   const bkFree = !!fac && ((fac.access === "Complimentary" && !treatment) || bkPrice === 0
     || (bkGuest && bkComp && fac.access === "Both"))
-  // a spa booking is a treatment booking: with treatments on offer the
-  // service step cannot be skipped with just a facility picked
-  const bkTreatmentRequired = !!fac && fac.category === "Spa"
-    && spa.treatments.some((x) => !x.disabled)
   const bkCollectEff = !editing && !bkFree && (!bkGuest || bkCollect)
   const editingPaid = editing ? !!rows.find((r) => r.name === editing)?.paid : false
   const bkCardSuffix = isCard(bkMode) && bkNetwork
@@ -2349,14 +2359,13 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
   let bkDisabledReason: string | undefined
   let bkOnContinue: (() => void) | undefined = flow.next
   if (flow.current === "service") {
-    bkContinueDisabled = !facility || (!!therapist && !treatment)
-      || (bkTreatmentRequired && !treatment)
+    bkContinueDisabled = !facility || !treatment || !therapist
     bkDisabledReason = !facility
       ? t("Choose a facility to continue.")
-      : therapist && !treatment
-        ? t("Therapist needs a treatment — pick a treatment or remove the therapist.")
-        : bkTreatmentRequired && !treatment
-          ? t("Pick a treatment to continue.")
+      : !treatment
+        ? t("Pick a treatment to continue.")
+        : !therapist
+          ? t("Pick a therapist to continue.")
           : undefined
   } else if (flow.current === "person") {
     bkContinueDisabled = !who
@@ -2431,10 +2440,10 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
             {flow.current === "service" && (
               <div className="space-y-3">
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {openFacilities.map((f) => {
+                  {bkFacilities.map((f) => {
                     const Icon = CATEGORY_ICON[f.category] ?? MapPin
                     return (
-                      <Button key={f.name} variant="ghost" onClick={() => { setFacility(f.name); setSelectedSlot(null) }}
+                      <Button key={f.name} variant="ghost" onClick={() => { setFacility(f.name); setSelectedSlot(null); setTreatment(""); setTherapist("") }}
                         className={cn(
                           "h-auto w-full justify-start rounded-xl border px-3 py-2 text-start",
                           facility === f.name
@@ -2456,7 +2465,7 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
                       </Button>
                     )
                   })}
-                  {openFacilities.length === 0 && (
+                  {bkFacilities.length === 0 && (
                     <p className="text-sm text-zinc-500">{t("Nothing to show.")}</p>
                   )}
                 </div>
@@ -2464,12 +2473,11 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
                   <Field label={t("Treatment")}>
                     <Select density="md" value={treatment} onChange={(e) => {
                       setTreatment(e.target.value)
-                      if (!e.target.value) setTherapist("")
-                      const room = spa.treatments.find((x) => x.name === e.target.value)?.facility
-                      if (room) { setFacility(room); setSelectedSlot(null) }
+                      setTherapist("")
+                      setSelectedSlot(null)
                     }}>
-                      <option value="">{t("No treatment (a session)")}</option>
-                      {spa.treatments.filter((x) => !x.disabled).map((x) => (
+                      <option value="">{t("Select")}</option>
+                      {bkTreatments.map((x) => (
                         <option key={x.name} value={x.name}>{x.treatment_name} · {x.duration} min · {fmtMoney(x.price)}</option>
                       ))}
                     </Select>
@@ -2478,7 +2486,7 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
                     <Select density="md" value={therapist} onChange={(e) => setTherapist(e.target.value)}>
                       <option value="">{t("No therapist")}</option>
                       {/* hours shown in each option label */}
-                      {spa.therapists.filter((x) => !x.disabled).map((x) => (
+                      {bkTherapists.map((x) => (
                         <option key={x.name} value={x.name}>
                           {x.therapist_name}{x.opens ? ` · ${x.opens.slice(0, 5)}–${(x.closes ?? "").slice(0, 5)}` : ""}
                         </option>
@@ -2486,8 +2494,10 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
                     </Select>
                   </Field>
                 </div>
-                {!treatment && !bkTreatmentRequired && (
-                  <p className="text-xs text-zinc-500">{t("Facility access only — no treatment selected.")}</p>
+                {!!treatment && bkTherapists.length === 0 && (
+                  <p className="text-xs font-medium text-amber-700">
+                    {t("No therapist offers this treatment yet. Add one in Facilities.")}
+                  </p>
                 )}
               </div>
             )}
@@ -3132,14 +3142,16 @@ function TreatmentSheet({ treatment, property, facilities, defaultFacility, onCl
   )
 }
 
-function TherapistSheet({ therapist, property, onClose, onSaved }: {
+function TherapistSheet({ therapist, property, treatments, onClose, onSaved }: {
   therapist: Spa["therapists"][number] | null
   property: string
+  treatments: Spa["treatments"]
   onClose: () => void
   onSaved: () => void
 }) {
   const { t } = useT()
   const [name, setName] = useState(therapist?.therapist_name ?? "")
+  const [picked, setPicked] = useState<string[]>(therapist?.treatments ?? [])
   const [opens, setOpens] = useState((therapist?.opens ?? "").slice(0, 5))
   const [closes, setCloses] = useState((therapist?.closes ?? "").slice(0, 5))
   const [busy, setBusy] = useState(false)
@@ -3153,6 +3165,7 @@ function TherapistSheet({ therapist, property, onClose, onSaved }: {
       await call("pms_master.recreation.save_therapist", {
         property, therapist_name: name.trim(), disabled, name: therapist?.name,
         opens: opens || undefined, closes: closes || undefined,
+        treatments: JSON.stringify(picked),
       })
       onSaved()
     } catch (e) {
@@ -3215,6 +3228,17 @@ function TherapistSheet({ therapist, property, onClose, onSaved }: {
         <Field label={t("Therapist name")} required>
           <Input density="md" value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
+        <fieldset className="flex flex-wrap gap-3 text-sm">
+          <legend className="mb-1 text-zinc-500">{t("Treatments offered (none ticked: any treatment)")}</legend>
+          {treatments.map((x) => (
+            <label key={x.name} className="flex items-center gap-1.5">
+              <input type="checkbox" checked={picked.includes(x.name)}
+                onChange={(e) => setPicked((cur) => e.target.checked
+                  ? [...cur, x.name] : cur.filter((y) => y !== x.name))} />
+              {x.treatment_name}
+            </label>
+          ))}
+        </fieldset>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t("Opens")}>
             <Input density="md" type="time" value={opens} onChange={(e) => setOpens(e.target.value)} />
