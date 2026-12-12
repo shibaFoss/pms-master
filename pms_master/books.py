@@ -344,7 +344,8 @@ def profit_and_loss(property: str, from_date: str, to_date: str):
 	"""A management P&L for the period, before tax: revenue by department
 	(rooms, food and beverage, banquets, other, less allowances) and
 	expenses (approved supplier bills by category on their bill date, petty
-	cash by category, cash paid out from the tills). Credit notes on
+	cash by category, cash paid out from the tills, and therapist
+	commission earned on completed recreation bookings). Credit notes on
 	closed bills count under allowances. Recreation membership sales
 	(non-cancelled) and walk-in cash visits count under other, at the
 	amount taken (no tax split is recorded for them). Not statutory
@@ -369,8 +370,11 @@ def profit_and_loss(property: str, from_date: str, to_date: str):
 	revenue = [{"key": k, "amount": rev[k]}
 	           for k in ("rooms", "fnb", "banquets", "other", "allowances")]
 	revenue_total = _r(sum(rev.values()))
+	from pms_master.recreation import commission_for_period
+	commission = commission_for_period(property, start, end)
+	commission_total = _r(sum(flt(c["amount"]) for c in commission))
 	expense_total = _r(sum(flt(b.amount) for b in bills) + sum(flt(p.amount) for p in petty)
-	                   + flt(paid_out[0]))
+	                   + flt(paid_out[0]) + commission_total)
 	return {
 		"from_date": str(start), "to_date": str(end),
 		"revenue": revenue, "revenue_total": revenue_total,
@@ -379,6 +383,9 @@ def profit_and_loss(property: str, from_date: str, to_date: str):
 		"petty_cash": [{"category": p.category, "amount": _r(p.amount),
 		                "count": int(p.vouchers)} for p in petty],
 		"paid_outs": {"amount": _r(paid_out[0]), "count": int(paid_out[1])},
+		"commission": [{"category": f"{c['therapist_name']} ({c['percent']:g}%)",
+		                "amount": _r(c["amount"])} for c in commission],
+		"commission_total": commission_total,
 		"expense_total": expense_total,
 		"net": _r(revenue_total - expense_total),
 		"tax_collected": tax_collected(property, start, end),

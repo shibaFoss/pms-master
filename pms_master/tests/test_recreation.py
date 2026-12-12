@@ -886,6 +886,31 @@ class RecreationPhaseTwoTest(RecreationBase):
 		self.assertEqual(float(rows[0]["base"]), 1500.0)
 		self.assertEqual(float(rows[0]["amount"]), 150.0)
 
+	def test_commission_flows_into_profit_and_loss(self):
+		from pms_master import books
+		room, massage, ana = self.spa()
+		recreation.save_therapist(PROP_A, "UT Ana", name=ana, commission_percent=10)
+		out = recreation.book(room.name, f"{d(1)} 10:00:00",
+		                      customer=self.customer("UT Commission P&L"),
+		                      treatment=massage, therapist=ana, collect=1)
+		# nothing earned until the service completes
+		pnl0 = books.profit_and_loss(PROP_A, TODAY, TODAY)
+		self.assertEqual(float(pnl0["commission_total"]), 0.0)
+		recreation.arrive(out["name"])
+		recreation.start_service(out["name"])
+		recreation.complete_service(out["name"])
+		pnl = books.profit_and_loss(PROP_A, TODAY, TODAY)
+		self.assertEqual(float(pnl["commission_total"]), 150.0)
+		self.assertEqual([float(c["amount"]) for c in pnl["commission"]], [150.0])
+		# the P&L line and the Recreation Report figure are the same number
+		rep = recreation.report(PROP_A, TODAY, TODAY)
+		self.assertEqual(float(rep["commission"][0]["amount"]),
+		                 float(pnl["commission_total"]))
+		# revenue counted the sale once (cash booking query), commission
+		# is only the expense side: net already reflects both via books
+		self.assertEqual(float(pnl["revenue_total"]) - float(pnl["expense_total"]),
+		                 float(pnl["net"]))
+
 	def test_pool_sessions_fill_to_capacity(self):
 		pool = frappe.get_doc({
 			"doctype": "Recreation Facility", "property": PROP_A,

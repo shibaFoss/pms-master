@@ -2194,6 +2194,34 @@ def receipt(name: str) -> dict:
 
 @frappe.whitelist()
 @require_perm("Property", "pms_report")
+def commission_for_period(property: str, start, end) -> list[dict]:
+	"""Therapist commission earned in a period: Completed bookings' net
+	price x each therapist's commission %. The one computation behind
+	both the Recreation Report figure and the Finance P&L expense line,
+	so the two can never disagree."""
+	out = []
+	for r in frappe.db.sql(
+			"""SELECT therapist, COUNT(*) AS bookings,
+			      COALESCE(SUM(price), 0) AS base
+			   FROM `tabRecreation Booking`
+			   WHERE property = %(p)s AND status = 'Completed'
+			     AND IFNULL(therapist, '') != ''
+			     AND DATE(service_completed_at) BETWEEN %(s)s AND %(e)s
+			   GROUP BY therapist""",
+			{"p": property, "s": start, "e": end}, as_dict=True):
+		pct = flt(frappe.db.get_value("Recreation Therapist", r.therapist,
+		                              "commission_percent"))
+		if pct:
+			out.append({
+				"therapist": r.therapist,
+				"therapist_name": frappe.db.get_value(
+					"Recreation Therapist", r.therapist, "therapist_name"),
+				"percent": pct, "bookings": cint(r.bookings),
+				"base": round(flt(r.base), 2),
+				"amount": round(flt(r.base) * pct / 100, 2)})
+	return out
+
+
 def report(property: str, from_date: str | None = None, to_date: str | None = None) -> dict:
 	"""Attendance, memberships, revenue by facility and by customer type,
 	and hotel-guest against outside use, for a date range (default: this
@@ -2299,26 +2327,7 @@ def report(property: str, from_date: str | None = None, to_date: str | None = No
 		     AND DATE(creation) BETWEEN %(s)s AND %(e)s""",
 		{"p": property, "s": start, "e": end})[0][0])
 	tax_collected = round(membership_tax + visit_tax + booking_tax, 2)
-	commission = []
-	for r in frappe.db.sql(
-			"""SELECT therapist, COUNT(*) AS bookings,
-			      COALESCE(SUM(price), 0) AS base
-			   FROM `tabRecreation Booking`
-			   WHERE property = %(p)s AND status = 'Completed'
-			     AND IFNULL(therapist, '') != ''
-			     AND DATE(service_completed_at) BETWEEN %(s)s AND %(e)s
-			   GROUP BY therapist""",
-			{"p": property, "s": start, "e": end}, as_dict=True):
-		pct = flt(frappe.db.get_value("Recreation Therapist", r.therapist,
-		                              "commission_percent"))
-		if pct:
-			commission.append({
-				"therapist": r.therapist,
-				"therapist_name": frappe.db.get_value(
-					"Recreation Therapist", r.therapist, "therapist_name"),
-				"percent": pct, "bookings": cint(r.bookings),
-				"base": round(flt(r.base), 2),
-				"amount": round(flt(r.base) * pct / 100, 2)})
+	commission = commission_for_period(property, start, end)
 	return {
 		"from_date": str(start), "to_date": str(end),
 		"attendance": {"total": len(visits), "by_day": dict(sorted(by_day.items()))},

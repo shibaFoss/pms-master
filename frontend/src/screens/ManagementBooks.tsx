@@ -21,6 +21,8 @@ type PnL = {
   supplier_bills: Line[]
   petty_cash: Line[]
   paid_outs: { amount: number; count: number }
+  commission: Line[]
+  commission_total: number
   expense_total: number
   net: number
   tax_collected: number
@@ -148,6 +150,7 @@ function ProfitAndLoss() {
               {data.petty_cash.map((r) => <Row key={`p-${r.category}`} label={translate(r.category ?? "")} amount={r.amount} indent />)}
               {!data.petty_cash.length ? <p className="py-1.5 pl-4 text-zinc-400">{translate("None in this period.")}</p> : null}
               {data.paid_outs.amount ? <Row label={translate("Paid outs")} amount={data.paid_outs.amount} /> : null}
+              {(data.commission ?? []).map((r) => <Row key={`c-${r.category}`} label={translate(r.category ?? "")} amount={r.amount} indent />)}
               <Row label={translate("Total expenses")} amount={data.expense_total} strong />
             </CardContent>
           </Card>
