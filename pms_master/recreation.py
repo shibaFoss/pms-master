@@ -1827,6 +1827,8 @@ def therapist_leave(therapist: str) -> list[dict]:
 	         "reason": r.reason} for r in rows]
 
 
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "pms_save_therapist")
 def save_therapist(property: str, therapist_name: str, name: str | None = None,
                    disabled: int = 0, opens: str | None = None,
                    closes: str | None = None, treatments=None,
@@ -2192,8 +2194,6 @@ def receipt(name: str) -> dict:
 	        **row, "note": row.get("note") or _("Receipt. Not a tax invoice.")}
 
 
-@frappe.whitelist()
-@require_perm("Property", "pms_report")
 def commission_for_period(property: str, start, end) -> list[dict]:
 	"""Therapist commission earned in a period: Completed bookings' net
 	price x each therapist's commission %. The one computation behind
@@ -2222,6 +2222,8 @@ def commission_for_period(property: str, start, end) -> list[dict]:
 	return out
 
 
+@frappe.whitelist()
+@require_perm("Property", "pms_report")
 def report(property: str, from_date: str | None = None, to_date: str | None = None) -> dict:
 	"""Attendance, memberships, revenue by facility and by customer type,
 	and hotel-guest against outside use, for a date range (default: this

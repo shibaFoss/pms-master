@@ -584,6 +584,14 @@ class RecreationPhaseTwoTest(RecreationBase):
 		self.assertEqual(frappe.db.get_value("Recreation Visit", visit3["name"],
 		                                      "status"), "Out")
 
+	def test_frontend_endpoints_are_whitelisted(self):
+		# direct Python calls in tests bypass the HTTP whitelist, which is
+		# how a missing decorator once shipped unnoticed: pin the registry
+		for fn in (recreation.save_therapist, recreation.report,
+		           recreation.save_treatment, recreation.book):
+			self.assertIn(fn, frappe.whitelisted)
+		self.assertNotIn(recreation.commission_for_period, frappe.whitelisted)
+
 	def test_therapist_treatment_mapping_is_enforced_when_set(self):
 		room, massage, ana = self.spa()
 		other = recreation.save_treatment(PROP_A, "UT Unmapped Massage", 45, 1100,
