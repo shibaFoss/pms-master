@@ -779,7 +779,9 @@ export default function Recreation() {
       let whoName = ""
       let outcome = ""
       let receiptName: string | null = null
-      type VisitOut = { name: string; payment_mode: string; amount: number; who: string; receipt?: string | null; collected_amount?: number; gross_amount?: number; passes?: number }
+      type VisitOut = { name: string; payment_mode: string; amount: number; who: string; receipt?: string | null; collected_amount?: number; tax_amount?: number; gross_amount?: number; passes?: number }
+      const wizRateNow = desk?.services_gst_rate ?? 0
+      const taxOnNow = (net: number) => Math.round(net * wizRateNow) / 100
       if (who.startsWith("res:")) {
         const out = await call<VisitOut>("pms_master.recreation.check_in_party", {
           facility, passes: passesNow, reservation: who.slice(4),
@@ -792,10 +794,10 @@ export default function Recreation() {
         whoName = out.who
         receiptName = out.receipt ?? null
         outcome = out.payment_mode === "Folio"
-          ? `${fmtMoney(out.amount * passesNow)} ${t("added to the folio")}`
+          ? `${fmtMoney(out.amount * passesNow + taxOnNow(out.amount * passesNow))} ${t("added to the folio")}`
           : out.payment_mode === "Cash"
             ? guestPayKind === "partial" && collect
-              ? `${fmtMoney(Number(collectAmt) || 0)} ${t("paid now by")} ${t(mode)}${wizCardSuffix} · ${fmtMoney(Math.max(out.amount * passesNow - (out.collected_amount ?? 0), 0))} ${t("added to the folio")}`
+              ? `${fmtMoney(Number(collectAmt) || 0)} ${t("paid now by")} ${t(mode)}${wizCardSuffix} · ${fmtMoney(Math.max(out.amount * passesNow + taxOnNow(out.amount * passesNow) - (Number(collectAmt) || 0), 0))} ${t("added to the folio")}`
               : `${fmtMoney(out.gross_amount ?? out.amount * passesNow)} ${t("paid now by")} ${t(mode)}${wizCardSuffix}`
             : t("Free — complimentary")
       } else if (wizCovering) {
@@ -846,8 +848,9 @@ export default function Recreation() {
       const out = await call<{ name: string; payment_mode: string; amount: number; who: string; receipt?: string | null }>(
         "pms_master.recreation.check_in_by_pass", { facility, code })
       const facName = (desk?.facilities ?? []).find((f) => f.name === facility)?.facility_name ?? facility
+      const scanRate = desk?.services_gst_rate ?? 0
       const outcome = out.payment_mode === "Folio"
-        ? `${fmtMoney(out.amount)} ${t("added to the folio")}`
+        ? `${fmtMoney(out.amount + Math.round(out.amount * scanRate) / 100)} ${t("added to the folio")}`
         : out.payment_mode === "Cash"
           ? `${fmtMoney(out.amount)} ${t("paid now by")} ${t(mode)}`
           : out.payment_mode === "Membership"
@@ -1519,7 +1522,7 @@ export default function Recreation() {
                                     placeholder={String(Math.round(wizFac.price * passesNow * (1 + wizTaxRate / 100) * 100) / 100)} />
                                 </Field>
                                 <p className="text-sm text-zinc-600">
-                                  {t("{collected} now · {remaining} added to the folio", { collected: fmtMoney(Number(collectAmt) || 0), remaining: fmtMoney(Math.max(wizFac.price * passesNow - (wizTaxRate ? Math.round(((Number(collectAmt) || 0) / (1 + wizTaxRate / 100)) * 100) / 100 : Number(collectAmt) || 0), 0)) })}
+                                  {t("{collected} now · {remaining} added to the folio", { collected: fmtMoney(Number(collectAmt) || 0), remaining: fmtMoney(Math.max(wizFac.price * passesNow + wizTaxOn(wizFac.price * passesNow) - (Number(collectAmt) || 0), 0)) })}
                                 </p>
                               </>
                             )}
