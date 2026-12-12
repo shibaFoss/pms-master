@@ -269,7 +269,10 @@ function MembershipSummary({ memberships, customer, plans, onRenew, onCancel, on
   const limitOf = (m: ActiveMembership) => membershipLimit(m, plans)
   const fmtDate = (iso: string) => {
     const d = new Date(`${iso}T00:00:00`)
-    return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+    if (Number.isNaN(d.getTime())) return iso
+    const opts: Intl.DateTimeFormatOptions = d.getFullYear() === new Date().getFullYear()
+      ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" }
+    return d.toLocaleDateString(undefined, opts)
   }
   const usedUp = (m: ActiveMembership) =>
     m.status === "Active" && m.paid && m.starts_on <= today && m.ends_on >= today && isExhaustedM(m, plans)
@@ -320,56 +323,56 @@ function MembershipSummary({ memberships, customer, plans, onRenew, onCancel, on
                   {g.key === "past" && <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600">{m.status === "Active" ? t("Expired") : t(m.status)}</span>}
                   <span className="ms-auto text-sm font-semibold tabular-nums">{fmtMoney(m.amount)}</span>
                 </div>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div className="flex flex-wrap gap-x-5 gap-y-2">
                   <div className="min-w-0">
                     <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">{t("Valid")}</p>
-                    <p className="mt-0.5 text-xs font-medium">{fmtDate(m.starts_on)} – {fmtDate(m.ends_on)}</p>
+                    <p className="mt-0.5 whitespace-nowrap text-xs font-medium">{fmtDate(m.starts_on)} – {fmtDate(m.ends_on)}</p>
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">{t("Visits used")}</p>
-                    <p className="mt-0.5 text-xs font-medium tabular-nums">{limit ? `${m.visits_used} / ${limit}` : t("Unlimited")}</p>
+                    <p className="mt-0.5 whitespace-nowrap text-xs font-medium tabular-nums">{limit ? `${m.visits_used} / ${limit}` : t("Unlimited")}</p>
                   </div>
                   {planPeriod && (
                     <div className="min-w-0">
                       <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">{t("Period")}</p>
-                      <p className="mt-0.5 text-xs font-medium">{t(planPeriod)}</p>
+                      <p className="mt-0.5 whitespace-nowrap text-xs font-medium">{t(planPeriod)}</p>
                     </div>
                   )}
                 </div>
                 {hasActions && (
-                  <div className="flex flex-wrap gap-1 border-t border-zinc-100 pt-2">
+                  <div className="flex gap-1 border-t border-zinc-100 pt-2">
                     {onRenew && m.status !== "Cancelled" && (
-                      <Button variant="ghost" size="sm" onClick={() => onRenew(m)}>
+                      <Button variant="ghost" size="sm" className="min-w-0 flex-1 whitespace-nowrap px-1.5" onClick={() => onRenew(m)}>
                         <RefreshCw className="size-4" aria-hidden />{t("Renew")}
                       </Button>
                     )}
                     {onUpgrade && m.status === "Active" && (
-                      <Button variant="ghost" size="sm" onClick={() => onUpgrade(m)}>
+                      <Button variant="ghost" size="sm" className="min-w-0 flex-1 whitespace-nowrap px-1.5" onClick={() => onUpgrade(m)}>
                         <TrendingUp className="size-4" aria-hidden />{t("Upgrade")}
                       </Button>
                     )}
                     {onCancel && m.status === "Active" && (
-                      <Button variant="ghost" size="sm" className="text-danger" onClick={() => onCancel(m)}>
+                      <Button variant="ghost" size="sm" className="min-w-0 flex-1 whitespace-nowrap px-1.5 text-danger" onClick={() => onCancel(m)}>
                         <Ban className="size-4" aria-hidden />{t("Cancel")}
                       </Button>
                     )}
                     {onFreeze && m.status === "Active" && !(m.frozen_until && m.frozen_until >= today) && (
-                      <Button variant="ghost" size="sm" onClick={() => onFreeze(m)}>
+                      <Button variant="ghost" size="sm" className="min-w-0 flex-1 whitespace-nowrap px-1.5" onClick={() => onFreeze(m)}>
                         <Snowflake className="size-4" aria-hidden />{t("Freeze")}
                       </Button>
                     )}
                     {onUnfreeze && m.frozen_until && m.frozen_until >= today && (
-                      <Button variant="ghost" size="sm" onClick={() => onUnfreeze(m)}>
+                      <Button variant="ghost" size="sm" className="min-w-0 flex-1 whitespace-nowrap px-1.5" onClick={() => onUnfreeze(m)}>
                         <Play className="size-4" aria-hidden />{t("Unfreeze")}
                       </Button>
                     )}
                     {onTransfer && m.status === "Active" && (
-                      <Button variant="ghost" size="sm" onClick={() => onTransfer(m)}>
+                      <Button variant="ghost" size="sm" className="min-w-0 flex-1 whitespace-nowrap px-1.5" onClick={() => onTransfer(m)}>
                         <ArrowRightLeft className="size-4" aria-hidden />{t("Transfer")}
                       </Button>
                     )}
                     {onRefund && m.paid && !m.refunded && (
-                      <Button variant="ghost" size="sm" className="text-danger" onClick={() => onRefund(m)}>
+                      <Button variant="ghost" size="sm" className="min-w-0 flex-1 whitespace-nowrap px-1.5 text-danger" onClick={() => onRefund(m)}>
                         <Undo2 className="size-4" aria-hidden />{t("Refund")}
                       </Button>
                     )}
@@ -406,6 +409,7 @@ function SellMembershipForm({ customers, plans, memberships, facilities, payMode
   const [reference, setReference] = useState("")
   const [sellStart, setSellStart] = useState(todayPlus(0))
   const [busy, setBusy] = useState(false)
+  const [soldMsg, setSoldMsg] = useState(false)
   const [err, setErr] = useState("")
 
   const enabledPlans = plans.filter((pl) => !pl.disabled)
@@ -434,6 +438,7 @@ function SellMembershipForm({ customers, plans, memberships, facilities, payMode
 
   async function sell() {
     setBusy(true)
+    setSoldMsg(false)
     setErr("")
     const refValue = reference.trim()
     try {
@@ -448,6 +453,7 @@ function SellMembershipForm({ customers, plans, memberships, facilities, payMode
       setReference("")
       setPlanSel("")
       setSellStart(todayPlus(0))
+      setSoldMsg(true)
       onSold(out.receipt ?? out.name, {
         customerLabel: selectedCustomer ? customerLabel(selectedCustomer) : customer,
         planLabel: selectedPlan ? `${selectedPlan.plan_name} · ${t(selectedPlan.period)}` : planNow,
@@ -530,6 +536,11 @@ function SellMembershipForm({ customers, plans, memberships, facilities, payMode
           onChange={(e) => setReference(e.target.value)}
           placeholder={mode === "Cash" ? t("Remark (optional)") : t("Card slip / transfer ref (optional)")} />
       </Field>
+      {soldMsg && (
+        <p className="flex items-center gap-1.5 text-sm font-medium text-emerald-700">
+          <CheckCircle2 className="size-4 shrink-0" aria-hidden />{t("Membership sold")}
+        </p>
+      )}
       <Button variant="solid" disabled={busy || !customer || !planNow || blockers.length > 0 || !!cardBad}
         onClick={sell}>
         <CreditCard className="size-4" aria-hidden />
@@ -640,11 +651,7 @@ export default function Recreation() {
     setBusy(true)
     setError("")
     try {
-      const out = await run() as { receipt?: string | null } | undefined
-      if (out && typeof out === "object" && out.receipt) {
-        setReceipt(out.receipt)
-        setSaleInfo(null)
-      }
+      await run()
       load()
     } catch (e) {
       setError(serverError(e))
@@ -1066,14 +1073,13 @@ export default function Recreation() {
       {tab === "bookings" && desk && (
         <Bookings property={property} facilities={desk.facilities} stays={stays}
           customers={desk.customers} memberships={desk.memberships ?? []}
-          admin={admin} onError={setError} onReceipt={setReceipt} />
+          admin={admin} onError={setError} />
       )}
       {tab === "members" && desk && (
         <Members customers={desk.customers} property={property} plans={desk.plans} servicesRate={desk.services_gst_rate}
           memberships={desk.memberships ?? []} facilities={desk.facilities} payModes={payModes}
           customer={customer} onCustomerChange={setCustomer}
-          onError={setError} onReceipt={setReceipt} onChanged={load}
-          onSoldReceipt={(name, info) => { setReceipt(name); setSaleInfo(info); load() }} />
+          onError={setError} onReceipt={setReceipt} onChanged={load} />
       )}
       {tab === "report" && <Report property={property} onError={setError} />}
       {tab === "facilities" && admin && (
@@ -1440,28 +1446,28 @@ export default function Recreation() {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-zinc-200 bg-zinc-50 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
-                        <th className="px-3 py-2">{t("Facility")}</th>
-                        <th className="px-3 py-2">{t("Person")}</th>
-                        <th className="px-3 py-2 text-right">{t("Passes")}</th>
-                        <th className="px-3 py-2 text-right">{t("Charge")}</th>
-                        <th className="px-3 py-2 text-right">{t("GST")}</th>
-                        <th className="px-3 py-2 text-right">{t("Total")}</th>
+                        <th className="px-3 py-2 whitespace-nowrap">{t("Facility")}</th>
+                        <th className="px-3 py-2 whitespace-nowrap">{t("Person")}</th>
+                        <th className="px-3 py-2 text-right whitespace-nowrap">{t("Passes")}</th>
+                        <th className="px-3 py-2 text-right whitespace-nowrap">{t("Charge")}</th>
+                        <th className="px-3 py-2 text-right whitespace-nowrap">{t("GST")}</th>
+                        <th className="px-3 py-2 text-right whitespace-nowrap">{t("Total")}</th>
                       </tr>
                     </thead>
                     <tbody>
                       <tr>
-                        <td className="px-3 py-2.5 font-medium">{wizFac.facility_name}</td>
+                        <td className="px-3 py-2.5 font-medium whitespace-nowrap">{wizFac.facility_name}</td>
                         <td className="px-3 py-2.5">
                           {guest ? (wizGuestName || who.slice(4)) : (wizCustName ? customerLabel(wizCustName) : "")}
                         </td>
-                        <td className="px-3 py-2.5 text-right tabular-nums">{passesNow}</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">{passesNow}</td>
                         <td className="px-3 py-2.5 text-right tabular-nums">
                           {wizCovering
                             ? `${t("Covered by")} ${wizCovering.plan_name}`
                             : wizFree ? t("Free — complimentary") : fmtMoney(wizNet)}
                         </td>
                         <td className="px-3 py-2.5 text-right tabular-nums">{wizGstAmt ? fmtMoney(wizGstAmt) : "-"}</td>
-                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{wizFree ? "-" : fmtMoney(wizTotalAmt)}</td>
+                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums whitespace-nowrap">{wizFree ? "-" : fmtMoney(wizTotalAmt)}</td>
                       </tr>
                     </tbody>
                   </table>
@@ -1633,25 +1639,27 @@ export default function Recreation() {
                   <CheckCircle2 className="size-5 text-emerald-600" aria-hidden />
                   {t("Checked in")}
                 </div>
-                <div className="space-y-1 rounded-xl border border-zinc-200 px-3 py-2 text-sm">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-zinc-500">{t("Person")}</span>
-                    <span className="text-right font-medium">{result.who}</span>
+                <div className="space-y-1.5 rounded-xl border border-zinc-200 px-3 py-2 text-sm">
+                  <div className="flex flex-wrap gap-x-5 gap-y-1">
+                    <span>
+                      <span className="text-zinc-400">{t("Person")} </span>
+                      <span className="font-medium">{result.who}</span>
+                    </span>
+                    <span>
+                      <span className="text-zinc-400">{t("Facility")} </span>
+                      <span className="font-medium">{result.facility}</span>
+                    </span>
+                    {(result.passes ?? 1) > 1 && (
+                      <span>
+                        <span className="text-zinc-400">{t("Passes")} </span>
+                        <span className="font-medium tabular-nums">{result.passes}</span>
+                      </span>
+                    )}
                   </div>
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-zinc-500">{t("Facility")}</span>
-                    <span className="text-right font-medium">{result.facility}</span>
-                  </div>
-                  {(result.passes ?? 1) > 1 && (
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="text-zinc-500">{t("Passes")}</span>
-                      <span className="text-right font-medium">{result.passes}</span>
-                    </div>
-                  )}
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-zinc-500">{t("Charge")}</span>
-                    <span className="text-right font-medium">{result.outcome}</span>
-                  </div>
+                  <p>
+                    <span className="text-zinc-400">{t("Charge")} </span>
+                    <span className="font-medium">{result.outcome}</span>
+                  </p>
                 </div>
                 {result.receipt && (
                   <Button variant="outline" onClick={() => setReceipt(result.receipt!)}>
@@ -1674,13 +1682,13 @@ export default function Recreation() {
                 <li key={g.key} className="flex items-center justify-between gap-2 rounded-xl border border-zinc-200 px-3 py-2 text-sm">
                   <div className="min-w-0">
                     <div className="truncate font-medium">{g.who}{g.visits.length > 1 ? ` ×${g.visits.length}` : ""}</div>
-                    <div className="text-zinc-500">
+                    <div className="truncate text-zinc-500">
                       {g.facility_name} · {g.payment_mode}{g.amount ? ` · ${fmtMoney(g.amount)}` : ""}
                       {g.stale && <span className="font-medium text-amber-700"> · {t("Still open")}</span>}
                     </div>
                   </div>
                   {g.visits.length > 1 ? (
-                    <Button variant="outline" size="sm" disabled={busy}
+                    <Button variant="outline" size="sm" className="shrink-0" disabled={busy}
                       onClick={() => act(async () => {
                         for (const gv of g.visits) {
                           await call("pms_master.recreation.check_out", { visit: gv.name })
@@ -1690,7 +1698,7 @@ export default function Recreation() {
                       {t("Check out all")}
                     </Button>
                   ) : (
-                    <Button variant="outline" size="sm" disabled={busy}
+                    <Button variant="outline" size="sm" className="shrink-0" disabled={busy}
                       onClick={() => act(() => call("pms_master.recreation.check_out", { visit: g.visits[0].name }))}>
                       <LogOut className="size-4" aria-hidden />
                       {t("Check out")}
@@ -1754,7 +1762,7 @@ interface Slot { starts_at: string; ends_at: string; free: number }
 
 /** Spa treatments (a therapist in a treatment room) and pool / court
  *  sessions. The server refuses a double booking. */
-function Bookings({ property, facilities, stays, customers, memberships, admin, onError, onReceipt }: {
+function Bookings({ property, facilities, stays, customers, memberships, admin, onError }: {
   property: string
   facilities: Facility[]
   stays: Stay[]
@@ -1762,7 +1770,6 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
   memberships: ActiveMembership[]
   admin: boolean
   onError: (e: string) => void
-  onReceipt: (name: string) => void
 }) {
   const { t } = useT()
   const [day, setDay] = useState(() => todayPlus(0))
@@ -1804,8 +1811,7 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
   async function run(fn: () => Promise<unknown>) {
     onError("")
     try {
-      const out = await fn() as { receipt?: string | null } | undefined
-      if (out?.receipt) onReceipt(out.receipt)
+      await fn()
       load()
     } catch (e) {
       onError(serverError(e))
@@ -1994,7 +2000,7 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
                 <li key={b.name} className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 py-2.5 text-sm last:border-0">
                   <div className="min-w-0">
                     <div className="font-medium">{b.starts_at.slice(11, 16)}-{b.ends_at.slice(11, 16)} · {b.who}</div>
-                    <div className="truncate text-zinc-500">
+                    <div className="text-zinc-500">
                       {b.facility_name}
                       {b.treatment ? ` · ${spa.treatments.find((x) => x.name === b.treatment)?.treatment_name ?? b.treatment}` : ""}
                       {b.therapist ? ` · ${spa.therapists.find((x) => x.name === b.therapist)?.therapist_name ?? b.therapist}` : ""}
@@ -2002,7 +2008,7 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
                     </div>
                   </div>
                   {b.status === "Booked" && (
-                    <span className="flex flex-wrap gap-1">
+                    <span className="flex shrink-0 gap-1">
                       <Button variant="ghost" size="sm" onClick={() => startEdit(b)}>
                         <Pencil className="size-4" aria-hidden />{t("Edit")}
                       </Button>
@@ -2038,11 +2044,11 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
                     <div className="min-w-0">
                       <span className="font-medium">{x.treatment_name}</span>
                       {!!x.disabled && <span className="ms-2 text-xs font-medium text-amber-700">{t("Disabled")}</span>}
-                      <div className="truncate text-xs text-zinc-500">
+                      <div className="text-xs text-zinc-500">
                         {x.duration} min · {fmtMoney(x.price)}{x.facility ? ` · ${facilities.find((f) => f.name === x.facility)?.facility_name ?? x.facility}` : ""}
                       </div>
                     </div>
-                    <span className="flex flex-wrap gap-1">
+                    <span className="flex shrink-0 gap-1">
                       <Button variant="ghost" size="sm" onClick={() => {
                         setEditingTreatment(x.name)
                         setNewTreatment(x.treatment_name)
@@ -2098,7 +2104,7 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
                       <span className="font-medium">{x.therapist_name}</span>
                       {!!x.disabled && <span className="ms-2 text-xs font-medium text-amber-700">{t("Disabled")}</span>}
                     </div>
-                    <span className="flex flex-wrap gap-1">
+                    <span className="flex shrink-0 gap-1">
                       <Button variant="ghost" size="sm" onClick={() => {
                         setEditingTherapist(x.name)
                         setNewTherapist(x.therapist_name)
@@ -2160,7 +2166,7 @@ interface Ledger { full_name: string; entries: LedgerRow[]; charged: number; pai
 
 /** One member: their QR pass, renewal and the membership ledger. */
 function Members({ customers, property, plans, memberships, facilities, payModes, customer,
-  onCustomerChange, onError, onReceipt, onChanged, onSoldReceipt, servicesRate }: {
+  onCustomerChange, onError, onReceipt, onChanged, servicesRate }: {
   customers: Customer[]
   property: string
   facilities: Facility[]
@@ -2173,7 +2179,6 @@ function Members({ customers, property, plans, memberships, facilities, payModes
   onError: (e: string) => void
   onReceipt: (name: string) => void
   onChanged?: () => void
-  onSoldReceipt?: (name: string, info: SaleInfo) => void
 }) {
   const { t } = useT()
   const [ledger, setLedger] = useState<Ledger | null>(null)
@@ -2315,6 +2320,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
   }
 
   const actionPanelRef = useRef<HTMLDivElement>(null)
+  const sellSectionRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (renewTarget || freezeTarget || transferTarget || refundTarget || upTarget) {
       actionPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })
@@ -2339,12 +2345,11 @@ function Members({ customers, property, plans, memberships, facilities, payModes
     if (!renewTarget) return
     setRenewBusy(true)
     try {
-      const out = await call<{ receipt?: string }>("pms_master.recreation.renew_membership", {
+      await call("pms_master.recreation.renew_membership", {
         membership: renewTarget.name, mode: renewMode,
         ...(renewReference.trim() ? { payment_reference: renewReference.trim() } : {}),
         ...cardArgs(renewMode, renewNetwork, renewLast4),
       })
-      if (out.receipt) onReceipt(out.receipt)
       setRenewTarget(null)
       load()
       onChanged?.()
@@ -2412,12 +2417,11 @@ function Members({ customers, property, plans, memberships, facilities, payModes
     if (!refundTarget) return
     setRefundBusy(true)
     try {
-      const out = await call<{ receipt?: string }>("pms_master.recreation.refund_membership", {
+      await call("pms_master.recreation.refund_membership", {
         membership: refundTarget.name, mode: refundMode,
         ...(refundReference.trim() ? { payment_reference: refundReference.trim() } : {}),
         ...cardArgs(refundMode, refundNetwork, refundLast4),
       })
-      if (out.receipt) onReceipt(out.receipt)
       setRefundTarget(null)
       load()
       onChanged?.()
@@ -2447,12 +2451,11 @@ function Members({ customers, property, plans, memberships, facilities, payModes
     if (!upTarget || !upPlanId) return
     setUpBusy(true)
     try {
-      const out = await call<{ receipt?: string }>("pms_master.recreation.upgrade_membership", {
+      await call("pms_master.recreation.upgrade_membership", {
         membership: upTarget.name, new_plan: upPlanId, mode: upMode,
         ...(upReference.trim() ? { payment_reference: upReference.trim() } : {}),
         ...cardArgs(upMode, upNetwork, upLast4),
       })
-      if (out.receipt) onReceipt(out.receipt)
       setUpTarget(null)
       load()
       onChanged?.()
@@ -2526,7 +2529,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                   {memberShown.map((c) => (
                     <th key={c.id} className={`py-2 pr-4${["price", "visits", "visits_left", "paid", "count"].includes(c.id) ? " text-right" : ""}`}>{t(c.label)}</th>
                   ))}
-                  <th className="py-2 pr-4"><span className="sr-only">{t("Edit")}</span></th>
+                  <th className="sticky right-0 border-l border-zinc-100 bg-white py-2 pr-4 pl-2"><span className="sr-only">{t("Edit")}</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
@@ -2543,7 +2546,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                     {!hiddenMemberCols.has("paid") && <td className="py-2.5 pr-4 text-right tabular-nums">{paidOf(c.name) ? fmtMoney(paidOf(c.name)) : "-"}</td>}
                     {!hiddenMemberCols.has("since") && <td className="whitespace-nowrap py-2.5 pr-4 text-zinc-500">{(c.creation || "").slice(0, 10) || "-"}</td>}
                     {!hiddenMemberCols.has("count") && <td className="py-2.5 pr-4 text-right tabular-nums">{countOf(c.name)}</td>}
-                    <td className="py-2.5 pr-4 text-right">
+                    <td className="sticky right-0 border-l border-zinc-100 bg-inherit py-2.5 pr-4 pl-2 text-right">
                       <Button variant="ghost"
                         onClick={() => { onCustomerChange(c.name); setPanelOpen(true) }}>
                         <Pencil className="size-4" aria-hidden />{t("Edit")}
@@ -2653,6 +2656,11 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                   {t("Edit customer")}
                 </Button>
               )}
+              <Button variant="outline"
+                onClick={() => sellSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+                <CreditCard className="size-4" aria-hidden />
+                {t("Sell membership")}
+              </Button>
             </div>
             {pass && (
               <div className="flex items-start gap-4 rounded-xl border border-zinc-200 px-3 py-3">
@@ -2720,7 +2728,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                 </Field>
                 <div className="flex gap-2">
                   <Button variant="ghost" size="sm" onClick={() => setRenewTarget(null)}>
-                    {t("Cancel")}
+                    <X className="size-4" aria-hidden />{t("Cancel")}
                   </Button>
                   <Button size="sm" disabled={renewBusy || !!cardProblem(renewMode, renewNetwork, renewLast4)}
                     onClick={confirmRenew}>
@@ -2740,7 +2748,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                 {t("Entry pauses until this date. The end date extends by the frozen days.")}
               </p>
               <div className="flex gap-2">
-                <Button variant="ghost" size="sm" onClick={() => setFreezeTarget(null)}>{t("Cancel")}</Button>
+                <Button variant="ghost" size="sm" onClick={() => setFreezeTarget(null)}><X className="size-4" aria-hidden />{t("Cancel")}</Button>
                 <Button size="sm" disabled={freezeBusy || !freezeUntil} onClick={confirmFreeze}>
                   <Snowflake className="size-4" aria-hidden />{t("Freeze")}
                 </Button>
@@ -2759,7 +2767,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
               </Select>
               <p className="text-xs text-zinc-500">{t("Usage history stays with the original customer.")}</p>
               <div className="flex gap-2">
-                <Button variant="ghost" size="sm" onClick={() => setTransferTarget(null)}>{t("Cancel")}</Button>
+                <Button variant="ghost" size="sm" onClick={() => setTransferTarget(null)}><X className="size-4" aria-hidden />{t("Cancel")}</Button>
                 <Button size="sm" disabled={transferBusy || !transferCustId} onClick={confirmTransfer}>
                   <ArrowRightLeft className="size-4" aria-hidden />{t("Transfer")}
                 </Button>
@@ -2789,7 +2797,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                   placeholder={refundMode === "Cash" ? t("Remark (optional)") : t("Card slip / transfer ref (optional)")} />
               </Field>
               <div className="flex gap-2">
-                <Button variant="ghost" size="sm" onClick={() => setRefundTarget(null)}>{t("Cancel")}</Button>
+                <Button variant="ghost" size="sm" onClick={() => setRefundTarget(null)}><X className="size-4" aria-hidden />{t("Cancel")}</Button>
                 <Button variant="danger" size="sm" disabled={refundBusy || !!cardProblem(refundMode, refundNetwork, refundLast4)}
                   onClick={confirmRefund}>
                   <Undo2 className="size-4" aria-hidden />{t("Refund")}
@@ -2832,7 +2840,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                   placeholder={upMode === "Cash" ? t("Remark (optional)") : t("Card slip / transfer ref (optional)")} />
               </Field>
               <div className="flex gap-2">
-                <Button variant="ghost" size="sm" onClick={() => setUpTarget(null)}>{t("Cancel")}</Button>
+                <Button variant="ghost" size="sm" onClick={() => setUpTarget(null)}><X className="size-4" aria-hidden />{t("Cancel")}</Button>
                 <Button size="sm" disabled={upBusy || !upPlanId || !!cardProblem(upMode, upNetwork, upLast4)}
                   onClick={confirmUpgrade}>
                   <TrendingUp className="size-4" aria-hidden />{t("Upgrade")}
@@ -2841,7 +2849,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
             </div>
           )}
             </div>
-          <div className="space-y-2 border-t border-zinc-100 pt-3">
+          <div ref={sellSectionRef} className="scroll-mt-4 space-y-2 border-t border-zinc-100 pt-3">
             <h3 className="text-sm font-semibold">{t("Sell membership")}</h3>
             <SellMembershipForm
               servicesRate={servicesRate}
@@ -2851,7 +2859,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
               facilities={facilities}
               payModes={payModes}
               customer={customer}
-              onSold={(name, info) => { onSoldReceipt?.(name, info); load() }}
+              onSold={() => load()}
             />
           </div>
         </div>
@@ -3453,7 +3461,9 @@ function ReceiptSheet({ name, sale, onClose }: { name: string; sale: SaleInfo | 
         <div className="flex items-center justify-between">
           <span />
           <div className="flex gap-2">
-            <Button variant="outline" onClick={onClose}>{t("Close")}</Button>
+            <Button variant="outline" onClick={onClose}>
+              <X className="size-4" aria-hidden />{t("Close")}
+            </Button>
             <Button onClick={() => window.print()}>
               <Printer className="size-4" aria-hidden />{t("Print")}
             </Button>
