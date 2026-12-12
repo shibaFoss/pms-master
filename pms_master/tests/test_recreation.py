@@ -608,6 +608,112 @@ class RecreationPhaseTwoTest(RecreationBase):
 		                      treatment=other, therapist=bob)
 		self.assertEqual(ok2["name"], ok2["bookings"][0])
 
+	def test_service_therapist_required_and_buffers(self):
+		room, massage, ana = self.spa()
+		needed = recreation.save_treatment(
+			PROP_A, "UT Needed Therapist", 60, 1500, room.name,
+			therapist_required=1, prep_minutes=10, cleanup_minutes=10)["name"]
+		with self.assertRaisesRegex(frappe.ValidationError, "needs a therapist"):
+			recreation.book(room.name, f"{d(1)} 10:00:00",
+			                customer=self.customer("UT NoTherapist"),
+			                treatment=needed)
+		first = recreation.book(room.name, f"{d(1)} 10:00:00",
+		                        customer=self.customer("UT Buffered"),
+		                        treatment=needed, therapist=ana)
+		self.assertEqual(first["ends_at"], f"{d(1)} 11:00:00")
+		# cleanup blocks the room until 11:10, prep blocks from 09:50
+		bob = recreation.save_therapist(PROP_A, "UT Bob")["name"]
+		with self.assertRaisesRegex(frappe.ValidationError, "fully booked"):
+			recreation.book(room.name, f"{d(1)} 11:05:00",
+			                customer=self.customer("UT TooSoon"),
+			                treatment=massage, therapist=bob)
+		ok = recreation.book(room.name, f"{d(1)} 11:10:00",
+		                     customer=self.customer("UT JustInTime"),
+		                     treatment=massage, therapist=bob)
+		self.assertEqual(ok["name"], ok["bookings"][0])
+
+	def test_therapist_working_days_and_breaks(self):
+		room, massage, ana = self.spa()
+		wd = frappe.utils.getdate(d(1)).weekday()
+		others = ",".join(str(x) for x in range(7) if x != wd)
+		recreation.save_therapist(PROP_A, "UT Ana", name=ana, working_days=others)
+		with self.assertRaisesRegex(frappe.ValidationError, "does not work"):
+			recreation.book(room.name, f"{d(1)} 10:00:00",
+			                customer=self.customer("UT OffDay"),
+			                treatment=massage, therapist=ana)
+		recreation.save_therapist(PROP_A, "UT Ana", name=ana,
+		                          working_days="0,1,2,3,4,5,6", breaks="10:30-10:45")
+		with self.assertRaisesRegex(frappe.ValidationError, "on a break"):
+			recreation.book(room.name, f"{d(1)} 10:00:00",
+			                customer=self.customer("UT BreakTime"),
+			                treatment=massage, therapist=ana)
+
+	def test_booking_modes_and_operating_days(self):
+		room, massage, ana = self.spa()
+		# appointment-only facility refuses a plain session booking
+		recreation.save_facility(PROP_A, room.facility_name, category="Spa",
+		                         capacity=1, access="Paid", price=0, status="Open",
+		                         opens="09:00:00", closes="21:00:00",
+		                         name=room.name, booking_mode="Appointment")
+		with self.assertRaisesRegex(frappe.ValidationError, "appointments only"):
+			recreation.book(room.name, f"{d(1)} 10:00:00",
+			                customer=self.customer("UT SessionOnly"))
+		with self.assertRaisesRegex(frappe.ValidationError, "appointments only"):
+			recreation.check_in(room.name, customer=self.customer("UT WalkInSpa"))
+		# timed-session-only facility refuses a treatment booking
+		pool = frappe.get_doc({
+			"doctype": "Recreation Facility", "property": PROP_A,
+			"facility_name": "UT Session Pool", "category": "Pool", "capacity": 4,
+			"access": "Both", "price": 300, "status": "Open",
+			"opens": "07:00:00", "closes": "21:00:00", "slot_minutes": 60,
+			"booking_mode": "Timed Session",
+		}).insert(ignore_permissions=True)
+		with self.assertRaisesRegex(frappe.ValidationError, "timed sessions only"):
+			recreation.book(pool.name, f"{d(1)} 10:00:00",
+			                customer=self.customer("UT TreatPool"),
+			                treatment=massage)
+		# operating days: exclude the booking weekday
+		wd = frappe.utils.getdate(d(1)).weekday()
+		others = ",".join(str(x) for x in range(7) if x != wd)
+		recreation.save_facility(PROP_A, pool.facility_name, category="Pool",
+		                         capacity=4, access="Both", price=300, status="Open",
+		                         opens="07:00:00", closes="21:00:00", slot_minutes=60,
+		                         name=pool.name, booking_mode="Hybrid",
+		                         operating_days=others)
+		with self.assertRaisesRegex(frappe.ValidationError, "closed on that day"):
+			recreation.book(pool.name, f"{d(1)} 10:00:00",
+			                customer=self.customer("UT ClosedDay"))
+		self.assertEqual(recreation.slots(pool.name, d(1)), [])
+
+	def test_undo_arrival_restores_membership_credit(self):
+		plan = recreation.save_plan(PROP_A, "UT Credit Gym", "Month", 800,
+		                            visit_limit=2, facilities=[self.gym.name])["name"]
+		who = self.customer("UT Credit")
+		recreation.sell_membership(who, plan, starts_on=TODAY)
+		out = recreation.book(self.gym.name, f"{d(1)} 10:00:00", customer=who,
+		                      ends_at=f"{d(1)} 11:00:00")
+		visit = recreation.arrive(out["name"])
+		self.assertEqual(visit["payment_mode"], "Membership")
+		mem = frappe.db.get_value("Recreation Membership",
+		                          filters={"customer": who}, fieldname="visits_used")
+		self.assertEqual(mem, 1)
+		recreation.undo_arrival(out["name"])
+		mem = frappe.db.get_value("Recreation Membership",
+		                          filters={"customer": who}, fieldname="visits_used")
+		self.assertEqual(mem, 0)
+		# arrive again and complete: credit stays consumed
+		visit2 = recreation.arrive(out["name"])
+		recreation.start_service(out["name"])
+		self.assertEqual(frappe.db.get_value("Recreation Booking", out["name"],
+		                                      "status"), "In Progress")
+		done = recreation.complete_service(out["name"])
+		self.assertEqual(done["status"], "Completed")
+		self.assertEqual(frappe.db.get_value("Recreation Visit", visit2["name"],
+		                                      "status"), "Out")
+		mem = frappe.db.get_value("Recreation Membership",
+		                          filters={"customer": who}, fieldname="visits_used")
+		self.assertEqual(mem, 1)
+
 	def test_pool_sessions_fill_to_capacity(self):
 		pool = frappe.get_doc({
 			"doctype": "Recreation Facility", "property": PROP_A,

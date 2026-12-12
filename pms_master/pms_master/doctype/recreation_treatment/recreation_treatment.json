@@ -9,7 +9,13 @@
   "duration",
   "price",
   "facility",
-  "disabled"
+  "disabled",
+  "category",
+  "description",
+  "therapist_required",
+  "prep_minutes",
+  "cleanup_minutes",
+  "max_people"
  ],
  "fields": [
   {
@@ -51,6 +57,43 @@
    "fieldname": "disabled",
    "fieldtype": "Check",
    "label": "Disabled"
+  },
+  {
+   "fieldname": "category",
+   "fieldtype": "Data",
+   "label": "Category"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  },
+  {
+   "fieldname": "therapist_required",
+   "fieldtype": "Check",
+   "label": "Therapist Required",
+   "default": "0"
+  },
+  {
+   "fieldname": "prep_minutes",
+   "fieldtype": "Int",
+   "label": "Preparation Minutes",
+   "default": "0",
+   "description": "Room/therapist blocked this long before the appointment."
+  },
+  {
+   "fieldname": "cleanup_minutes",
+   "fieldtype": "Int",
+   "label": "Cleanup Minutes",
+   "default": "0",
+   "description": "Room/therapist blocked this long after the appointment."
+  },
+  {
+   "fieldname": "max_people",
+   "fieldtype": "Int",
+   "label": "Maximum Participants",
+   "default": "0",
+   "description": "0 = facility capacity decides."
   }
  ],
  "links": [],

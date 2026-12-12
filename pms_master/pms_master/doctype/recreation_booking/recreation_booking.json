@@ -22,7 +22,9 @@
   "payment_mode",
   "tax_amount",
   "refunded",
-  "collected_amount"
+  "collected_amount",
+  "service_started_at",
+  "service_completed_at"
  ],
  "fields": [
   {
@@ -98,7 +100,7 @@
    "fieldname": "status",
    "fieldtype": "Select",
    "label": "Status",
-   "options": "Booked\nArrived\nCancelled\nNo Show",
+   "options": "Booked\nArrived\nCancelled\nNo Show\nIn Progress\nCompleted",
    "default": "Booked",
    "in_list_view": 1,
    "in_standard_filter": 1
@@ -143,6 +145,16 @@
    "fieldtype": "Currency",
    "label": "Collected Amount",
    "default": "0"
+  },
+  {
+   "fieldname": "service_started_at",
+   "fieldtype": "Datetime",
+   "label": "Service Started At"
+  },
+  {
+   "fieldname": "service_completed_at",
+   "fieldtype": "Datetime",
+   "label": "Service Completed At"
   }
  ],
  "links": [],

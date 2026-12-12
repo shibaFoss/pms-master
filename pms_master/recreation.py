@@ -30,6 +30,27 @@ from pms_master.authz import require_perm
 CATEGORIES = ("Gym", "Pool", "Spa", "Sauna", "Steam", "Yoga", "Court", "Other")
 ACCESS = ("Complimentary", "Paid", "Both")
 PERIODS = ("Day", "Week", "Month", "Year")
+BOOKING_MODES = ("Appointment", "Timed Session", "Walk-in Access", "Hybrid")
+
+
+def _booking_mode(fac) -> str:
+	"""How a facility is booked; blank (legacy rows) means Hybrid."""
+	return (fac.get("booking_mode") if hasattr(fac, "get") else None) or "Hybrid"
+
+
+def _weekdays(value) -> set[int]:
+	"""Weekday numbers 0=Mon..6=Sun from a stored comma list."""
+	days = set()
+	for part in str(value or "").split(","):
+		part = part.strip()
+		if part.isdigit() and 0 <= int(part) <= 6:
+			days.add(int(part))
+	return days
+
+
+def _operating_on(fac, day) -> bool:
+	days = _weekdays(fac.get("operating_days") if hasattr(fac, "get") else None)
+	return not days or getdate(day).weekday() in days
 SPA_CHARGE = {"Spa", "Sauna", "Steam", "Yoga", "Pool"}
 DESK = ("Front Desk", "Hotel Admin", "F&B Manager")
 
@@ -188,7 +209,8 @@ def desk(property: str) -> dict:
 	facilities = frappe.get_all(
 		"Recreation Facility", filters={"property": property},
 		fields=["name", "facility_name", "category", "capacity", "access",
-		        "price", "status", "opens", "closes", "slot_minutes"],
+		        "price", "status", "opens", "closes", "slot_minutes",
+		        "booking_mode", "operating_days", "description"],
 		order_by="facility_name asc")
 	for row in facilities:
 		row["inside"] = _inside(row.name)
@@ -253,7 +275,9 @@ def save_facility(property: str, facility_name: str, category: str = "Gym",
                   capacity: int = 1, access: str = "Both", price: float = 0,
                   status: str = "Open", opens: str | None = None,
                   closes: str | None = None, slot_minutes: int | None = None,
-                  name: str | None = None) -> dict:
+                  name: str | None = None, booking_mode: str | None = None,
+                  description: str | None = None,
+                  operating_days=None) -> dict:
 	payload = {
 		"property": property,
 		"facility_name": (facility_name or "").strip(),
@@ -269,6 +293,18 @@ def save_facility(property: str, facility_name: str, category: str = "Gym",
 	# leaves an existing facility's setting alone on update
 	if slot_minutes is not None:
 		payload["slot_minutes"] = max(0, cint(slot_minutes))
+	if booking_mode is not None:
+		if booking_mode and booking_mode not in BOOKING_MODES:
+			frappe.throw(_("Unknown booking mode."))
+		payload["booking_mode"] = booking_mode or None
+	if description is not None:
+		payload["description"] = (description or "").strip() or None
+	if operating_days is not None:
+		if isinstance(operating_days, str):
+			days = sorted(_weekdays(operating_days))
+		else:
+			days = sorted({cint(d) for d in operating_days if 0 <= cint(d) <= 6})
+		payload["operating_days"] = ",".join(str(d) for d in days) or None
 	same_name = frappe.db.get_value(
 		"Recreation Facility",
 		{"property": property, "facility_name": payload["facility_name"]}, "name")
@@ -807,6 +843,10 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 	if bool(reservation) == bool(customer):
 		frappe.throw(_("Say who is coming in: a checked-in guest or an external customer."))
 	today = _property_today(fac.property)
+	if not _operating_on(fac, getdate(today)):
+		frappe.throw(_("{0} is closed on that day.").format(fac.facility_name))
+	if not booking and _booking_mode(fac) == "Appointment":
+		frappe.throw(_("{0} takes appointments only. Book an appointment first.").format(fac.facility_name))
 	who = ""
 	guest = None
 	membership = None
@@ -1035,6 +1075,23 @@ _OVERLAP = {
 }
 
 
+def _overlapping_buffered(field: str, value: str, eff_start, eff_end,
+                          exclude: str | None = None) -> int:
+	"""Bookings whose buffer-expanded window overlaps the new booking's
+	buffer-expanded window. Buffers live on each booking's treatment, so
+	existing rows expand by their own prep/cleanup in SQL."""
+	sql = f"""SELECT b.name FROM `tabRecreation Booking` b
+		LEFT JOIN `tabRecreation Treatment` t ON t.name = b.treatment
+		WHERE b.{field} = %(value)s AND b.status IN ('Booked', 'Arrived', 'In Progress')
+		  AND b.starts_at - INTERVAL COALESCE(t.prep_minutes, 0) MINUTE < %(eff_end)s
+		  AND b.ends_at + INTERVAL COALESCE(t.cleanup_minutes, 0) MINUTE > %(eff_start)s"""
+	if exclude:
+		sql += " AND b.name != %(exclude)s"
+	sql += " FOR UPDATE"
+	return len(frappe.db.sql(sql, {"value": value, "eff_start": eff_start,
+	                               "eff_end": eff_end, "exclude": exclude}))
+
+
 def _overlapping(field: str, value: str, starts, ends, lock: bool = True,
                  exclude: str | None = None) -> int:
 	"""Bookings of this facility (or therapist) that overlap the range,
@@ -1056,6 +1113,8 @@ def slots(facility: str, day: str | None = None) -> list[dict]:
 	if step <= 0:
 		return []
 	day = getdate(day or nowdate())
+	if not _operating_on(fac, day):
+		return []
 	opens = as_time(fac.opens) or time(0, 0)
 	closes = as_time(fac.closes) or time(23, 59, 59)
 	start = datetime.combine(day, opens)
@@ -1094,10 +1153,16 @@ def _booking_terms(facility: str, starts_at: str, reservation: str | None = None
 		frappe.throw(_("Say who the booking is for: a checked-in guest or an external customer."))
 	if fac.status != "Open":
 		frappe.throw(_("{0} is not open.").format(fac.facility_name))
+	mode = _booking_mode(fac)
+	if treatment and mode == "Timed Session":
+		frappe.throw(_("{0} is for timed sessions only — book a session instead of a treatment.").format(fac.facility_name))
+	if not treatment and mode == "Appointment":
+		frappe.throw(_("{0} takes appointments only — pick a treatment.").format(fac.facility_name))
 	tr = None
 	if treatment:
 		tr = frappe.db.get_value("Recreation Treatment", treatment,
-		                         ["property", "duration", "price", "treatment_name", "disabled"],
+		                         ["property", "duration", "price", "treatment_name", "disabled",
+		                          "therapist_required", "prep_minutes", "cleanup_minutes", "max_people"],
 		                         as_dict=True)
 		if not tr or tr.property != fac.property or tr.disabled:
 			frappe.throw(_("That treatment is not offered here."))
@@ -1106,7 +1171,8 @@ def _booking_terms(facility: str, starts_at: str, reservation: str | None = None
 		if not treatment:
 			frappe.throw(_("A therapist needs a treatment. Pick a treatment or remove the therapist."))
 		th = frappe.db.get_value("Recreation Therapist", therapist,
-		                         ["property", "disabled", "opens", "closes", "therapist_name"],
+		                         ["property", "disabled", "opens", "closes", "therapist_name",
+		                          "working_days", "breaks"],
 		                         as_dict=True, for_update=True)
 		if not th or th.property != fac.property or th.disabled:
 			frappe.throw(_("That therapist is not at this property."))
@@ -1131,10 +1197,31 @@ def _booking_terms(facility: str, starts_at: str, reservation: str | None = None
 		if not (within_hours(starts.time(), as_time(th.get("opens")), as_time(th.get("closes")))
 		        and within_hours(ends.time(), as_time(th.get("opens")), as_time(th.get("closes")))):
 			frappe.throw(_("{0} is not working at that time.").format(th.therapist_name))
-	people = max(cint(people), 1)
-	if _overlapping("facility", fac.name, starts, ends, exclude=exclude) + people > int(fac.capacity or 1):
+	if not _operating_on(fac, starts.date()):
+		frappe.throw(_("{0} is closed on that day.").format(fac.facility_name))
+	if th:
+		wdays = _weekdays(th.get("working_days"))
+		if wdays and starts.date().weekday() not in wdays:
+			frappe.throw(_("{0} does not work on that day.").format(th.therapist_name))
+		for part in str(th.get("breaks") or "").split(","):
+			lo, _sep, hi = part.strip().partition("-")
+			bstart = datetime.combine(starts.date(), as_time(lo)) if as_time(lo) else None
+			bend = datetime.combine(starts.date(), as_time(hi)) if as_time(hi) else None
+			if bstart and bend and starts < bend and ends > bstart:
+				frappe.throw(_("{0} is on a break then.").format(th.therapist_name))
+	if tr and cint(tr.get("therapist_required")) and not therapist:
+		frappe.throw(_("This service needs a therapist. Pick a therapist to continue."))
+	if tr and cint(tr.get("max_people")) and people > cint(tr.max_people):
+		frappe.throw(_("{0} takes at most {1} people.").format(tr.treatment_name, cint(tr.max_people)))
+	# preparation/cleanup block the room (and the therapist) around the
+	# appointment itself, without changing the appointment times
+	prep = cint(tr.get("prep_minutes")) if tr else 0
+	cleanup = cint(tr.get("cleanup_minutes")) if tr else 0
+	eff_start = starts - timedelta(minutes=prep)
+	eff_end = ends + timedelta(minutes=cleanup)
+	if _overlapping_buffered("facility", fac.name, eff_start, eff_end, exclude=exclude) + people > int(fac.capacity or 1):
 		frappe.throw(_("{0} is fully booked then.").format(fac.facility_name))
-	if therapist and _overlapping("therapist", therapist, starts, ends, exclude=exclude):
+	if therapist and _overlapping_buffered("therapist", therapist, eff_start, eff_end, exclude=exclude):
 		frappe.throw(_("That therapist already has a booking then."))
 	if reservation:
 		res = frappe.db.get_value("Reservation", reservation,
@@ -1343,6 +1430,20 @@ def _close_visit(visit_name: str) -> None:
 		visit.save()
 
 
+def _restore_visit_credit(visit_name: str) -> None:
+	"""Give back the membership visit an unfinished arrival consumed.
+	Only for undo/cancel paths — a normal check-out is consumption."""
+	visit = frappe.get_doc("Recreation Visit", visit_name)
+	if visit.membership:
+		frappe.db.get_value("Recreation Membership", visit.membership,
+		                    "name", for_update=True)
+		used = cint(frappe.db.get_value("Recreation Membership",
+		                                visit.membership, "visits_used"))
+		if used:
+			frappe.db.set_value("Recreation Membership", visit.membership,
+			                    "visits_used", used - 1, update_modified=False)
+
+
 def _refund_booking(doc, mode: str | None, payment_reference: str | None,
                     card_network: str | None, card_last4: str | None) -> float:
 	"""Give a paid booking's money back, in its two possible parts:
@@ -1395,9 +1496,9 @@ def cancel_booking(booking: str, no_show: int = 0, refund: int = 0,
                    card_network: str | None = None,
                    card_last4: str | None = None) -> dict:
 	doc = frappe.get_doc("Recreation Booking", booking, for_update=True)
-	if doc.status not in ("Booked", "Arrived"):
+	if doc.status not in ("Booked", "Arrived", "In Progress"):
 		frappe.throw(_("That booking is already {0}.").format(_(doc.status).lower()))
-	if cint(no_show) and doc.status == "Arrived":
+	if cint(no_show) and doc.status != "Booked":
 		frappe.throw(_("This booking already arrived. Check the visit out instead."))
 	refunded_amount = 0.0
 	if cint(refund) and cint(doc.paid) and not cint(doc.refunded):
@@ -1405,8 +1506,11 @@ def cancel_booking(booking: str, no_show: int = 0, refund: int = 0,
 		                                  card_network, card_last4)
 		if refunded_amount:
 			doc.refunded = 1
-	if doc.status == "Arrived" and doc.visit:
+	if doc.status in ("Arrived", "In Progress") and doc.visit:
+		was_in = frappe.db.get_value("Recreation Visit", doc.visit, "status") == "In"
 		_close_visit(doc.visit)
+		if was_in:
+			_restore_visit_credit(doc.visit)
 	doc.status = "No Show" if cint(no_show) else "Cancelled"
 	doc.save()
 	return {"name": doc.name, "status": doc.status,
@@ -1420,14 +1524,46 @@ def undo_arrival(booking: str) -> dict:
 	and the booking goes back to Booked, ready to arrive again. A
 	finished (already checked-out) visit cannot be undone."""
 	doc = frappe.get_doc("Recreation Booking", booking, for_update=True)
-	if doc.status != "Arrived":
+	if doc.status not in ("Arrived", "In Progress"):
 		frappe.throw(_("Only an arrived booking can be undone."))
 	if doc.visit and frappe.db.get_value("Recreation Visit", doc.visit, "status") == "Out":
 		frappe.throw(_("That visit is already checked out. The session is finished."))
 	if doc.visit:
+		was_in = frappe.db.get_value("Recreation Visit", doc.visit, "status") == "In"
 		_close_visit(doc.visit)
+		if was_in:
+			_restore_visit_credit(doc.visit)
 	doc.status = "Booked"
 	doc.visit = None
+	doc.service_started_at = None
+	doc.save()
+	return {"name": doc.name, "status": doc.status}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "pms_arrive", scope={"booking": "Recreation Booking"})
+def start_service(booking: str) -> dict:
+	"""The booked service is actually starting: Arrived -> In Progress."""
+	doc = frappe.get_doc("Recreation Booking", booking, for_update=True)
+	if doc.status != "Arrived":
+		frappe.throw(_("Only an arrived booking can be started."))
+	doc.status = "In Progress"
+	doc.service_started_at = now_datetime()
+	doc.save()
+	return {"name": doc.name, "status": doc.status}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "pms_arrive", scope={"booking": "Recreation Booking"})
+def complete_service(booking: str) -> dict:
+	"""The service finished: close the visit (if still in) and complete."""
+	doc = frappe.get_doc("Recreation Booking", booking, for_update=True)
+	if doc.status not in ("Arrived", "In Progress"):
+		frappe.throw(_("Only an arrived or in-progress booking can be completed."))
+	if doc.visit:
+		_close_visit(doc.visit)
+	doc.status = "Completed"
+	doc.service_completed_at = now_datetime()
 	doc.save()
 	return {"name": doc.name, "status": doc.status}
 
@@ -1443,7 +1579,8 @@ def bookings(property: str, day: str | None = None) -> list[dict]:
 		fields=["name", "facility", "facility_name", "treatment", "therapist",
 		        "starts_at", "ends_at", "who", "status", "price", "visit",
 		        "reservation", "customer", "paid", "payment_mode",
-		        "tax_amount", "refunded", "collected_amount"],
+		        "tax_amount", "refunded", "collected_amount",
+		        "service_started_at", "service_completed_at"],
 		order_by="starts_at asc")
 	for r in rows:
 		r["visit_status"] = (frappe.db.get_value("Recreation Visit", r.visit, "status")
@@ -1455,11 +1592,29 @@ def bookings(property: str, day: str | None = None) -> list[dict]:
 @require_perm("Property", "pms_save_treatment")
 def save_treatment(property: str, treatment_name: str, duration: int = 60,
                    price: float = 0, facility: str | None = None,
-                   name: str | None = None, disabled: int = 0) -> dict:
-	return _save("Recreation Treatment", name, property, {
+                   name: str | None = None, disabled: int = 0,
+                   category: str | None = None, description: str | None = None,
+                   therapist_required=None, prep_minutes=None,
+                   cleanup_minutes=None, max_people=None) -> dict:
+	# the service-configuration fields are only written when sent, so
+	# the list's enable/disable toggle keeps them intact
+	payload = {
 		"treatment_name": (treatment_name or "").strip(),
 		"duration": max(5, cint(duration)), "price": max(0, flt(price)),
-		"facility": facility or None, "disabled": cint(disabled)})
+		"facility": facility or None, "disabled": cint(disabled)}
+	if category is not None:
+		payload["category"] = (category or "").strip() or None
+	if description is not None:
+		payload["description"] = (description or "").strip() or None
+	if therapist_required is not None:
+		payload["therapist_required"] = cint(therapist_required)
+	if prep_minutes is not None:
+		payload["prep_minutes"] = max(0, cint(prep_minutes))
+	if cleanup_minutes is not None:
+		payload["cleanup_minutes"] = max(0, cint(cleanup_minutes))
+	if max_people is not None:
+		payload["max_people"] = max(0, cint(max_people))
+	return _save("Recreation Treatment", name, property, payload)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -1474,19 +1629,30 @@ def therapist_treatments(therapist: str) -> list[str]:
 
 def save_therapist(property: str, therapist_name: str, name: str | None = None,
                    disabled: int = 0, opens: str | None = None,
-                   closes: str | None = None, treatments=None) -> dict:
+                   closes: str | None = None, treatments=None,
+                   working_days=None, breaks: str | None = None) -> dict:
 	"""`treatments` (a list) is what this therapist offers; blank keeps
-	the legacy any-treatment behaviour until mapped."""
+	the legacy any-treatment behaviour until mapped. `working_days` /
+	`breaks` are only written when sent, so list toggles keep them."""
 	if isinstance(treatments, str):
 		treatments = frappe.parse_json(treatments or "[]")
 	picked = sorted(set(treatments or []))
 	for tr in picked:
 		if frappe.db.get_value("Recreation Treatment", tr, "property") != property:
 			frappe.throw(_("That treatment belongs to another property."))
-	return _save("Recreation Therapist", name, property, {
+	payload = {
 		"therapist_name": (therapist_name or "").strip(), "disabled": cint(disabled),
 		"opens": opens or None, "closes": closes or None,
-		"treatments": [{"treatment": tr} for tr in picked]})
+		"treatments": [{"treatment": tr} for tr in picked]}
+	if working_days is not None:
+		if isinstance(working_days, str):
+			days = sorted(_weekdays(working_days))
+		else:
+			days = sorted({cint(d) for d in working_days if 0 <= cint(d) <= 6})
+		payload["working_days"] = ",".join(str(d) for d in days) or None
+	if breaks is not None:
+		payload["breaks"] = (breaks or "").strip() or None
+	return _save("Recreation Therapist", name, property, payload)
 
 
 def _save(doctype: str, name, property: str, payload: dict) -> dict:
@@ -1514,7 +1680,9 @@ def spa_setup(property: str) -> dict:
 	return {
 		"treatments": frappe.get_all(
 			"Recreation Treatment", filters={"property": property},
-			fields=["name", "treatment_name", "duration", "price", "facility", "disabled"],
+			fields=["name", "treatment_name", "duration", "price", "facility", "disabled",
+			        "category", "description", "therapist_required",
+			        "prep_minutes", "cleanup_minutes", "max_people"],
 			order_by="treatment_name asc"),
 		"therapists": [{**x, "treatments": therapist_treatments(x.name)}
 		               for x in frappe.get_all(

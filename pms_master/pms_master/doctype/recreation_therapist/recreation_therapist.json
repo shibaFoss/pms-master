@@ -9,7 +9,9 @@
   "disabled",
   "opens",
   "closes",
-  "treatments"
+  "treatments",
+  "working_days",
+  "breaks"
  ],
  "fields": [
   {
@@ -47,6 +49,18 @@
    "label": "Treatments Offered",
    "options": "Recreation Therapist Treatment",
    "description": "Treatments this therapist offers. Blank = can do any treatment (legacy)."
+  },
+  {
+   "fieldname": "working_days",
+   "fieldtype": "Data",
+   "label": "Working Days",
+   "description": "Weekday numbers 0=Mon..6=Sun, comma-separated. Blank = every day."
+  },
+  {
+   "fieldname": "breaks",
+   "fieldtype": "Data",
+   "label": "Breaks",
+   "description": "Ranges like 13:00-14:00,18:00-18:30 on the working day."
   }
  ],
  "links": [],

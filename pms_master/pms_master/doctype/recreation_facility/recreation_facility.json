@@ -13,7 +13,10 @@
   "status",
   "opens",
   "closes",
-  "slot_minutes"
+  "slot_minutes",
+  "booking_mode",
+  "description",
+  "operating_days"
  ],
  "fields": [
   {
@@ -85,6 +88,25 @@
    "fieldtype": "Int",
    "label": "Session Minutes",
    "description": "Pool or court sessions: bookable slots of this length between opening and closing. 0 = no slots."
+  },
+  {
+   "fieldname": "booking_mode",
+   "fieldtype": "Select",
+   "label": "Booking Mode",
+   "options": "Appointment\nTimed Session\nWalk-in Access\nHybrid",
+   "description": "How this facility is booked. Blank/Hybrid allows everything.",
+   "default": "Hybrid"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  },
+  {
+   "fieldname": "operating_days",
+   "fieldtype": "Data",
+   "label": "Operating Days",
+   "description": "Weekday numbers 0=Mon..6=Sun, comma-separated. Blank = every day."
   }
  ],
  "links": [],
