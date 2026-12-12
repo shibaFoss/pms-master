@@ -6,7 +6,9 @@
  "field_order": [
   "property",
   "therapist_name",
-  "disabled"
+  "disabled",
+  "opens",
+  "closes"
  ],
  "fields": [
   {
@@ -27,6 +29,16 @@
    "fieldname": "disabled",
    "fieldtype": "Check",
    "label": "Disabled"
+  },
+  {
+   "fieldname": "opens",
+   "fieldtype": "Time",
+   "label": "Opens"
+  },
+  {
+   "fieldname": "closes",
+   "fieldtype": "Time",
+   "label": "Closes"
   }
  ],
  "links": [],

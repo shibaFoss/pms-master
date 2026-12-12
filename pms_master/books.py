@@ -249,7 +249,7 @@ def _revenue(property: str, start, end) -> dict:
 	# nothing double-counts); refunded bookings are out entirely, and
 	# folio-paid bookings already arrived above as folio charges
 	rev["other"] += flt(frappe.db.sql(
-		"""SELECT COALESCE(SUM(price), 0) FROM `tabRecreation Booking`
+		"""SELECT COALESCE(SUM(COALESCE(NULLIF(collected_amount, 0), price)), 0) FROM `tabRecreation Booking`
 		   WHERE property = %(p)s AND paid = 1 AND IFNULL(refunded, 0) = 0
 		     AND payment_mode NOT IN ('Folio', 'Complimentary')
 		     AND DATE(creation) BETWEEN %(s)s AND %(e)s""",

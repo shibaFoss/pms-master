@@ -496,6 +496,94 @@ class RecreationPhaseTwoTest(RecreationBase):
 			customer=cust, treatment=massage, therapist=ana)
 		self.assertEqual(moved["starts_at"], f"{d(1)} 12:00:00")
 
+	def test_therapist_requires_a_treatment_and_keeps_hours(self):
+		room, massage, ana = self.spa()
+		with self.assertRaisesRegex(frappe.ValidationError, "therapist needs a treatment"):
+			recreation.book(room.name, f"{d(1)} 10:00:00",
+			                customer=self.customer("UT NoTreat"), therapist=ana)
+		recreation.save_therapist(PROP_A, "UT Ana", name=ana,
+		                          opens="09:00:00", closes="12:00:00")
+		with self.assertRaisesRegex(frappe.ValidationError, "not working"):
+			recreation.book(room.name, f"{d(1)} 13:00:00",
+			                customer=self.customer("UT Late"), treatment=massage,
+			                therapist=ana)
+		ok = recreation.book(room.name, f"{d(1)} 10:00:00",
+		                     customer=self.customer("UT Morning"),
+		                     treatment=massage, therapist=ana)
+		self.assertEqual(ok["name"], ok["bookings"][0])
+
+	def test_group_treatment_with_therapist_takes_people_times_duration(self):
+		room = frappe.get_doc({
+			"doctype": "Recreation Facility", "property": PROP_A,
+			"facility_name": "UT Duo Room", "category": "Spa", "capacity": 4,
+			"access": "Paid", "price": 0, "status": "Open",
+			"opens": "09:00:00", "closes": "21:00:00",
+		}).insert(ignore_permissions=True)
+		massage = recreation.save_treatment(PROP_A, "UT Duo Massage", 60, 1500, room.name)["name"]
+		ana = recreation.save_therapist(PROP_A, "UT Duo Ana")["name"]
+		duo = recreation.book(room.name, f"{d(1)} 10:00:00",
+		                      customer=self.customer("UT Duo"), treatment=massage,
+		                      therapist=ana, people=2)
+		self.assertEqual(duo["ends_at"], f"{d(1)} 12:00:00")  # sequential
+		self.assertEqual(len(duo["bookings"]), 2)
+		with self.assertRaisesRegex(frappe.ValidationError, "therapist"):
+			recreation.book(room.name, f"{d(1)} 11:00:00",
+			                customer=self.customer("UT Overlap"), treatment=massage,
+			                therapist=ana)
+		solo = recreation.book(room.name, f"{d(1)} 14:00:00",
+		                       customer=self.customer("UT Pair"), treatment=massage,
+		                       people=2)
+		self.assertEqual(solo["ends_at"], f"{d(1)} 15:00:00")  # simultaneous
+
+	def test_guest_partial_collect_at_booking(self):
+		frappe.db.set_value("Property", PROP_A, "services_gst_rate", 18)
+		room, massage, ana = self.spa()
+		out = recreation.book(room.name, f"{d(1)} 10:00:00",
+		                      reservation=self.stay.name, treatment=massage,
+		                      therapist=ana, collect=1, mode="Cash",
+		                      collect_amount=1180)  # 1000 net + 180 GST now
+		self.assertEqual((out["paid"], out["payment_mode"]), (1, "Cash"))
+		self.assertEqual(float(out["collected_amount"]), 1000)
+		self.assertEqual(float(out["tax_amount"]), 180)
+		self.assertEqual(float(out["gross_amount"]), 1180)
+		# the remaining net 500 is on the folio already, keyed by booking
+		self.assertEqual(sum(float(p.amount) for p in charges(self.stay.name, "Spa")),
+		                 500.0)
+		rcpt = recreation.receipt(out["name"])
+		self.assertEqual((float(rcpt["amount"]), float(rcpt["tax_amount"])),
+		                 (1000.0, 180.0))
+		visit = recreation.arrive(out["name"])
+		self.assertEqual(visit["payment_mode"], "Prepaid")
+		self.assertEqual(float(visit["collected_amount"]), 1000)
+		self.assertEqual(float(visit["tax_amount"]), 180)
+		recreation.check_out(visit["name"])
+
+	def test_undo_arrival_and_refund_cancel_after_arrival(self):
+		room, massage, ana = self.spa()
+		out = recreation.book(room.name, f"{d(1)} 10:00:00",
+		                      customer=self.customer("UT Undo"),
+		                      treatment=massage, therapist=ana, collect=1)
+		visit = recreation.arrive(out["name"])
+		undone = recreation.undo_arrival(out["name"])
+		self.assertEqual(undone["status"], "Booked")
+		self.assertEqual(frappe.db.get_value("Recreation Visit", visit["name"],
+		                                      "status"), "Out")
+		visit2 = recreation.arrive(out["name"])
+		recreation.check_out(visit2["name"])
+		with self.assertRaisesRegex(frappe.ValidationError, "already checked out"):
+			recreation.undo_arrival(out["name"])
+		# a second paid booking: cancel after arrival refunds and closes the visit
+		out2 = recreation.book(room.name, f"{d(1)} 13:00:00",
+		                       customer=self.customer("UT Undo2"),
+		                       treatment=massage, therapist=ana, collect=1)
+		visit3 = recreation.arrive(out2["name"])
+		cancelled = recreation.cancel_booking(out2["name"], refund=1)
+		self.assertEqual(cancelled["status"], "Cancelled")
+		self.assertEqual(float(cancelled["refunded_amount"]),
+		                 round(1500 + float(out2["tax_amount"]), 2))
+		self.assertEqual(frappe.db.get_value("Recreation Visit", visit3["name"],
+		                                      "status"), "Out")
+
 	def test_pool_sessions_fill_to_capacity(self):
 		pool = frappe.get_doc({
 			"doctype": "Recreation Facility", "property": PROP_A,

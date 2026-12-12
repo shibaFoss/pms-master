@@ -21,7 +21,8 @@
   "paid",
   "payment_mode",
   "tax_amount",
-  "refunded"
+  "refunded",
+  "collected_amount"
  ],
  "fields": [
   {
@@ -135,6 +136,12 @@
    "fieldname": "refunded",
    "fieldtype": "Check",
    "label": "Refunded",
+   "default": "0"
+  },
+  {
+   "fieldname": "collected_amount",
+   "fieldtype": "Currency",
+   "label": "Collected Amount",
    "default": "0"
   }
  ],
