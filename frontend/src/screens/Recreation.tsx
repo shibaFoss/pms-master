@@ -63,6 +63,7 @@ interface Facility {
 }
 interface Visit {
   name: string
+  membership?: string | null
   facility_name: string
   who: string
   payment_mode: string
@@ -75,6 +76,7 @@ interface Visit {
 interface Plan {
   treatments?: string[]
   treatment_discount_percent?: number
+  daily_limit?: number; weekly_limit?: number
   name: string; plan_name: string; period: string; price: number; visit_limit: number
   disabled?: number; facilities?: string[]; facility?: string | null
 }
@@ -85,6 +87,7 @@ interface ActiveMembership {
   status: string; paid: number; amount: number
   visit_limit?: number; facilities_snapshot?: number; facilities?: string[]
   frozen_until?: string | null; refunded?: number; tax_amount?: number; treatments?: string[]
+  daily_limit?: number; weekly_limit?: number
 }
 interface SaleInfo {
   customerLabel: string; planLabel: string; amount: number
@@ -946,6 +949,17 @@ export default function Recreation() {
       const pl = (desk?.plans ?? []).find((x) => x.name === m.plan)
       if (!pl) return false
       if (isExhaustedM(m, desk?.plans ?? [])) return false
+      if (m.daily_limit || m.weekly_limit) {
+        const mine = (desk?.visits ?? []).filter((v) => v.membership === m.name)
+        if (m.daily_limit && mine.filter((v) => (v.started_at ?? "").slice(0, 10) === today).length + Math.max(passes, 1) > m.daily_limit) return false
+        if (m.weekly_limit) {
+          const d0 = new Date(`${today}T00:00:00`)
+          const monday = new Date(d0)
+          monday.setDate(d0.getDate() - ((d0.getDay() + 6) % 7))
+          const mondayISO = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, "0")}-${String(monday.getDate()).padStart(2, "0")}`
+          if (mine.filter((v) => (v.started_at ?? "").slice(0, 10) >= mondayISO).length + Math.max(passes, 1) > m.weekly_limit) return false
+        }
+      }
       const facs = m.facilities ?? pl.facilities ?? []
       return !facs.length || facs.includes(wizFac.name)
     })
@@ -2330,6 +2344,8 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
   const [bkResult, setBkResult] = useState<{ who: string; facility: string; when: string; outcome: string; edited?: boolean; receipt?: string | null } | null>(null)
   const [openMenu, setOpenMenu] = useState<string | null>(null)
   const [bkView, setBkView] = useState<Booking | null>(null)
+  const [bkDrag, setBkDrag] = useState<string | null>(null)
+  const [bkDropCol, setBkDropCol] = useState<string | null>(null)
   const [refundTarget, setRefundTarget] = useState<Booking | null>(null)
   const [refundMode, setRefundMode] = useState("Cash")
   const [refundNetwork, setRefundNetwork] = useState("")
@@ -2612,6 +2628,42 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
     formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
   }
 
+  const moveBooking = (b: Booking, startsAt: string, facility: string,
+    therapist: string | undefined, resource: string | undefined) =>
+    run(() => call("pms_master.recreation.reschedule_booking", {
+      booking: b.name, facility, starts_at: startsAt,
+      reservation: b.reservation || undefined, customer: b.customer || undefined,
+      treatment: b.treatment || undefined, therapist, resource,
+    }))
+  const handleBkDrop = (e: React.DragEvent, colKey: string, colDay?: string) => {
+    e.preventDefault()
+    setBkDropCol(null)
+    const name = e.dataTransfer.getData("text/plain") || bkDrag
+    setBkDrag(null)
+    const b = rows.find((r) => r.name === name) ?? weekRows.find((r) => r.name === name)
+    if (!b || b.status !== "Booked") return
+    let startsAt = b.starts_at
+    let facility = b.facility
+    let therapist: string | undefined = b.therapist || undefined
+    let resource: string | undefined = b.resource || undefined
+    if (bkViewMode === "day") {
+      const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+      const mins = 360 + Math.round(((e.clientY - rect.top) / (44 / 60)) / 15) * 15
+      const hh = String(Math.floor(mins / 60) % 24).padStart(2, "0")
+      const mm = String(mins % 60).padStart(2, "0")
+      startsAt = `${day} ${hh}:${mm}:00`
+      facility = colKey
+      const resFac = spa.resources?.find((r) => r.name === b.resource)?.facility
+      if (b.resource && resFac && resFac !== colKey) resource = undefined
+    } else if (bkViewMode === "therapist") {
+      therapist = colKey === "none" ? undefined : colKey
+    } else if (bkViewMode === "resource") {
+      resource = colKey === "none" ? undefined : colKey
+    } else if (bkViewMode === "week" && colDay) {
+      startsAt = `${colDay} ${b.starts_at.slice(11, 16)}:00`
+    }
+    void moveBooking(b, startsAt, facility, therapist, resource)
+  }
   const startRefund = (b: Booking) => {
     setRefundTarget(b)
     setRefundMode(b.payment_mode && b.payment_mode !== "Folio" ? b.payment_mode : "Cash")
@@ -3315,7 +3367,11 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
                 {bkDayCols.map((c) => (
                   <div key={c.key} className="w-44 shrink-0 border-l border-zinc-100">
                     <div className="h-9 truncate border-b border-zinc-200 px-2 py-2 text-xs font-medium">{c.label}</div>
-                    <div className="relative" style={{ height: 704 }}>
+                    <div className={cn("relative", bkDropCol === c.key && "bg-brand-50/60")}
+                      style={{ height: 704 }}
+                      onDragOver={(e) => { if (bkDrag) { e.preventDefault(); setBkDropCol(c.key) } }}
+                      onDragLeave={() => setBkDropCol((cur) => (cur === c.key ? null : cur))}
+                      onDrop={(e) => handleBkDrop(e, c.key)}>
                       {Array.from({ length: 17 }, (_, i) => 6 + i).map((h) => (
                         <div key={h} className="absolute inset-x-0 border-t border-zinc-100" style={{ top: (h - 6) * 44 }} />
                       ))}
@@ -3324,7 +3380,11 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
                         const top = Math.max((mins(b.starts_at) - 360) * 44 / 60, 0)
                         const height = Math.max((mins(b.ends_at) - mins(b.starts_at)) * 44 / 60, 26)
                         return (
-                          <Button key={b.name} variant="ghost" onClick={() => setBkView(b)}
+                          <Button key={b.name} variant="ghost"
+                            draggable={b.status === "Booked"}
+                            onDragStart={(e) => { setBkDrag(b.name); e.dataTransfer.setData("text/plain", b.name); e.dataTransfer.effectAllowed = "move" }}
+                            onDragEnd={() => { setBkDrag(null); setBkDropCol(null) }}
+                            onClick={() => setBkView(b)}
                             className={cn("absolute inset-x-1 h-auto justify-start whitespace-normal rounded-md border px-1.5 py-1 text-left leading-tight", bkToneBg[b.status] ?? "bg-zinc-50 border-zinc-200 text-zinc-700")}
                             style={{ top, height }}>
                             <span className="min-w-0">
@@ -3345,13 +3405,20 @@ function Bookings({ property, facilities, stays, customers, memberships, onError
           ) : bkViewMode === "week" ? (
             <div className="flex min-w-max gap-2 overflow-x-auto">
               {bkWeekDays.map((d) => (
-                <div key={d} className="w-40 shrink-0">
+                <div key={d} className={cn("w-40 shrink-0 rounded-lg", bkDropCol === `week:${d}` && "bg-brand-50/60")}
+                  onDragOver={(e) => { if (bkDrag) { e.preventDefault(); setBkDropCol(`week:${d}`) } }}
+                  onDragLeave={() => setBkDropCol((cur) => (cur === `week:${d}` ? null : cur))}
+                  onDrop={(e) => handleBkDrop(e, `week:${d}`, d)}>
                   <p className="mb-1 text-xs font-medium uppercase tracking-wider text-zinc-400">
                     {new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { weekday: "short" })} · {d.slice(5)}
                   </p>
                   <div className="space-y-1">
                     {bkWeekFiltered.filter((b) => b.starts_at.slice(0, 10) === d).map((b) => (
-                      <Button key={b.name} variant="ghost" onClick={() => setBkView(b)}
+                      <Button key={b.name} variant="ghost"
+                        draggable={b.status === "Booked"}
+                        onDragStart={(e) => { setBkDrag(b.name); e.dataTransfer.setData("text/plain", b.name); e.dataTransfer.effectAllowed = "move" }}
+                        onDragEnd={() => { setBkDrag(null); setBkDropCol(null) }}
+                        onClick={() => setBkView(b)}
                         className={cn("h-auto w-full justify-start whitespace-normal rounded-md border px-2 py-1 text-left leading-tight", bkToneBg[b.status] ?? "bg-zinc-50 border-zinc-200 text-zinc-700")}>
                         <span className="min-w-0">
                           <span className="block truncate text-xs font-medium">{b.starts_at.slice(11, 16)} · {b.who}</span>
@@ -4929,6 +4996,7 @@ interface ReportData {
   by_facility: Record<string, { visits: number; revenue: number; tax?: number }>
   use: { guest: number; external: number }
   revenue: { guest: number; external: number; membership: number; external_total: number; tax_collected?: number }
+  commission?: { therapist: string; therapist_name: string | null; percent: number; bookings: number; base: number; amount: number }[]
   memberships: { active: number; expired: number; cancelled_amount: number; cancelled_count: number; advance_amount: number; unearned_amount: number; expiring_soon: { name: string; customer_name: string; plan_name: string; ends_on: string }[] }
 }
 
@@ -5029,6 +5097,50 @@ function Report({ property, onError }: { property: string; onError: (e: string) 
                 </tfoot>
               </table>
             </div>
+            {data.commission && data.commission.length > 0 && (
+              <div>
+                <p className="mb-1 text-xs font-medium uppercase tracking-wider text-zinc-400">{t("Therapist commission")}</p>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
+                        <th className="py-2 pr-4">{t("Therapist")}</th>
+                        <th className="py-2 pr-4 text-right">{t("Completed")}</th>
+                        <th className="py-2 pr-4 text-right">{t("Base")}</th>
+                        <th className="py-2 pr-4 text-right">{t("Rate")}</th>
+                        <th className="py-2 pr-4 text-right">{t("Commission")}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-100">
+                      {data.commission.map((c) => (
+                        <tr key={c.therapist} className="hover:bg-zinc-50">
+                          <td className="py-2.5 pr-4 font-medium">{c.therapist_name ?? c.therapist}</td>
+                          <td className="py-2.5 pr-4 text-right tabular-nums">{c.bookings}</td>
+                          <td className="py-2.5 pr-4 text-right tabular-nums">{fmtMoney(c.base)}</td>
+                          <td className="py-2.5 pr-4 text-right tabular-nums">{c.percent}%</td>
+                          <td className="py-2.5 pr-4 text-right font-medium tabular-nums">{fmtMoney(c.amount)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr className="border-t border-zinc-200 font-semibold">
+                        <td className="py-2.5 pr-4">{t("Total")}</td>
+                        <td className="py-2.5 pr-4 text-right tabular-nums">
+                          {data.commission.reduce((a, c) => a + c.bookings, 0)}
+                        </td>
+                        <td className="py-2.5 pr-4 text-right tabular-nums">
+                          {fmtMoney(data.commission.reduce((a, c) => a + c.base, 0))}
+                        </td>
+                        <td className="py-2.5 pr-4" />
+                        <td className="py-2.5 pr-4 text-right tabular-nums">
+                          {fmtMoney(data.commission.reduce((a, c) => a + c.amount, 0))}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </div>
+            )}
             {(data.memberships.cancelled_amount ?? 0) > 0 && (
             <p className="text-sm text-zinc-600">
               {t("Cancelled membership sales (kept, no refund)")} ({data.memberships.cancelled_count}): {fmtMoney(data.memberships.cancelled_amount)}
@@ -5283,6 +5395,8 @@ function PlanSheet({ plan, property, facilities, treatments, onClose, onSaved }:
     plan?.facilities ?? (plan?.facility ? [plan.facility] : []))
   const [pickedTreatments, setPickedTreatments] = useState<string[]>(plan?.treatments ?? [])
   const [treatDiscount, setTreatDiscount] = useState(String(plan?.treatment_discount_percent ?? 0))
+  const [dailyLimit, setDailyLimit] = useState(String(plan?.daily_limit ?? 0))
+  const [weeklyLimit, setWeeklyLimit] = useState(String(plan?.weekly_limit ?? 0))
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState("")
   const [confirmDel, setConfirmDel] = useState(false)
@@ -5292,6 +5406,7 @@ function PlanSheet({ plan, property, facilities, treatments, onClose, onSaved }:
     visit_limit: Number(limit) || 0, facilities: JSON.stringify(picked),
     treatments: JSON.stringify(pickedTreatments),
     treatment_discount_percent: Number(treatDiscount) || 0,
+    daily_limit: Number(dailyLimit) || 0, weekly_limit: Number(weeklyLimit) || 0,
     disabled, name: plan?.name,
   })
 
@@ -5379,6 +5494,14 @@ function PlanSheet({ plan, property, facilities, treatments, onClose, onSaved }:
           <Field label={t("Visit limit")} hint={t("0 means unlimited visits in the period.")}>
             <Input density="md" type="number" min={0} value={limit}
               onChange={(e) => setLimit(e.target.value)} />
+          </Field>
+          <Field label={t("Daily limit")} hint={t("0 = no daily cap.")}>
+            <Input density="md" type="number" min={0} value={dailyLimit}
+              onChange={(e) => setDailyLimit(e.target.value)} />
+          </Field>
+          <Field label={t("Weekly limit")} hint={t("0 = no weekly cap.")}>
+            <Input density="md" type="number" min={0} value={weeklyLimit}
+              onChange={(e) => setWeeklyLimit(e.target.value)} />
           </Field>
         </div>
         <fieldset className="flex flex-wrap gap-3 text-sm">

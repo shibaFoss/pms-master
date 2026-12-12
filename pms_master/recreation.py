@@ -273,7 +273,7 @@ def desk(property: str) -> dict:
 		"Recreation Visit",
 		filters={"property": property, "status": "In"},
 		fields=["name", "facility", "facility_name", "who", "started_at",
-		        "payment_mode", "amount", "reservation", "customer"],
+		        "payment_mode", "amount", "reservation", "customer", "membership"],
 		order_by="started_at asc")
 	property_today = _property_today(property)
 	for v in visits:
