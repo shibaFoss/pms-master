@@ -1090,7 +1090,6 @@ export default function Recreation() {
                       {facShown.map((c) => (
                         <th key={c.id} className={`py-2 pr-4${["capacity", "price", "inside"].includes(c.id) ? " text-right" : ""}`}>{c.id === "price" ? t("Price {cur}", { cur: cur() }) : t(c.label)}</th>
                       ))}
-                      <th className="py-2 pr-4"><span className="sr-only">{t("Edit")}</span></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100">
@@ -1112,11 +1111,6 @@ export default function Recreation() {
                             {f.status === "Open" ? (f.open_now ? t("Open now") : t("Closed now")) : t("Maintenance")}
                           </td>
                         )}
-                        <td className="py-2.5 pr-4 text-right">
-                          <Button variant="ghost" size="sm" onClick={() => setFacSheet(f)}>
-                            <Pencil className="size-4" aria-hidden />{t("Edit")}
-                          </Button>
-                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -1169,7 +1163,6 @@ export default function Recreation() {
                       {planShown.map((c) => (
                         <th key={c.id} className={`py-2 pr-4${["price", "visit_limit"].includes(c.id) ? " text-right" : ""}`}>{c.id === "price" ? t("Price {cur}", { cur: cur() }) : t(c.label)}</th>
                       ))}
-                      <th className="py-2 pr-4"><span className="sr-only">{t("Edit")}</span></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100">
@@ -1191,11 +1184,6 @@ export default function Recreation() {
                             {pl.disabled ? t("Disabled") : t("Active")}
                           </td>
                         )}
-                        <td className="py-2.5 pr-4 text-right">
-                          <Button variant="ghost" size="sm" onClick={() => setPlanSheet(pl)}>
-                            <Pencil className="size-4" aria-hidden />{t("Edit")}
-                          </Button>
-                        </td>
                       </tr>
                     ))}
                   </tbody>
