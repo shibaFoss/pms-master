@@ -3566,9 +3566,9 @@ function ReceiptSheet({ name, sale, onClose }: { name: string; sale: SaleInfo | 
         [t("Customer"), sale.customerLabel],
         [t("Plan"), sale.planLabel],
         [t("Valid"), `${sale.starts} – ${sale.ends}`],
-        [t("Amount"), fmtMoney(sale.amount)],
+        [sale.taxAmount ? t("Amount (excl. GST)") : t("Amount"), fmtMoney(sale.amount)],
         ...(sale.taxAmount
-          ? [[t("GST"), fmtMoney(sale.taxAmount)] as [string, string], [t("Total"), fmtMoney(sale.grossAmount ?? sale.amount + sale.taxAmount)] as [string, string]]
+          ? [[t("GST"), fmtMoney(sale.taxAmount)] as [string, string], [t("Total (incl. GST)"), fmtMoney(sale.grossAmount ?? sale.amount + sale.taxAmount)] as [string, string]]
           : []),
         [t("Paid by"), t(sale.mode)],
         ...(sale.cardNetwork
@@ -3582,9 +3582,9 @@ function ReceiptSheet({ name, sale, onClose }: { name: string; sale: SaleInfo | 
           [t("Date"), r.date],
           [t("Who"), r.who],
           [t("Item"), r.item],
-          [t("Amount"), fmtMoney(r.amount)],
+          [r.tax_amount ? t("Amount (excl. GST)") : t("Amount"), fmtMoney(r.amount)],
           ...(r.tax_amount
-            ? [[t("GST"), fmtMoney(r.tax_amount)] as [string, string], [t("Total"), fmtMoney(r.amount + r.tax_amount)] as [string, string]]
+            ? [[t("GST"), fmtMoney(r.tax_amount)] as [string, string], [t("Total (incl. GST)"), fmtMoney(r.amount + r.tax_amount)] as [string, string]]
             : []),
           ...(r.gstin ? [[t("GSTIN"), r.gstin] as [string, string]] : []),
           ...(r.sac ? [[t("SAC"), r.sac] as [string, string]] : []),
