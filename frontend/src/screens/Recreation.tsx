@@ -166,7 +166,7 @@ const HISTORY_COLUMNS = [
   { id: "status", label: "Status" },
   { id: "charged", label: "Charged" },
   { id: "gst", label: "GST" },
-  { id: "paid", label: "Paid" },
+  { id: "collected", label: "Collected" },
 ] as const
 const HISTORY_COLS_KEY = "pms_master:cols:RecreationHistory"
 const FAC_COLS_KEY = "pms_master:cols:RecreationFacilities"
@@ -2207,9 +2207,9 @@ function Bookings({ property, facilities, stays, customers, memberships, admin, 
 
 interface LedgerRow {
   at: string; kind: string; ref: string; detail: string; status?: string
-  charged: number; tax_amount?: number; paid: number; visits_left?: number
+  charged: number; tax_amount?: number; collected: number; visits_left?: number
 }
-interface Ledger { full_name: string; entries: LedgerRow[]; charged: number; paid: number; owed: number }
+interface Ledger { full_name: string; entries: LedgerRow[]; charged: number; collected: number; owed: number }
 
 /** One member: their QR pass, renewal and the membership ledger. */
 function Members({ customers, property, plans, memberships, facilities, payModes, customer,
@@ -2382,7 +2382,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
           : col.id === "status" ? (e.status ? t(e.status) : "")
           : col.id === "charged" ? e.charged
           : col.id === "gst" ? (e.tax_amount ?? 0)
-          : e.paid) as string | number | null)),
+          : e.collected) as string | number | null)),
     )
   }
   const visibleEntries = histEntries.slice(histPage * 20, histPage * 20 + 20)
@@ -2695,7 +2695,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                 <thead>
                   <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
                     {histShown.map((c) => (
-                      <th key={c.id} className={`py-2 pr-4${["charged", "gst", "paid", "visits_left"].includes(c.id) ? " text-right" : ""}`}>{t(c.label)}</th>
+                      <th key={c.id} className={`py-2 pr-4${["charged", "gst", "collected", "visits_left"].includes(c.id) ? " text-right" : ""}`}>{t(c.label)}</th>
                     ))}
                     <th className="py-2 pr-4"><span className="sr-only">{t("Receipt")}</span></th>
                   </tr>
@@ -2710,9 +2710,9 @@ function Members({ customers, property, plans, memberships, facilities, payModes
                       {!hiddenHistCols.has("status") && <td className="whitespace-nowrap py-2.5 pr-4">{e.status ? t(e.status) : "—"}</td>}
                       {!hiddenHistCols.has("charged") && <td className="py-2.5 pr-4 text-right tabular-nums">{e.charged ? fmtMoney(e.charged) : "-"}</td>}
                       {!hiddenHistCols.has("gst") && <td className="py-2.5 pr-4 text-right tabular-nums">{e.tax_amount ? fmtMoney(e.tax_amount) : "-"}</td>}
-                      {!hiddenHistCols.has("paid") && <td className="py-2.5 pr-4 text-right tabular-nums">{e.paid ? fmtMoney(e.paid) : "-"}</td>}
+                      {!hiddenHistCols.has("collected") && <td className="py-2.5 pr-4 text-right tabular-nums">{e.collected ? fmtMoney(e.collected) : "-"}</td>}
                       <td className="py-2.5 pr-4 text-right">
-                        {e.paid > 0 && (
+                        {e.collected > 0 && (
                           <Button variant="ghost" onClick={() => navigate(`/recreation/receipt/${encodeURIComponent(e.ref)}`)}>
                             <Printer className="size-4" aria-hidden />{t("Receipt")}
                           </Button>
@@ -2727,8 +2727,8 @@ function Members({ customers, property, plans, memberships, facilities, payModes
               <p className="text-sm text-zinc-500">{t("No matching history.")}</p>
             )}
             <p className="text-zinc-600">
-              {t("Charged {v0} · paid {v1} · owed {v2}", {
-                v0: String(fmtMoney(ledger.charged)), v1: String(fmtMoney(ledger.paid)), v2: String(fmtMoney(ledger.owed)),
+              {t("Charged {v0} · collected {v1} · owed {v2}", {
+                v0: String(fmtMoney(ledger.charged)), v1: String(fmtMoney(ledger.collected)), v2: String(fmtMoney(ledger.owed)),
               })}
             </p>
               {pagerRow(histPage, setHistPage, histEntries.length, 20)}

@@ -1621,10 +1621,11 @@ def report(property: str, from_date: str | None = None, to_date: str | None = No
 def membership_ledger(customer: str) -> dict:
 	"""Everything one customer bought and used, oldest first: each
 	membership (and renewal) with its fee, each visit against it with the
-	visits left, and what they paid at the desk. Amounts are before GST,
-	the project-wide basis (Finance revenue and the Recreation Report
-	read the same stored fields); the GST taken at sale lives in
-	tax_amount for Finance's tax-collected line and on the receipt."""
+	visits left, and what was collected at the desk. Charged and the GST
+	snapshot are before-GST (the project-wide basis Finance and the
+	Report read); Collected is gross (net + GST actually taken), like
+	the receipt total, so it matches the cash received. Owed is the
+	gross remainder: charged + tax - collected, per row."""
 	cust = frappe.get_doc("Recreation Customer", customer)
 	rows = []
 	limits = {}
@@ -1639,7 +1640,7 @@ def membership_ledger(customer: str) -> dict:
 		             "ref": m.name, "detail": f"{m.plan_name} {m.starts_on} - {m.ends_on}",
 		             "status": m.status, "charged": flt(m.amount),
 		             "tax_amount": flt(m.tax_amount) if m.paid else 0.0,
-		             "paid": flt(m.amount) if m.paid else 0.0,
+		             "collected": round(flt(m.amount) + flt(m.tax_amount), 2) if m.paid else 0.0,
 		             "visits_used": used_count,
 		             "visits_left": (max(limits[m.name] - used_count, 0)
 		                             if limits[m.name] else None)})
@@ -1647,12 +1648,14 @@ def membership_ledger(customer: str) -> dict:
 	for v in frappe.get_all(
 			"Recreation Visit", filters={"customer": customer},
 			fields=["name", "facility_name", "membership", "payment_mode", "amount",
-			        "tax_amount",
+			        "tax_amount", "collected_amount",
 			        "started_at"], order_by="started_at asc"):
 		row = {"at": str(v.started_at), "kind": "Visit", "ref": v.name,
 		       "detail": v.facility_name, "charged": flt(v.amount),
 		       "tax_amount": flt(v.tax_amount) if v.payment_mode == "Cash" else 0.0,
-		       "paid": flt(v.amount) if v.payment_mode == "Cash" else 0.0}
+		       "collected": (round(flt(v.collected_amount or v.amount)
+		                           + flt(v.tax_amount), 2)
+		                     if v.payment_mode == "Cash" else 0.0)}
 		if v.membership:
 			used[v.membership] = used.get(v.membership, 0) + 1
 			row["membership"] = v.membership
@@ -1661,6 +1664,8 @@ def membership_ledger(customer: str) -> dict:
 		rows.append(row)
 	rows.sort(key=lambda r: r["at"])
 	charged = round(sum(r["charged"] for r in rows), 2)
-	paid = round(sum(r["paid"] for r in rows), 2)
+	collected = round(sum(r["collected"] for r in rows), 2)
+	owed = round(sum(r["charged"] + r["tax_amount"] - r["collected"]
+	                 for r in rows), 2)
 	return {"customer": cust.name, "full_name": cust.full_name, "entries": rows,
-	        "charged": charged, "paid": paid, "owed": round(charged - paid, 2)}
+	        "charged": charged, "collected": collected, "owed": owed}
