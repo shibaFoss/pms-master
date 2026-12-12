@@ -446,6 +446,8 @@ function SellMembershipForm({ customers, plans, memberships, facilities, payMode
       setNetwork("")
       setLast4("")
       setReference("")
+      setPlanSel("")
+      setSellStart(todayPlus(0))
       onSold(out.receipt ?? out.name, {
         customerLabel: selectedCustomer ? customerLabel(selectedCustomer) : customer,
         planLabel: selectedPlan ? `${selectedPlan.plan_name} · ${t(selectedPlan.period)}` : planNow,
