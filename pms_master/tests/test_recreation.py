@@ -226,6 +226,33 @@ class RecreationTest(RecreationBase):
 		with self.assertRaises(frappe.PermissionError):
 			recreation.register_customer(PROP_A, "Hijack", "+91 90000 77780", name=other)
 
+	def test_customer_id_verification_fields(self):
+		from pms_master.localization import id_types, pack_for
+		kinds = id_types(pack_for(PROP_A))
+		self.assertTrue(kinds)
+		with self.assertRaisesRegex(frappe.ValidationError, "Pick the ID type too"):
+			recreation.register_customer(PROP_A, "UT No Type", "+91 90000 77781",
+			                             id_number="X12345")
+		with self.assertRaisesRegex(frappe.ValidationError, "Unknown ID type"):
+			recreation.register_customer(PROP_A, "UT Bad Type", "+91 90000 77782",
+			                             id_type="Library Card", id_number="X12345")
+		out = recreation.register_customer(
+			PROP_A, "UT Id Person", "+91 90000 77783",
+			id_type=kinds[0], id_number="AB 1234 5678", nationality="Indian")
+		stored = frappe.db.get_value("Recreation Customer", out["name"],
+		                             ["id_type", "id_number", "nationality"], as_dict=True)
+		self.assertEqual(stored.id_type, kinds[0])
+		self.assertEqual(stored.nationality, "Indian")
+		self.assertTrue(stored.id_number)
+		# desk payload carries the ID for the edit sheet and wizard detail
+		row = [c for c in recreation.desk(PROP_A)["customers"]
+		       if c["name"] == out["name"]][0]
+		self.assertEqual(row["id_type"], kinds[0])
+		# edit can clear it again
+		recreation.register_customer(PROP_A, "UT Id Person", "+91 90000 77783",
+		                             name=out["name"])
+		self.assertFalse(frappe.db.get_value("Recreation Customer", out["name"], "id_type"))
+
 	def test_plan_edit_duplicate_name_and_disabled_cannot_be_sold(self):
 		plan = recreation.save_plan(PROP_A, "UT Edit Plan", "Month", 1000,
 		                            visit_limit=2, facilities=[self.gym.name])["name"]

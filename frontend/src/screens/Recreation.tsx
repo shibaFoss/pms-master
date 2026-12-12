@@ -6,7 +6,7 @@
  *  never double-booked; members and guests can show a QR pass. */
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { cur, fmtMoney, locale } from "../lib/money"
+import { cur, fmtMoney, locale, useLocale } from "../lib/money"
 import { todayPlus } from "../lib/stay"
 import { call, getCurrentProperty, serverError } from "../lib/api"
 import { useAuth } from "../lib/auth"
@@ -66,7 +66,7 @@ interface Plan {
   name: string; plan_name: string; period: string; price: number; visit_limit: number
   disabled?: number; facilities?: string[]; facility?: string | null
 }
-interface Customer { name: string; full_name: string; phone: string | null; creation?: string | null }
+interface Customer { name: string; full_name: string; phone: string | null; creation?: string | null; id_type?: string | null; id_number?: string | null; nationality?: string | null }
 interface ActiveMembership {
   name: string; customer: string; plan: string; plan_name: string
   starts_on: string; ends_on: string; visits_used: number
@@ -1438,7 +1438,7 @@ export default function Recreation() {
                     </Select>
                     {wizCustName && (
                       <p className="text-xs text-zinc-500">
-                        {t("Phone")} {wizCustName.phone || "-"} · {wizCovering ? `${t("Covered by")} ${wizCovering.plan_name}` : t("No active membership — will pay per visit")}
+                        {t("Phone")} {wizCustName.phone || "-"}{wizCustName.id_number ? ` · ${wizCustName.id_type ? `${t(wizCustName.id_type)} ` : ""}${wizCustName.id_number}` : ""} · {wizCovering ? `${t("Covered by")} ${wizCovering.plan_name}` : t("No active membership — will pay per visit")}
                       </p>
                     )}
                     {wizInsideVisit && (
@@ -3328,8 +3328,12 @@ function CustomerSheet({ customer, property, onClose, onSaved, onDeleted }: {
   onDeleted?: () => void
 }) {
   const { t } = useT()
+  const loc = useLocale()
   const [fullName, setFullName] = useState(customer?.full_name ?? "")
   const [phone, setPhone] = useState(customer?.phone ?? "")
+  const [idType, setIdType] = useState(customer?.id_type ?? "")
+  const [idNumber, setIdNumber] = useState(customer?.id_number ?? "")
+  const [nationality, setNationality] = useState(customer?.nationality ?? "")
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState("")
   const [confirmDel, setConfirmDel] = useState(false)
@@ -3340,6 +3344,8 @@ function CustomerSheet({ customer, property, onClose, onSaved, onDeleted }: {
     try {
       const out = await call<{ name: string }>("pms_master.recreation.register_customer", {
         property, full_name: fullName.trim(), phone: phone.trim(), name: customer?.name,
+        id_type: idType || undefined, id_number: idNumber.trim() || undefined,
+        nationality: nationality.trim() || undefined,
       })
       onSaved(out.name)
     } catch (e) {
@@ -3381,7 +3387,7 @@ function CustomerSheet({ customer, property, onClose, onSaved, onDeleted }: {
             <Button variant="outline" onClick={onClose}>
               <X className="size-4" aria-hidden />{t("Cancel")}
             </Button>
-            <Button disabled={busy || !fullName.trim() || !phone.trim()} onClick={save}>
+            <Button disabled={busy || !fullName.trim() || !phone.trim() || (!!idNumber.trim() && !idType)} onClick={save}>
               {busy ? t("Saving…") : <><Check className="size-4" aria-hidden />{t("Save")}</>}
             </Button>
           </div>
@@ -3397,6 +3403,26 @@ function CustomerSheet({ customer, property, onClose, onSaved, onDeleted }: {
           hint={t("Required — staff use the phone number to tell customers with similar names apart.")}>
           <Input density="md" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
         </Field>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label={t("ID type")}>
+            <Select density="md" value={idType} onChange={(e) => setIdType(e.target.value)}>
+              <option value="">{t("Select")}</option>
+              {loc.id_types.map((x) => (
+                <option key={x} value={x}>{t(x)}</option>
+              ))}
+            </Select>
+          </Field>
+          <Field label={t("ID number")}>
+            <Input density="md" value={idNumber} onChange={(e) => setIdNumber(e.target.value)}
+              autoComplete="off" />
+            {!!idNumber.trim() && !idType && (
+              <p className="mt-1.5 text-sm text-rose-600">{t("Pick the ID type too.")}</p>
+            )}
+          </Field>
+          <Field label={t("Nationality")}>
+            <Input density="md" value={nationality} onChange={(e) => setNationality(e.target.value)} />
+          </Field>
+        </div>
       </div>
     </Sheet>
     {customer && confirmDel && (

@@ -212,7 +212,8 @@ def desk(property: str) -> dict:
 		row["facilities"] = plan_facilities(row.name)
 	customers = frappe.get_all(
 		"Recreation Customer", filters={"property": property},
-		fields=["name", "full_name", "phone", "creation"],
+		fields=["name", "full_name", "phone", "creation",
+		        "id_type", "id_number", "nationality"],
 		order_by="modified desc", limit=1000)
 	memberships = [
 		{**m, "starts_on": str(m.starts_on), "ends_on": str(m.ends_on),
@@ -332,18 +333,36 @@ def save_plan(property: str, plan_name: str, period: str = "Month",
 @frappe.whitelist(methods=["POST"])
 @require_perm("Property", "pms_register_customer")
 def register_customer(property: str, full_name: str, phone: str | None = None,
-                      name: str | None = None) -> dict:
+                      name: str | None = None, id_type: str | None = None,
+                      id_number: str | None = None,
+                      nationality: str | None = None) -> dict:
 	"""An external customer. This is not a hotel guest and not a stay.
 
 	Phone is required and unique per property: names repeat, so the
 	number is how staff tell similar customers apart. Pass `name` to
-	edit an existing customer instead of registering a new one."""
+	edit an existing customer instead of registering a new one.
+
+	ID verification mirrors a room booking's walk-in guest: the type
+	must be one the property's country pack accepts, a number without
+	a type is refused, and the pack's storage rule applies (India
+	keeps only an Aadhaar's last 4 digits)."""
 	cust_name = (full_name or "").strip()
 	if not cust_name:
 		frappe.throw(_("The customer's name is required."))
 	number = (phone or "").strip()
 	if not number:
 		frappe.throw(_("A phone number is required for every customer, so people with similar names can be told apart."))
+	id_type_clean = (id_type or "").strip() or None
+	id_number_clean = (id_number or "").strip() or None
+	if id_number_clean and not id_type_clean:
+		frappe.throw(_("Pick the ID type too."))
+	if id_type_clean:
+		from pms_master.localization import pack_for, store_id_number, validate_id_type
+		validate_id_type(property, id_type_clean)
+		stored = store_id_number(pack_for(property), id_type_clean, id_number_clean)
+		if stored is not None:
+			id_number_clean = stored
+	nationality_clean = (nationality or "").strip() or None
 	dup = frappe.db.get_value(
 		"Recreation Customer", {"property": property, "phone": number}, "name")
 	if dup and dup != name:
@@ -354,15 +373,25 @@ def register_customer(property: str, full_name: str, phone: str | None = None,
 			frappe.throw(_("That customer belongs to another property."), frappe.PermissionError)
 		doc.full_name = cust_name
 		doc.phone = number
+		doc.id_type = id_type_clean
+		doc.id_number = id_number_clean
+		doc.nationality = nationality_clean
 		doc.save()
-		return {"name": doc.name, "full_name": doc.full_name, "phone": doc.phone}
+		return {"name": doc.name, "full_name": doc.full_name, "phone": doc.phone,
+		        "id_type": doc.id_type, "id_number": doc.id_number,
+		        "nationality": doc.nationality}
 	doc = frappe.get_doc({
 		"doctype": "Recreation Customer",
 		"property": property,
 		"full_name": cust_name,
 		"phone": number,
+		"id_type": id_type_clean,
+		"id_number": id_number_clean,
+		"nationality": nationality_clean,
 	}).insert()
-	return {"name": doc.name, "full_name": doc.full_name, "phone": doc.phone}
+	return {"name": doc.name, "full_name": doc.full_name, "phone": doc.phone,
+	        "id_type": doc.id_type, "id_number": doc.id_number,
+	        "nationality": doc.nationality}
 
 
 def _take(property: str, amount: float, mode: str, reference: str,

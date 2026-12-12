@@ -6,7 +6,10 @@
  "field_order": [
   "property",
   "full_name",
-  "phone"
+  "phone",
+  "id_type",
+  "id_number",
+  "nationality"
  ],
  "fields": [
   {
@@ -28,6 +31,22 @@
    "fieldtype": "Data",
    "label": "Phone",
    "in_list_view": 1
+  },
+  {
+   "fieldname": "id_type",
+   "fieldtype": "Data",
+   "label": "Id Type",
+   "description": "One of the ID types the property's country pack accepts"
+  },
+  {
+   "fieldname": "id_number",
+   "fieldtype": "Data",
+   "label": "Id Number"
+  },
+  {
+   "fieldname": "nationality",
+   "fieldtype": "Data",
+   "label": "Nationality"
   }
  ],
  "links": [],
