@@ -26,7 +26,7 @@ import { cn } from "../lib/utils"
 import { downloadCsv } from "../lib/csv"
 import {
   Ban, BarChart3, BedDouble, CalendarCheck, Check, CheckCircle2, CloudFog, Columns3, Copy, CreditCard, Download, Dumbbell, Flame,
-  ArrowRightLeft, Flower2, LayoutDashboard, LogIn, LogOut, MapPin, Minus, Pencil, Play, Plus, Printer, QrCode,
+  ArrowRightLeft, Flower2, LayoutDashboard, LogIn, LogOut, MapPin, Minus, MoreHorizontal, Pencil, Play, Plus, Printer, QrCode,
   RefreshCw, Snowflake, Sparkles, Ticket, Trash2, TrendingUp, TriangleAlert, Trophy, Undo2, UserX, Users, Waves, X,
 } from "lucide-react"
 
@@ -264,6 +264,13 @@ function MembershipSummary({ memberships, customer, plans, onRenew, onCancel, on
 }) {
   const { t } = useT()
   const today = todayPlus(0)
+  const [openMenu, setOpenMenu] = useState<string | null>(null)
+  useEffect(() => {
+    if (!openMenu) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpenMenu(null) }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [openMenu])
   const rows = memberships.filter((m) => m.customer === customer)
   if (!customer || !rows.length) return null
   const limitOf = (m: ActiveMembership) => membershipLimit(m, plans)
@@ -312,6 +319,10 @@ function MembershipSummary({ memberships, customer, plans, onRenew, onCancel, on
                 || (onTransfer && m.status === "Active")
                 || (onRefund && m.paid && !m.refunded))
               const planPeriod = plans.find((pl) => pl.name === m.plan)?.period
+              const hasMore = Boolean(
+                (onTransfer && m.status === "Active")
+                || (onRefund && m.paid && !m.refunded)
+                || (onCancel && m.status === "Active"))
               return (
               <li key={m.name} className="space-y-2.5 rounded-xl border border-zinc-200 px-4 py-3">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -340,41 +351,70 @@ function MembershipSummary({ memberships, customer, plans, onRenew, onCancel, on
                   )}
                 </div>
                 {hasActions && (
-                  <div className="flex gap-1 border-t border-zinc-100 pt-2">
+                  <div className="flex items-center gap-1 border-t border-zinc-100 pt-2">
                     {onRenew && m.status !== "Cancelled" && (
-                      <Button variant="ghost" size="sm" className="min-w-0 flex-1 whitespace-nowrap px-1.5" onClick={() => onRenew(m)}>
+                      <Button variant="ghost" size="sm" onClick={() => onRenew(m)}>
                         <RefreshCw className="size-4" aria-hidden />{t("Renew")}
                       </Button>
                     )}
                     {onUpgrade && m.status === "Active" && (
-                      <Button variant="ghost" size="sm" className="min-w-0 flex-1 whitespace-nowrap px-1.5" onClick={() => onUpgrade(m)}>
+                      <Button variant="ghost" size="sm" onClick={() => onUpgrade(m)}>
                         <TrendingUp className="size-4" aria-hidden />{t("Upgrade")}
                       </Button>
                     )}
-                    {onCancel && m.status === "Active" && (
-                      <Button variant="ghost" size="sm" className="min-w-0 flex-1 whitespace-nowrap px-1.5 text-danger" onClick={() => onCancel(m)}>
-                        <Ban className="size-4" aria-hidden />{t("Cancel")}
-                      </Button>
-                    )}
                     {onFreeze && m.status === "Active" && !(m.frozen_until && m.frozen_until >= today) && (
-                      <Button variant="ghost" size="sm" className="min-w-0 flex-1 whitespace-nowrap px-1.5" onClick={() => onFreeze(m)}>
+                      <Button variant="ghost" size="sm" onClick={() => onFreeze(m)}>
                         <Snowflake className="size-4" aria-hidden />{t("Freeze")}
                       </Button>
                     )}
                     {onUnfreeze && m.frozen_until && m.frozen_until >= today && (
-                      <Button variant="ghost" size="sm" className="min-w-0 flex-1 whitespace-nowrap px-1.5" onClick={() => onUnfreeze(m)}>
+                      <Button variant="ghost" size="sm" onClick={() => onUnfreeze(m)}>
                         <Play className="size-4" aria-hidden />{t("Unfreeze")}
                       </Button>
                     )}
-                    {onTransfer && m.status === "Active" && (
-                      <Button variant="ghost" size="sm" className="min-w-0 flex-1 whitespace-nowrap px-1.5" onClick={() => onTransfer(m)}>
-                        <ArrowRightLeft className="size-4" aria-hidden />{t("Transfer")}
-                      </Button>
-                    )}
-                    {onRefund && m.paid && !m.refunded && (
-                      <Button variant="ghost" size="sm" className="min-w-0 flex-1 whitespace-nowrap px-1.5 text-danger" onClick={() => onRefund(m)}>
-                        <Undo2 className="size-4" aria-hidden />{t("Refund")}
-                      </Button>
+                    {hasMore && (
+                      <div className="relative ms-auto">
+                        <Button variant="ghost" size="sm" aria-haspopup="menu" aria-expanded={openMenu === m.name}
+                          onClick={() => setOpenMenu((cur) => (cur === m.name ? null : m.name))}>
+                          <MoreHorizontal className="size-4" aria-hidden />{t("More")}
+                        </Button>
+                        {openMenu === m.name && (
+                          <>
+                            <div className="fixed inset-0 z-30 bg-zinc-900/30 sm:z-10 sm:bg-transparent"
+                              aria-hidden onClick={() => setOpenMenu(null)} />
+                            <div role="menu" aria-label={m.plan_name}
+                              className="fixed inset-x-4 bottom-4 z-40 overflow-hidden rounded-xl border border-zinc-200 bg-white text-base shadow-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:end-0 sm:top-full sm:z-20 sm:mt-1 sm:w-56 sm:rounded-lg sm:text-sm sm:shadow-lg">
+                              <div className="flex items-start gap-2 border-b border-zinc-100 px-3 py-2.5">
+                                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-zinc-900">{m.plan_name}</span>
+                                <Button variant="ghost" size="sm" className="-me-1 px-1.5" aria-label={t("Close")}
+                                  onClick={() => setOpenMenu(null)}>
+                                  <X className="size-4" aria-hidden />
+                                </Button>
+                              </div>
+                              <div className="py-1">
+                                {onTransfer && m.status === "Active" && (
+                                  <Button variant="ghost" role="menuitem" className="w-full justify-start rounded-none px-3 py-2.5 text-start hover:bg-zinc-50"
+                                    onClick={() => { setOpenMenu(null); onTransfer(m) }}>
+                                    <ArrowRightLeft className="size-4" aria-hidden />{t("Transfer")}
+                                  </Button>
+                                )}
+                                {onRefund && m.paid && !m.refunded && (
+                                  <Button variant="ghost" role="menuitem" className="w-full justify-start rounded-none px-3 py-2.5 text-start text-danger hover:bg-zinc-50"
+                                    onClick={() => { setOpenMenu(null); onRefund(m) }}>
+                                    <Undo2 className="size-4" aria-hidden />{t("Refund")}
+                                  </Button>
+                                )}
+                                {onCancel && m.status === "Active" && (
+                                  <Button variant="ghost" role="menuitem" className="w-full justify-start rounded-none px-3 py-2.5 text-start text-danger hover:bg-zinc-50"
+                                    onClick={() => { setOpenMenu(null); onCancel(m) }}>
+                                    <Ban className="size-4" aria-hidden />{t("Cancel")}
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
+                          </>
+                        )}
+                      </div>
                     )}
                   </div>
                 )}
