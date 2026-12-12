@@ -1154,6 +1154,8 @@ def _booking_terms(facility: str, starts_at: str, reservation: str | None = None
 	if fac.status != "Open":
 		frappe.throw(_("{0} is not open.").format(fac.facility_name))
 	mode = _booking_mode(fac)
+	if mode == "Walk-in Access":
+		frappe.throw(_("{0} is walk-in only — no advance bookings.").format(fac.facility_name))
 	if treatment and mode == "Timed Session":
 		frappe.throw(_("{0} is for timed sessions only — book a session instead of a treatment.").format(fac.facility_name))
 	if not treatment and mode == "Appointment":
