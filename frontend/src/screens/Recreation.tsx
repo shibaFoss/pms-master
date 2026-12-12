@@ -950,26 +950,6 @@ export default function Recreation() {
 
   const wizTaxRate = desk?.services_gst_rate ?? 0
   const wizTaxOn = (net: number) => Math.round(net * wizTaxRate) / 100
-  const wizChargeText = (() => {
-    if (!wizFac) return ""
-    if (who.startsWith("res:")) {
-      if (wizFac.access === "Complimentary" || !wizFac.price || wizCompEff) return t("Free — complimentary")
-      if (collect) return guestPayKind === "partial"
-        ? `${fmtMoney(Number(collectAmt) || 0)} ${t("paid now by")} ${t(mode)}${wizCardSuffix} · ${fmtMoney(Math.max(wizFac.price * passesNow - (wizTaxRate ? Math.round(((Number(collectAmt) || 0) / (1 + wizTaxRate / 100)) * 100) / 100 : Number(collectAmt) || 0), 0))} ${t("added to the folio")}`
-        : `${fmtMoney(wizFac.price * passesNow + wizTaxOn(wizFac.price * passesNow))} ${t("paid now by")} ${t(mode)}${wizCardSuffix}`
-      return `${fmtMoney(wizFac.price * passesNow)} ${t("added to {who}'s folio", { who: wizGuestName || t("the guest") })}`
-    }
-    if (wizCovering) {
-      const pl = (desk?.plans ?? []).find((x) => x.name === wizCovering.plan)
-      const left = pl?.visit_limit ? pl.visit_limit - (wizCovering.visits_used + passesNow) : null
-      return `${t("Covered by")} ${wizCovering.plan_name}${passesNow > 1 ? ` · ${passesNow} ${t("passes")}` : ""}${left != null ? ` · ${left} ${t("visits left")}` : ""}`
-    }
-    if (payChoice === "sell") {
-      return wizSellPlanObj ? `${t("Sell")} ${wizSellPlanObj.plan_name} · ${fmtMoney(wizSellPlanObj.price + wizTaxOn(wizSellPlanObj.price))} ${t("payable")}` : t("Choose a plan")
-    }
-    return `${fmtMoney(wizFac.price * passesNow + wizTaxOn(wizFac.price * passesNow))} ${t("paid now by")} ${t(mode)}${wizCardSuffix}`
-  })()
-
   const payExtras = (
     <div className="space-y-3">
       <Select density="md" value={mode} onChange={(e) => setMode(e.target.value)}
@@ -983,27 +963,23 @@ export default function Recreation() {
             if (patch.last4 !== undefined) setPayLast4(patch.last4)
           }} />
       )}
-      {mode !== "Cash" && (
-        <Field label={t("Reference")}>
-          <Input density="md" value={payReference}
-            onChange={(e) => setPayReference(e.target.value)}
-            placeholder={t("Card slip / transfer ref (optional)")} />
-        </Field>
-      )}
+      <Field label={t("Remark")}>
+        <Input density="md" value={payReference}
+          onChange={(e) => setPayReference(e.target.value)}
+          placeholder={mode === "Cash" ? t("Remark (optional)") : t("Card slip / transfer ref (optional)")} />
+      </Field>
     </div>
   )
 
   const guest = who.startsWith("res:")
-  const wizTaxText = (() => {
-    if (!wizFac || !wizTaxRate) return ""
-    if (guest) {
-      if (wizFac.access === "Complimentary" || !wizFac.price || wizCompEff) return ""
-      return fmtMoney(wizTaxOn(wizFac.price * passesNow))
-    }
-    if (wizCovering) return ""
-    const net = payChoice === "sell" ? (wizSellPlanObj?.price ?? 0) : wizFac.price * passesNow
-    return net ? fmtMoney(wizTaxOn(net)) : ""
+  const wizFree = !!wizFac && ((guest && (wizFac.access === "Complimentary" || !wizFac.price || wizCompEff)) || !!wizCovering)
+  const wizNet = (() => {
+    if (!wizFac || wizFree) return 0
+    if (!guest && payChoice === "sell") return wizSellPlanObj?.price ?? 0
+    return wizFac.price * passesNow
   })()
+  const wizGstAmt = wizNet && wizTaxRate ? wizTaxOn(wizNet) : 0
+  const wizTotalAmt = wizNet + wizGstAmt
   const TABS = [
     { id: "desk", label: "Desk", icon: LayoutDashboard },
     { id: "facilities", label: "Facilities", icon: BedDouble },
@@ -1111,7 +1087,7 @@ export default function Recreation() {
                       {facShown.map((c) => (
                         <th key={c.id} className={`py-2 pr-4${["capacity", "price", "inside"].includes(c.id) ? " text-right" : ""}`}>{c.id === "price" ? t("Price {cur}", { cur: cur() }) : t(c.label)}</th>
                       ))}
-                      <th className="py-2 pr-4"><span className="sr-only">{t("Details")}</span></th>
+                      <th className="py-2 pr-4"><span className="sr-only">{t("Edit")}</span></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100">
@@ -1134,8 +1110,8 @@ export default function Recreation() {
                           </td>
                         )}
                         <td className="py-2.5 pr-4 text-right">
-                          <Button variant="ghost" size="sm" aria-label={t("Details")} onClick={() => setFacSheet(f)}>
-                            <PanelRightOpen className="size-4" aria-hidden />
+                          <Button variant="ghost" size="sm" onClick={() => setFacSheet(f)}>
+                            <Pencil className="size-4" aria-hidden />{t("Edit")}
                           </Button>
                         </td>
                       </tr>
@@ -1190,7 +1166,7 @@ export default function Recreation() {
                       {planShown.map((c) => (
                         <th key={c.id} className={`py-2 pr-4${["price", "visit_limit"].includes(c.id) ? " text-right" : ""}`}>{c.id === "price" ? t("Price {cur}", { cur: cur() }) : t(c.label)}</th>
                       ))}
-                      <th className="py-2 pr-4"><span className="sr-only">{t("Details")}</span></th>
+                      <th className="py-2 pr-4"><span className="sr-only">{t("Edit")}</span></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100">
@@ -1213,8 +1189,8 @@ export default function Recreation() {
                           </td>
                         )}
                         <td className="py-2.5 pr-4 text-right">
-                          <Button variant="ghost" size="sm" aria-label={t("Details")} onClick={() => setPlanSheet(pl)}>
-                            <PanelRightOpen className="size-4" aria-hidden />
+                          <Button variant="ghost" size="sm" onClick={() => setPlanSheet(pl)}>
+                            <Pencil className="size-4" aria-hidden />{t("Edit")}
                           </Button>
                         </td>
                       </tr>
@@ -1435,31 +1411,35 @@ export default function Recreation() {
             )}
             {flow.current === "payment" && wizFac && (
               <div className="space-y-3">
-                <div className="space-y-1 rounded-xl border border-zinc-200 px-3 py-2 text-sm">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-zinc-500">{t("Facility")}</span>
-                    <span className="font-medium">{wizFac.facility_name}</span>
-                  </div>
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-zinc-500">{t("Person")}</span>
-                    <span className="text-right font-medium">
-                      {guest ? (wizGuestName || who.slice(4)) : (wizCustName ? customerLabel(wizCustName) : "")}
-                    </span>
-                  </div>
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-zinc-500">{t("Passes")}</span>
-                    <span className="text-right font-medium">{passesNow}</span>
-                  </div>
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-zinc-500">{t("Charge")}</span>
-                    <span className="text-right font-medium">{wizChargeText}</span>
-                  </div>
-                  {wizTaxText && (
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="text-zinc-500">{t("GST")}</span>
-                      <span className="text-right font-medium">{wizTaxText}</span>
-                    </div>
-                  )}
+                <div className="overflow-x-auto rounded-xl border border-zinc-200">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-zinc-200 bg-zinc-50 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
+                        <th className="px-3 py-2">{t("Facility")}</th>
+                        <th className="px-3 py-2">{t("Person")}</th>
+                        <th className="px-3 py-2 text-right">{t("Passes")}</th>
+                        <th className="px-3 py-2 text-right">{t("Charge")}</th>
+                        <th className="px-3 py-2 text-right">{t("GST")}</th>
+                        <th className="px-3 py-2 text-right">{t("Total")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td className="px-3 py-2.5 font-medium">{wizFac.facility_name}</td>
+                        <td className="px-3 py-2.5">
+                          {guest ? (wizGuestName || who.slice(4)) : (wizCustName ? customerLabel(wizCustName) : "")}
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">{passesNow}</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">
+                          {wizCovering
+                            ? `${t("Covered by")} ${wizCovering.plan_name}`
+                            : wizFree ? t("Free — complimentary") : fmtMoney(wizNet)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">{wizGstAmt ? fmtMoney(wizGstAmt) : "-"}</td>
+                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{wizFree ? "-" : fmtMoney(wizTotalAmt)}</td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </div>
                 {guest && (
                   <div className="space-y-3">
@@ -1491,7 +1471,7 @@ export default function Recreation() {
                                 : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
                             )}>
                             <span className="block text-sm font-medium">{t("Charge to folio")}</span>
-                            <span className="block text-xs text-zinc-500">{fmtMoney(wizFac.price * passesNow)}</span>
+                            <span className="block text-xs text-zinc-500">{fmtMoney(wizFac.price * passesNow + wizTaxOn(wizFac.price * passesNow))}</span>
                           </button>
                           <button type="button" role="radio" aria-checked={collect}
                             onClick={() => setCollect(true)}
@@ -3038,9 +3018,11 @@ function FacilitySheet({ facility, property, onClose, onSaved }: {
             )}
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={onClose}>{t("Cancel")}</Button>
+            <Button variant="outline" onClick={onClose}>
+              <X className="size-4" aria-hidden />{t("Cancel")}
+            </Button>
             <Button disabled={busy || !name.trim()} onClick={save}>
-              {busy ? t("Saving…") : t("Save")}
+              {busy ? t("Saving…") : <><Check className="size-4" aria-hidden />{t("Save")}</>}
             </Button>
           </div>
         </div>
@@ -3174,9 +3156,11 @@ function PlanSheet({ plan, property, facilities, onClose, onSaved }: {
             )}
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={onClose}>{t("Cancel")}</Button>
+            <Button variant="outline" onClick={onClose}>
+              <X className="size-4" aria-hidden />{t("Cancel")}
+            </Button>
             <Button disabled={busy || !name.trim()} onClick={save}>
-              {busy ? t("Saving…") : t("Save")}
+              {busy ? t("Saving…") : <><Check className="size-4" aria-hidden />{t("Save")}</>}
             </Button>
           </div>
         </div>
@@ -3288,9 +3272,11 @@ function CustomerSheet({ customer, property, onClose, onSaved, onDeleted }: {
             )}
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={onClose}>{t("Cancel")}</Button>
+            <Button variant="outline" onClick={onClose}>
+              <X className="size-4" aria-hidden />{t("Cancel")}
+            </Button>
             <Button disabled={busy || !fullName.trim() || !phone.trim()} onClick={save}>
-              {busy ? t("Saving…") : t("Save")}
+              {busy ? t("Saving…") : <><Check className="size-4" aria-hidden />{t("Save")}</>}
             </Button>
           </div>
         </div>
