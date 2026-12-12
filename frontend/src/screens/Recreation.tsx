@@ -2604,7 +2604,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
       </CardContent>
     </Card>
     {panelOpen && selected && (
-      <Sheet wide
+      <Sheet panelClassName="md:max-w-2xl"
         title={selected.full_name}
         description={`${t("Phone")} ${selected.phone || "-"}`}
         onClose={() => setPanelOpen(false)}
