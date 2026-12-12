@@ -1,0 +1,30 @@
+{
+ "actions": [],
+ "creation": "2026-12-12 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "treatment"
+ ],
+ "fields": [
+  {
+   "fieldname": "treatment",
+   "fieldtype": "Link",
+   "label": "Treatment",
+   "options": "Recreation Treatment",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-12 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "PMS Master",
+ "name": "Recreation Plan Treatment",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "permissions": []
+}

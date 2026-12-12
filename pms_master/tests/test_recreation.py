@@ -714,6 +714,76 @@ class RecreationPhaseTwoTest(RecreationBase):
 		                          filters={"customer": who}, fieldname="visits_used")
 		self.assertEqual(mem, 1)
 
+	def test_treatment_package_membership_covers_booking(self):
+		room, massage, ana = self.spa()
+		other = recreation.save_treatment(PROP_A, "UT Uncovered", 45, 1100,
+		                                  room.name)["name"]
+		plan = recreation.save_plan(PROP_A, "UT Spa Package", "Month", 5000,
+		                            visit_limit=3, facilities=[room.name],
+		                            treatments=[massage])["name"]
+		who = self.customer("UT Package Member")
+		recreation.sell_membership(who, plan, starts_on=TODAY)
+		out = recreation.book(room.name, f"{d(1)} 10:00:00", customer=who,
+		                      treatment=massage, therapist=ana)
+		self.assertEqual((out["paid"], out["payment_mode"]), (0, "Membership"))
+		visit = recreation.arrive(out["name"])
+		self.assertEqual(visit["payment_mode"], "Membership")
+		mem = frappe.db.get_value("Recreation Membership",
+		                          filters={"customer": who}, fieldname="visits_used")
+		self.assertEqual(mem, 1)
+		recreation.check_out(visit["name"])
+		# a treatment the package does not list is paid on arrival as before
+		out2 = recreation.book(room.name, f"{d(1)} 12:00:00", customer=who,
+		                       treatment=other, therapist=ana)
+		self.assertEqual(out2["payment_mode"], None)
+		visit2 = recreation.arrive(out2["name"])
+		self.assertEqual(visit2["payment_mode"], "Cash")
+
+	def test_therapist_leave_blocks_booking(self):
+		room, massage, ana = self.spa()
+		recreation.save_therapist(PROP_A, "UT Ana", name=ana,
+		                          leave=[{"leave_from": d(1), "leave_to": d(2),
+		                                  "reason": "Holiday"}])
+		self.assertEqual(len(recreation.therapist_leave(ana)), 1)
+		with self.assertRaisesRegex(frappe.ValidationError, "on leave"):
+			recreation.book(room.name, f"{d(1)} 10:00:00",
+			                customer=self.customer("UT LeaveTest"),
+			                treatment=massage, therapist=ana)
+		ok = recreation.book(room.name, f"{d(3)} 10:00:00",
+		                     customer=self.customer("UT Back"), treatment=massage,
+		                     therapist=ana)
+		self.assertEqual(ok["name"], ok["bookings"][0])
+
+	def test_resource_auto_assign_and_conflict(self):
+		room = frappe.get_doc({
+			"doctype": "Recreation Facility", "property": PROP_A,
+			"facility_name": "UT Resource Spa", "category": "Spa", "capacity": 3,
+			"access": "Paid", "price": 0, "status": "Open",
+			"opens": "09:00:00", "closes": "21:00:00",
+		}).insert(ignore_permissions=True)
+		massage = recreation.save_treatment(PROP_A, "UT Res Massage", 60, 1500,
+		                                   room.name)["name"]
+		ra = recreation.save_resource(PROP_A, "UT Room A", facility=room.name)["name"]
+		rb = recreation.save_resource(PROP_A, "UT Room B", facility=room.name)["name"]
+		at = f"{d(1)} 10:00:00"
+		first = recreation.book(room.name, at, customer=self.customer("UT R1"),
+		                        treatment=massage)
+		self.assertEqual(frappe.db.get_value("Recreation Booking", first["name"],
+		                                      "resource"), ra)
+		second = recreation.book(room.name, at, customer=self.customer("UT R2"),
+		                         treatment=massage)
+		self.assertEqual(frappe.db.get_value("Recreation Booking", second["name"],
+		                                      "resource"), rb)
+		with self.assertRaisesRegex(frappe.ValidationError, "No resource is available"):
+			recreation.book(room.name, at, customer=self.customer("UT R3"),
+			                treatment=massage)
+		at2 = f"{d(1)} 13:00:00"
+		recreation.book(room.name, at2, customer=self.customer("UT R4"),
+		                treatment=massage, resource=ra)
+		with self.assertRaisesRegex(frappe.ValidationError, "resource is booked"):
+			recreation.book(room.name, at2, customer=self.customer("UT R5"),
+			                treatment=massage, resource=ra)
+
 	def test_pool_sessions_fill_to_capacity(self):
 		pool = frappe.get_doc({
 			"doctype": "Recreation Facility", "property": PROP_A,

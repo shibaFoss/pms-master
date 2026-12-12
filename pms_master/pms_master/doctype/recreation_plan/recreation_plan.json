@@ -11,7 +11,8 @@
   "period",
   "price",
   "visit_limit",
-  "disabled"
+  "disabled",
+  "treatments"
  ],
  "fields": [
   {
@@ -70,6 +71,13 @@
    "label": "Disabled",
    "default": "0",
    "description": "Disabled plans cannot be sold. Memberships already sold keep working until they expire."
+  },
+  {
+   "fieldname": "treatments",
+   "fieldtype": "Table",
+   "label": "Treatments Covered",
+   "options": "Recreation Plan Treatment",
+   "description": "Treatments a membership of this plan pays for with visits instead of cash. None ticked: treatments are paid separately."
   }
  ],
  "links": [],

@@ -11,7 +11,8 @@
   "closes",
   "treatments",
   "working_days",
-  "breaks"
+  "breaks",
+  "leave"
  ],
  "fields": [
   {
@@ -61,6 +62,12 @@
    "fieldtype": "Data",
    "label": "Breaks",
    "description": "Ranges like 13:00-14:00,18:00-18:30 on the working day."
+  },
+  {
+   "fieldname": "leave",
+   "fieldtype": "Table",
+   "label": "Leave",
+   "options": "Recreation Therapist Leave"
   }
  ],
  "links": [],

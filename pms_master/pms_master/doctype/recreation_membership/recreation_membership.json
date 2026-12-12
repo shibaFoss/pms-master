@@ -24,7 +24,9 @@
   "cancelled_on",
   "refunded",
   "refunded_on",
-  "frozen_until"
+  "frozen_until",
+  "treatments",
+  "treatments_snapshot"
  ],
  "fields": [
   {
@@ -164,6 +166,18 @@
    "fieldtype": "Date",
    "label": "Frozen Until",
    "description": "Membership paused until this date (end date extended by the frozen days)."
+  },
+  {
+   "fieldname": "treatments",
+   "fieldtype": "Table",
+   "label": "Treatments Covered",
+   "options": "Recreation Plan Treatment"
+  },
+  {
+   "fieldname": "treatments_snapshot",
+   "fieldtype": "Check",
+   "label": "Treatments Snapshot",
+   "default": "0"
   }
  ],
  "links": [],

@@ -24,7 +24,8 @@
   "refunded",
   "collected_amount",
   "service_started_at",
-  "service_completed_at"
+  "service_completed_at",
+  "resource"
  ],
  "fields": [
   {
@@ -155,6 +156,12 @@
    "fieldname": "service_completed_at",
    "fieldtype": "Datetime",
    "label": "Service Completed At"
+  },
+  {
+   "fieldname": "resource",
+   "fieldtype": "Link",
+   "label": "Resource",
+   "options": "Recreation Resource"
   }
  ],
  "links": [],
