@@ -105,7 +105,7 @@
    "fieldname": "payment_mode",
    "fieldtype": "Select",
    "label": "Payment",
-   "options": "Folio\nCash\nMembership\nComplimentary",
+   "options": "Folio\nCash\nMembership\nComplimentary\nPrepaid",
    "reqd": 1,
    "in_list_view": 1
   },

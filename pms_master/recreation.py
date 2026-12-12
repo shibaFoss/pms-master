@@ -856,7 +856,15 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 		frappe.throw(_("{0} is already inside {1}. Check them out first.").format(who, already_at))
 	total_net = price * passes
 	rate = _recreation_tax_rate(fac.property)
-	if covered:
+	if booking and cint(booking.get("paid")) and not cint(booking.get("refunded")):
+		# taken at booking time (folio posted or cash collected then);
+		# arrival just checks in - no second charge. The visit keeps the
+		# booking's net+tax split so the member ledger still balances.
+		mode = "Complimentary" if booking.get("payment_mode") == "Complimentary" else "Prepaid"
+		amount = price
+		collected_net = total_net
+		tax_total = flt(booking.get("tax_amount")) if passes == 1 else _tax_on(total_net, rate)
+	elif covered:
 		membership = covered.name
 		mode = "Membership"
 	elif reservation and fac.access == "Paid" and cint(complimentary):
@@ -903,8 +911,8 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 		per = round(total / passes, 2)
 		return [per] * (passes - 1) + [round(total - per * (passes - 1), 2)]
 
-	collected_parts = _split(collected_net) if mode == "Cash" else [0.0] * passes
-	tax_parts = _split(tax_total) if mode == "Cash" else [0.0] * passes
+	collected_parts = _split(collected_net) if mode in ("Cash", "Prepaid") else [0.0] * passes
+	tax_parts = _split(tax_total) if mode in ("Cash", "Prepaid") else [0.0] * passes
 	visits = []
 	for i in range(passes):
 		visit = frappe.get_doc({
@@ -1134,31 +1142,106 @@ def _booking_terms(facility: str, starts_at: str, reservation: str | None = None
 def book(facility: str, starts_at: str, reservation: str | None = None,
          customer: str | None = None, treatment: str | None = None,
          therapist: str | None = None, ends_at: str | None = None,
-         people: int = 1) -> dict:
+         people: int = 1, collect: int = 0, complimentary: int = 0,
+         mode: str = "Cash", card_network: str | None = None,
+         card_last4: str | None = None,
+         payment_reference: str | None = None) -> dict:
 	"""Book a treatment (with a therapist, in a treatment room) or a pool /
 	court session. The end comes from the treatment's minutes or the
 	facility's session minutes unless given. `people` > 1 makes a group
 	booking (a couple's duo treatment): one row per person sharing the
 	slot, validated once against capacity - the therapist serves the
-	whole group, so the siblings never block each other."""
+	whole group, so the siblings never block each other.
+
+	Payment is taken at booking when asked, in the same transaction:
+	a guest's booking goes on the folio (or is collected now), a
+	customer's is collected now - mirroring the Desk wizard. The GST
+	snapshot lands on each booking row; arrival then checks in as
+	Prepaid with no second charge. Without collect/complimentary a
+	customer's booking stays unpaid and is charged on arrival, as
+	before. One transaction: a refused payment rolls the booking back."""
 	people = max(cint(people), 1)
 	terms = _booking_terms(facility, starts_at, reservation, customer,
 	                       treatment, therapist, ends_at, people=people)
-	docs = []
-	for _ in range(people):
-		docs.append(frappe.get_doc({
-			"doctype": "Recreation Booking", "property": terms["facility"].property,
-			"facility": terms["facility"].name,
-			"facility_name": terms["facility"].facility_name,
-			"treatment": treatment or None, "therapist": therapist or None,
-			"starts_at": terms["starts_at"], "ends_at": terms["ends_at"],
-			"reservation": reservation, "customer": customer,
-			"who": terms["who"], "status": "Booked", "price": terms["price"],
-		}).insert())
+	fac = terms["facility"]
+	price = flt(terms["price"])
+	rate = _recreation_tax_rate(fac.property)
+	total_net = price * people
+	total_tax = _tax_on(total_net, rate)
+	if reservation and fac.access == "Paid" and cint(complimentary):
+		frappe.throw(_("{0} is paid access. Complimentary is not available.").format(fac.facility_name))
+	comp_eff = ((fac.access == "Complimentary" and not treatment) or price == 0
+	            or (reservation and cint(complimentary) and fac.access == "Both"))
+	pay_by = mode or "Cash"
+	network = last4 = None
+	if comp_eff:
+		pay_mode = "Complimentary"
+	elif reservation and cint(collect):
+		pay_mode = pay_by
+	elif reservation:
+		pay_mode = "Folio"
+		res_status = frappe.db.get_value("Reservation", reservation, "status")
+		if res_status != "Checked In":
+			frappe.throw(_("Charge to folio is available once the guest has checked in. Collect now instead."))
+	elif cint(collect):
+		pay_mode = pay_by
+	else:
+		pay_mode = None
+	if pay_mode and pay_mode not in ("Folio", "Complimentary"):
+		from pms_master.card_network import clean as clean_card
+		network, last4 = clean_card(pay_by, card_network, card_last4)
+
+	def _split(total):
+		per = round(total / people, 2)
+		return [per] * (people - 1) + [round(total - per * (people - 1), 2)]
+
+	tax_parts = _split(total_tax) if pay_mode and pay_mode != "Complimentary" else [0.0] * people
+	frappe.db.savepoint("recreation_book_pay")
+	try:
+		docs = []
+		for i in range(people):
+			docs.append(frappe.get_doc({
+				"doctype": "Recreation Booking", "property": fac.property,
+				"facility": fac.name,
+				"facility_name": fac.facility_name,
+				"treatment": treatment or None, "therapist": therapist or None,
+				"starts_at": terms["starts_at"], "ends_at": terms["ends_at"],
+				"reservation": reservation, "customer": customer,
+				"who": terms["who"], "status": "Booked", "price": price,
+				"paid": 1 if pay_mode else 0,
+				"payment_mode": pay_mode,
+				"tax_amount": tax_parts[i],
+			}).insert())
+		if pay_mode == "Folio" and total_net:
+			from pms_master.api import _post_folio_charge
+			from pms_master.folio import open_folio
+			res_doc = frappe.get_doc("Reservation", reservation)
+			folio = open_folio(res_doc)
+			label = (frappe.db.get_value("Recreation Treatment", treatment, "treatment_name")
+			         if treatment else f"{fac.facility_name} access")
+			for doc in docs:
+				_post_folio_charge(
+					folio, _charge_type(fac.category), label, price,
+					reservation=res_doc.name,
+					gst_rate=rate, levy=1, key=doc.name)
+		elif pay_mode and pay_mode != "Complimentary" and total_net:
+			ref = f"Recreation booking {docs[0].name}"
+			if people > 1:
+				ref += f" ×{people}"
+			if payment_reference:
+				ref = f"{ref} · {payment_reference.strip()}"[:140]
+			_take(fac.property, round(total_net + total_tax, 2), pay_by, ref,
+			      card_network=network, card_last4=last4)
+	except Exception:
+		frappe.db.rollback(save_point="recreation_book_pay")
+		raise
+	frappe.db.release_savepoint("recreation_book_pay")
 	first = docs[0]
 	return {"name": first.name, "bookings": [d.name for d in docs], "people": people,
-	        "starts_at": str(first.starts_at),
-	        "ends_at": str(first.ends_at), "price": first.price}
+	        "starts_at": str(first.starts_at), "ends_at": str(first.ends_at),
+	        "price": first.price, "paid": 1 if pay_mode else 0,
+	        "payment_mode": pay_mode, "tax_amount": total_tax,
+	        "gross_amount": round(total_net + total_tax, 2) if pay_mode else 0}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -1177,6 +1260,8 @@ def reschedule_booking(booking: str, facility: str, starts_at: str,
 		frappe.throw(_("That booking is already {0}.").format(_(doc.status).lower()))
 	terms = _booking_terms(facility, starts_at, reservation, customer,
 	                       treatment, therapist, ends_at, exclude=booking)
+	if cint(doc.paid) and not cint(doc.refunded) and flt(terms["price"]) != flt(doc.price):
+		frappe.throw(_("This booking is already paid. Cancel it (with a refund) and book again for a different service."))
 	doc.update({
 		"facility": terms["facility"].name,
 		"facility_name": terms["facility"].facility_name,
@@ -1202,15 +1287,55 @@ def arrive(booking: str, complimentary: int = 0, mode: str = "Cash") -> dict:
 	              booking=doc)
 
 
+def _refund_booking(doc, gross: float, mode: str | None,
+                    payment_reference: str | None,
+                    card_network: str | None, card_last4: str | None) -> float:
+	"""Give a paid booking's money back. A folio-paid booking reverses
+	by voiding its own charge line while the folio is open; anything
+	else (cash taken, or the guest already billed and closed) goes
+	back through the till as a Refund, like a membership refund."""
+	if doc.payment_mode == "Folio" and doc.reservation:
+		charge = frappe.db.get_value(
+			"Folio Charge", {"idempotency_key": doc.name, "parenttype": "Folio"},
+			["name", "parent"], as_dict=True)
+		if charge and frappe.db.get_value("Folio", charge.parent, "status") != "Closed":
+			from pms_master.folio import void_charge
+			void_charge(charge.parent, charge.name,
+			            _("Booking {0} cancelled with refund").format(doc.name))
+			return gross
+	from pms_master.card_network import clean as clean_card
+	network, last4 = clean_card(mode or "Cash", card_network, card_last4)
+	if gross:
+		from pms_master.cashier import record_cashier_txn, tills_required
+		if tills_required(doc.property):
+			ref = f"Booking refund {doc.name}"
+			if payment_reference:
+				ref = f"{ref} · {payment_reference.strip()}"[:140]
+			record_cashier_txn(doc.property, "Refund", mode or "Cash", -gross,
+			                   reference=ref, card_network=network, card_last4=last4)
+	return gross
+
+
 @frappe.whitelist(methods=["POST"])
 @require_perm("Property", "pms_cancel_booking", scope={"booking": "Recreation Booking"})
-def cancel_booking(booking: str, no_show: int = 0) -> dict:
-	doc = frappe.get_doc("Recreation Booking", booking)
+def cancel_booking(booking: str, no_show: int = 0, refund: int = 0,
+                   mode: str | None = None, payment_reference: str | None = None,
+                   card_network: str | None = None,
+                   card_last4: str | None = None) -> dict:
+	doc = frappe.get_doc("Recreation Booking", booking, for_update=True)
 	if doc.status != "Booked":
 		frappe.throw(_("That booking is already {0}.").format(_(doc.status).lower()))
+	refunded_amount = 0.0
+	if cint(refund) and cint(doc.paid) and not cint(doc.refunded):
+		gross = round(flt(doc.price) + flt(doc.tax_amount), 2)
+		if gross:
+			refunded_amount = _refund_booking(doc, gross, mode,
+			                                  payment_reference, card_network, card_last4)
+			doc.refunded = 1
 	doc.status = "No Show" if cint(no_show) else "Cancelled"
 	doc.save()
-	return {"name": doc.name, "status": doc.status}
+	return {"name": doc.name, "status": doc.status,
+	        "refunded_amount": refunded_amount}
 
 
 @frappe.whitelist()
@@ -1603,7 +1728,13 @@ def report(property: str, from_date: str | None = None, to_date: str | None = No
 		     AND DATE(creation) BETWEEN %(s)s AND %(e)s""",
 		{"p": property, "s": start, "e": end})[0][0])
 	visit_tax = sum(flt(v.tax_amount) for v in visits if v.payment_mode == "Cash")
-	tax_collected = round(membership_tax + visit_tax, 2)
+	booking_tax = flt(frappe.db.sql(
+		"""SELECT COALESCE(SUM(tax_amount), 0) FROM `tabRecreation Booking`
+		   WHERE property = %(p)s AND paid = 1 AND IFNULL(refunded, 0) = 0
+		     AND payment_mode NOT IN ('Folio', 'Complimentary')
+		     AND DATE(creation) BETWEEN %(s)s AND %(e)s""",
+		{"p": property, "s": start, "e": end})[0][0])
+	tax_collected = round(membership_tax + visit_tax + booking_tax, 2)
 	return {
 		"from_date": str(start), "to_date": str(end),
 		"attendance": {"total": len(visits), "by_day": dict(sorted(by_day.items()))},
@@ -1656,10 +1787,10 @@ def membership_ledger(customer: str) -> dict:
 			        "started_at"], order_by="started_at asc"):
 		row = {"at": str(v.started_at), "kind": "Visit", "ref": v.name,
 		       "detail": v.facility_name, "charged": flt(v.amount),
-		       "tax_amount": flt(v.tax_amount) if v.payment_mode == "Cash" else 0.0,
+		       "tax_amount": flt(v.tax_amount) if v.payment_mode in ("Cash", "Prepaid") else 0.0,
 		       "collected": (round(flt(v.collected_amount or v.amount)
 		                           + flt(v.tax_amount), 2)
-		                     if v.payment_mode == "Cash" else 0.0)}
+		                     if v.payment_mode in ("Cash", "Prepaid") else 0.0)}
 		if v.membership:
 			used[v.membership] = used.get(v.membership, 0) + 1
 			row["membership"] = v.membership

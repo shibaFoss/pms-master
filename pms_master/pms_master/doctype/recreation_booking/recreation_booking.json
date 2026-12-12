@@ -17,7 +17,11 @@
   "who",
   "status",
   "price",
-  "visit"
+  "visit",
+  "paid",
+  "payment_mode",
+  "tax_amount",
+  "refunded"
  ],
  "fields": [
   {
@@ -109,6 +113,29 @@
    "label": "Visit",
    "options": "Recreation Visit",
    "read_only": 1
+  },
+  {
+   "fieldname": "paid",
+   "fieldtype": "Check",
+   "label": "Paid",
+   "default": "0"
+  },
+  {
+   "fieldname": "payment_mode",
+   "fieldtype": "Data",
+   "label": "Payment Mode"
+  },
+  {
+   "fieldname": "tax_amount",
+   "fieldtype": "Currency",
+   "label": "Tax Amount",
+   "default": "0"
+  },
+  {
+   "fieldname": "refunded",
+   "fieldtype": "Check",
+   "label": "Refunded",
+   "default": "0"
   }
  ],
  "links": [],

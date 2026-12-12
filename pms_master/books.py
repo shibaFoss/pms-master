@@ -244,6 +244,16 @@ def _revenue(property: str, start, end) -> dict:
 		     AND (IFNULL(customer, '') != '' OR IFNULL(reservation, '') != '')
 		     AND DATE(started_at) BETWEEN %(s)s AND %(e)s""",
 		{"p": property, "s": start, "e": end})[0][0])
+	# bookings paid at booking time: cash taken then counts in the
+	# booking period (the Prepaid arrival visit is not a Cash visit, so
+	# nothing double-counts); refunded bookings are out entirely, and
+	# folio-paid bookings already arrived above as folio charges
+	rev["other"] += flt(frappe.db.sql(
+		"""SELECT COALESCE(SUM(price), 0) FROM `tabRecreation Booking`
+		   WHERE property = %(p)s AND paid = 1 AND IFNULL(refunded, 0) = 0
+		     AND payment_mode NOT IN ('Folio', 'Complimentary')
+		     AND DATE(creation) BETWEEN %(s)s AND %(e)s""",
+		{"p": property, "s": start, "e": end})[0][0])
 	# a credit note on a closed bill writes no charge line (on an open one
 	# it is an Allowance line, already counted above)
 	rev["allowances"] -= flt(frappe.db.sql(
@@ -284,7 +294,17 @@ def tax_collected(property: str, start, end) -> float:
 		   WHERE property = %(p)s AND payment_mode = 'Cash'
 		     AND DATE(started_at) BETWEEN %(s)s AND %(e)s""",
 		{"p": property, "s": start, "e": end})[0][0]
-	return _r(flt(folio) + flt(banquet) + flt(rec_membership) + flt(rec_visits))
+	# cash bookings taken at booking time, on the same basis: refunded
+	# bookings returned their tax, so they are out; folio-paid booking
+	# tax already sits in the folio sum above
+	rec_bookings = frappe.db.sql(
+		"""SELECT COALESCE(SUM(tax_amount), 0) FROM `tabRecreation Booking`
+		   WHERE property = %(p)s AND paid = 1 AND IFNULL(refunded, 0) = 0
+		     AND payment_mode NOT IN ('Folio', 'Complimentary')
+		     AND DATE(creation) BETWEEN %(s)s AND %(e)s""",
+		{"p": property, "s": start, "e": end})[0][0]
+	return _r(flt(folio) + flt(banquet) + flt(rec_membership) + flt(rec_visits)
+	          + flt(rec_bookings))
 
 
 def _bills_in(property: str, start, end):
