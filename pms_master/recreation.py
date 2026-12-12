@@ -147,6 +147,17 @@ def _membership_facilities(membership: str, plan: str) -> list[str]:
 	return plan_facilities(plan)
 
 
+def _membership_caps(membership_row, plan: str) -> tuple[int, int]:
+	"""(daily, weekly) visit caps snapshotted at sale, else the plan's
+	live caps (legacy rows, where both are 0 = no daily/weekly cap)."""
+	if cint(membership_row.get("facilities_snapshot")):
+		return (cint(membership_row.get("daily_limit")),
+		        cint(membership_row.get("weekly_limit")))
+	vals = frappe.db.get_value("Recreation Plan", plan,
+	                           ["daily_limit", "weekly_limit"], as_dict=True) or {}
+	return cint(vals.get("daily_limit")), cint(vals.get("weekly_limit"))
+
+
 def _membership_limit(membership_row, plan: str) -> int:
 	"""Visit limit for a membership: snapshot at sale when present, else the
 	plan's live limit (legacy rows)."""
@@ -202,7 +213,7 @@ def _covering(customer: str, facility, today: str, passes: int = 1,
 			"ends_on": [">=", today],
 		},
 		fields=["name", "plan", "visits_used", "ends_on", "visit_limit", "facilities_snapshot",
-		        "frozen_until"])
+		        "daily_limit", "weekly_limit", "frozen_until"])
 	best = []
 	for row in rows:
 		if row.get("frozen_until") and today <= str(row.frozen_until)[:10]:
@@ -225,6 +236,20 @@ def _covering(customer: str, facility, today: str, passes: int = 1,
 		limit = _membership_limit(row, row.plan)
 		if limit and int(row.visits_used or 0) + passes > limit:
 			continue
+		daily_cap, weekly_cap = _membership_caps(row, row.plan)
+		if daily_cap or weekly_cap:
+			day = getdate(today)
+			if daily_cap and frappe.db.count("Recreation Visit", {
+					"membership": row.name,
+					"started_at": ["between", [f"{day} 00:00:00", f"{day} 23:59:59"]]}) + passes > daily_cap:
+				continue
+			if weekly_cap:
+				monday = day - timedelta(days=day.weekday())
+				sunday = monday + timedelta(days=6)
+				if frappe.db.count("Recreation Visit", {
+						"membership": row.name,
+						"started_at": ["between", [f"{monday} 00:00:00", f"{sunday} 23:59:59"]]}) + passes > weekly_cap:
+					continue
 		best.append((0 if opens else 1, str(row.ends_on), row.name, row))
 	return min(best)[3] if best else None
 
@@ -273,7 +298,8 @@ def desk(property: str) -> dict:
 			"Recreation Membership", filters={"property": property},
 			fields=["name", "customer", "plan", "plan_name", "starts_on", "ends_on",
 			        "visits_used", "status", "paid", "amount", "visit_limit",
-			        "facilities_snapshot", "frozen_until", "refunded", "tax_amount"],
+			        "facilities_snapshot", "frozen_until", "refunded", "tax_amount",
+			        "daily_limit", "weekly_limit"],
 			order_by="ends_on desc")
 	]
 	stay_rows = frappe.get_all(
@@ -357,7 +383,8 @@ def save_plan(property: str, plan_name: str, period: str = "Month",
               price: float = 0, visit_limit: int = 0,
               facility: str | None = None, name: str | None = None,
               facilities=None, disabled: int | None = None,
-              treatments=None, treatment_discount_percent=None) -> dict:
+              treatments=None, treatment_discount_percent=None,
+              daily_limit=None, weekly_limit=None) -> dict:
 	"""`facilities` (a list) is the access the plan gives: those facilities
 	only. Leave it and `facility` blank for every facility.
 	`treatments` (a list) is the treatments visits pay for instead of
@@ -392,6 +419,10 @@ def save_plan(property: str, plan_name: str, period: str = "Month",
 	if treatment_discount_percent is not None:
 		payload["treatment_discount_percent"] = max(
 			0.0, min(100.0, flt(treatment_discount_percent)))
+	if daily_limit is not None:
+		payload["daily_limit"] = max(0, cint(daily_limit))
+	if weekly_limit is not None:
+		payload["weekly_limit"] = max(0, cint(weekly_limit))
 	same_name = frappe.db.get_value(
 		"Recreation Plan",
 		{"property": property, "plan_name": payload["plan_name"]}, "name")
@@ -826,6 +857,8 @@ def _sell(customer, plan, starts_on, paid, mode, renewed_from=None,
 		"payment_mode": (mode or "Cash") if cint(paid) else None,
 		"renewed_from": renewed_from,
 		"visit_limit": cint(plan_doc.visit_limit),
+		"daily_limit": cint(plan_doc.get("daily_limit")),
+		"weekly_limit": cint(plan_doc.get("weekly_limit")),
 		"facilities": [{"facility": f} for f in plan_facilities(plan)],
 		"facilities_snapshot": 1,
 		"treatments": [{"treatment": tr} for tr in plan_treatments(plan)],
@@ -2266,6 +2299,26 @@ def report(property: str, from_date: str | None = None, to_date: str | None = No
 		     AND DATE(creation) BETWEEN %(s)s AND %(e)s""",
 		{"p": property, "s": start, "e": end})[0][0])
 	tax_collected = round(membership_tax + visit_tax + booking_tax, 2)
+	commission = []
+	for r in frappe.db.sql(
+			"""SELECT therapist, COUNT(*) AS bookings,
+			      COALESCE(SUM(price), 0) AS base
+			   FROM `tabRecreation Booking`
+			   WHERE property = %(p)s AND status = 'Completed'
+			     AND IFNULL(therapist, '') != ''
+			     AND DATE(service_completed_at) BETWEEN %(s)s AND %(e)s
+			   GROUP BY therapist""",
+			{"p": property, "s": start, "e": end}, as_dict=True):
+		pct = flt(frappe.db.get_value("Recreation Therapist", r.therapist,
+		                              "commission_percent"))
+		if pct:
+			commission.append({
+				"therapist": r.therapist,
+				"therapist_name": frappe.db.get_value(
+					"Recreation Therapist", r.therapist, "therapist_name"),
+				"percent": pct, "bookings": cint(r.bookings),
+				"base": round(flt(r.base), 2),
+				"amount": round(flt(r.base) * pct / 100, 2)})
 	return {
 		"from_date": str(start), "to_date": str(end),
 		"attendance": {"total": len(visits), "by_day": dict(sorted(by_day.items()))},
@@ -2279,6 +2332,7 @@ def report(property: str, from_date: str | None = None, to_date: str | None = No
 		                "cancelled_count": cancelled_count,
 		                "advance_amount": round(advance_amount, 2),
 		                "unearned_amount": round(unearned_amount, 2)},
+		"commission": commission,
 	}
 
 

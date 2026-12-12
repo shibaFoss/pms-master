@@ -26,7 +26,9 @@
   "refunded_on",
   "frozen_until",
   "treatments",
-  "treatments_snapshot"
+  "treatments_snapshot",
+  "daily_limit",
+  "weekly_limit"
  ],
  "fields": [
   {
@@ -177,6 +179,18 @@
    "fieldname": "treatments_snapshot",
    "fieldtype": "Check",
    "label": "Treatments Snapshot",
+   "default": "0"
+  },
+  {
+   "fieldname": "daily_limit",
+   "fieldtype": "Int",
+   "label": "Daily Limit",
+   "default": "0"
+  },
+  {
+   "fieldname": "weekly_limit",
+   "fieldtype": "Int",
+   "label": "Weekly Limit",
    "default": "0"
   }
  ],

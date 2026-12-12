@@ -847,6 +847,45 @@ class RecreationPhaseTwoTest(RecreationBase):
 		with self.assertRaisesRegex(frappe.ValidationError, "suspended membership can be resumed"):
 			recreation.resume_membership(sold["name"])
 
+	def test_daily_and_weekly_membership_caps(self):
+		daily_plan = recreation.save_plan(PROP_A, "UT Daily Cap", "Month", 800,
+		                                  visit_limit=0, daily_limit=1,
+		                                  facilities=[self.gym.name])["name"]
+		who = self.customer("UT Daily Cap Member")
+		recreation.sell_membership(who, daily_plan, starts_on=TODAY)
+		first = recreation.check_in(self.gym.name, customer=who)
+		self.assertEqual(first["payment_mode"], "Membership")
+		recreation.check_out(first["name"])
+		second = recreation.check_in(self.gym.name, customer=who)
+		self.assertEqual(second["payment_mode"], "Cash")  # daily cap reached
+		recreation.check_out(second["name"])
+		weekly_plan = recreation.save_plan(PROP_A, "UT Weekly Cap", "Month", 800,
+		                                   visit_limit=0, weekly_limit=1,
+		                                   facilities=[self.gym.name])["name"]
+		who2 = self.customer("UT Weekly Cap Member")
+		recreation.sell_membership(who2, weekly_plan, starts_on=TODAY)
+		first2 = recreation.check_in(self.gym.name, customer=who2)
+		self.assertEqual(first2["payment_mode"], "Membership")
+		recreation.check_out(first2["name"])
+		second2 = recreation.check_in(self.gym.name, customer=who2)
+		self.assertEqual(second2["payment_mode"], "Cash")  # weekly cap reached
+
+	def test_therapist_commission_payout_figure(self):
+		room, massage, ana = self.spa()
+		recreation.save_therapist(PROP_A, "UT Ana", name=ana, commission_percent=10)
+		out = recreation.book(room.name, f"{d(1)} 10:00:00",
+		                      customer=self.customer("UT Commission"),
+		                      treatment=massage, therapist=ana, collect=1)
+		recreation.arrive(out["name"])
+		recreation.start_service(out["name"])
+		recreation.complete_service(out["name"])
+		rep = recreation.report(PROP_A, TODAY, TODAY)
+		rows = [c for c in rep["commission"] if c["therapist"] == ana]
+		self.assertEqual(len(rows), 1)
+		self.assertEqual((rows[0]["bookings"], rows[0]["percent"]), (1, 10.0))
+		self.assertEqual(float(rows[0]["base"]), 1500.0)
+		self.assertEqual(float(rows[0]["amount"]), 150.0)
+
 	def test_pool_sessions_fill_to_capacity(self):
 		pool = frappe.get_doc({
 			"doctype": "Recreation Facility", "property": PROP_A,
