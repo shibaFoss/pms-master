@@ -1610,40 +1610,35 @@ def report(property: str, from_date: str | None = None, to_date: str | None = No
 def membership_ledger(customer: str) -> dict:
 	"""Everything one customer bought and used, oldest first: each
 	membership (and renewal) with its fee, each visit against it with the
-	visits left, and what they paid at the desk. Charged/Paid are GROSS
-	(net + the GST snapshot taken at sale) so Paid matches the cash
-	actually received and the receipt total; Finance and the Report
-	keep the before-GST basis from the stored net fields."""
+	visits left, and what they paid at the desk. Amounts are before GST,
+	the project-wide basis (Finance revenue and the Recreation Report
+	read the same stored fields); the GST taken at sale lives in
+	tax_amount for Finance's tax-collected line and on the receipt."""
 	cust = frappe.get_doc("Recreation Customer", customer)
 	rows = []
 	limits = {}
 	for m in frappe.get_all(
 			"Recreation Membership", filters={"customer": customer},
 			fields=["name", "plan", "plan_name", "starts_on", "ends_on", "status",
-			        "amount", "tax_amount", "paid", "payment_mode", "renewed_from", "creation", "visits_used",
+			        "amount", "paid", "payment_mode", "renewed_from", "creation", "visits_used",
 		        "visit_limit", "facilities_snapshot"]):
 		limits[m.name] = _membership_limit(m, m.plan)
 		used_count = cint(m.visits_used)
-		gross = round(flt(m.amount) + flt(m.tax_amount), 2)
 		rows.append({"at": str(m.starts_on), "kind": "Renewal" if m.renewed_from else "Membership",
 		             "ref": m.name, "detail": f"{m.plan_name} {m.starts_on} - {m.ends_on}",
-		             "status": m.status, "charged": gross,
-		             "paid": gross if m.paid else 0.0,
+		             "status": m.status, "charged": flt(m.amount),
+		             "paid": flt(m.amount) if m.paid else 0.0,
 		             "visits_used": used_count,
 		             "visits_left": (max(limits[m.name] - used_count, 0)
 		                             if limits[m.name] else None)})
 	used: dict[str, int] = {}
-	rate = _recreation_tax_rate(cust.property)
 	for v in frappe.get_all(
 			"Recreation Visit", filters={"customer": customer},
 			fields=["name", "facility_name", "membership", "payment_mode", "amount",
-			        "tax_amount", "collected_amount",
 			        "started_at"], order_by="started_at asc"):
-		charged = round(flt(v.amount) + _tax_on(flt(v.amount), rate), 2) if v.amount else 0.0
-		paid = (round(flt(v.collected_amount or v.amount) + flt(v.tax_amount), 2)
-		        if v.payment_mode == "Cash" else 0.0)
 		row = {"at": str(v.started_at), "kind": "Visit", "ref": v.name,
-		       "detail": v.facility_name, "charged": charged, "paid": paid}
+		       "detail": v.facility_name, "charged": flt(v.amount),
+		       "paid": flt(v.amount) if v.payment_mode == "Cash" else 0.0}
 		if v.membership:
 			used[v.membership] = used.get(v.membership, 0) + 1
 			row["membership"] = v.membership

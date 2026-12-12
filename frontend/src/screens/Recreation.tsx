@@ -6,6 +6,7 @@
  *  never double-booked; members and guests can show a QR pass. */
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { useNavigate } from "react-router-dom"
 import { cur, fmtMoney, locale, useLocale } from "../lib/money"
 import { todayPlus } from "../lib/stay"
 import { call, getCurrentProperty, serverError } from "../lib/api"
@@ -148,7 +149,7 @@ const MEMBER_COLUMNS = [
   { id: "customer", label: "Customer", csv: (c: Customer) => c.full_name },
   { id: "phone", label: "Phone", csv: (c: Customer) => c.phone || "" },
   { id: "membership", label: "Membership", csv: (_c: Customer) => "" },
-  { id: "price", label: "Price (excl. GST)", csv: (_c: Customer) => 0 },
+  { id: "price", label: "Price", csv: (_c: Customer) => 0 },
   { id: "visits", label: "Visits used", csv: (_c: Customer) => 0 },
   { id: "visits_left", label: "Visits left", csv: (_c: Customer) => "" },
   { id: "valid_until", label: "Valid until", csv: (_c: Customer) => "" },
@@ -2344,8 +2345,7 @@ function Members({ customers, property, plans, memberships, facilities, payModes
     return cur.length ? cur.map((m) => m.ends_on).sort()[0] : ""
   }
   const paidOf = (custId: string) =>
-    memberships.filter((m) => m.customer === custId && m.paid)
-      .reduce((sum, m) => sum + (m.amount || 0) + (m.tax_amount || 0), 0)
+    memberships.filter((m) => m.customer === custId && m.paid).reduce((sum, m) => sum + (m.amount || 0), 0)
   const countOf = (custId: string) => memberships.filter((m) => m.customer === custId).length
 
   function exportMembers() {
@@ -3060,7 +3060,6 @@ function Report({ property, onError }: { property: string; onError: (e: string) 
               <Figure label={t("Membership fees")} value={String(fmtMoney(data.revenue.membership))} />
               <Figure label={t("Outside customers in all")} value={String(fmtMoney(data.revenue.external_total))} />
             </div>
-            <p className="text-xs text-zinc-500">{t("Revenue before GST. GST collected at the desk appears in Finance under tax collected.")}</p>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -3558,6 +3557,7 @@ interface ReceiptData {
  *  the panel shows the plan, validity and payment extras too. */
 function ReceiptSheet({ name, sale, onClose }: { name: string; sale: SaleInfo | null; onClose: () => void }) {
   const { t } = useT()
+  const navigate = useNavigate()
   const [r, setR] = useState<ReceiptData | null>(null)
   useEffect(() => { call<ReceiptData>("pms_master.recreation.receipt", { name }).then(setR).catch(() => setR(null)) }, [name])
   if (!r && !sale) return null
@@ -3603,7 +3603,7 @@ function ReceiptSheet({ name, sale, onClose }: { name: string; sale: SaleInfo | 
             <Button variant="outline" onClick={onClose}>
               <X className="size-4" aria-hidden />{t("Close")}
             </Button>
-            <Button onClick={() => window.print()}>
+            <Button onClick={() => { onClose(); navigate(`/recreation/receipt/${encodeURIComponent(name)}`) }}>
               <Printer className="size-4" aria-hidden />{t("Print")}
             </Button>
           </div>

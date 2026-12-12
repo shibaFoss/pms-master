@@ -79,6 +79,7 @@ const TapeChart = lazy(() => import("./screens/TapeChart"))
 const Tickets = lazy(() => import("./screens/Tickets"))
 const Laundry = lazy(() => import("./screens/Laundry"))
 const Recreation = lazy(() => import("./screens/Recreation"))
+const RecreationReceipt = lazy(() => import("./screens/RecreationReceipt"))
 const UnitOwners = lazy(() => import("./screens/UnitOwners"))
 const MenuItems = lazy(() => import("./screens/MenuItems"))
 const RoomsSetup = lazy(() => import("./screens/RoomsSetup"))
@@ -419,6 +420,7 @@ export default function App() {
           <Route path="tickets" element={<Tickets />} />
           <Route path="laundry" element={<Laundry />} />
           <Route path="recreation" element={<Recreation />} />
+          <Route path="recreation/receipt/:name" element={<RecreationReceipt />} />
           <Route path="unit-owners" element={<UnitOwners />} />
           <Route path="housekeeping-board" element={<HousekeepingBoard />} />
           <Route path="room-assets" element={<RoomAssets />} />
